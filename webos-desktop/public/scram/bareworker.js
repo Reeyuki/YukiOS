@@ -36,7 +36,7 @@
   function c() {
     return new Error("there are no bare clients", {
       cause:
-        "No BareTransport was set. Try creating a BareMuxConnection and calling setTransport() or setManualTransport() on it before using BareClient."
+        "No BareTransport was set. Try creating a BareMuxConnection and calling `setTransport()` or `setManualTransport()` on it before using BareClient."
     });
   }
   function r(t, a) {
@@ -56,11 +56,18 @@
           const t = async function () {}.constructor;
           if ("bare-mux-remote" === i.client.function)
             ((s = i.client.args[0]), (o = `bare-mux-remote (${i.client.args[1]})`));
-          else {
-            const e = new t(i.client.function),
-              [a, n] = await e();
-            ((s = new a(...i.client.args)), (o = n));
-          }
+          else
+            try {
+              const e = new t(i.client.function),
+                [a, n] = await e();
+              ((s = new a(...i.client.args)), (o = n));
+            } catch (e) {
+              throw (
+                (e.cause =
+                  "The BareTransport provided was invalid. Common causes of this are a default export that is not a class that implements BareTransport if you are using `setTransport()`"),
+                e
+              );
+            }
           (console.log("set transport to ", s, o), e.call(l, { type: "set" }));
         } catch (e) {
           a(l, e, "set");
@@ -90,10 +97,7 @@
                 (a) => {
                   a instanceof ArrayBuffer
                     ? e.call(t.websocket.channel, { type: "message", args: [a] }, [a])
-                    : e.call(t.websocket.channel, {
-                        type: "message",
-                        args: [a]
-                      });
+                    : e.call(t.websocket.channel, { type: "message", args: [a] });
                 },
                 (a, n) => {
                   e.call(t.websocket.channel, { type: "close", args: [a, n] });
@@ -118,6 +122,6 @@
     (self.onconnect = (e) => {
       l(e.ports[0]);
     }),
-    console.debug("bare-mux: running v2.1.7 (build c56d286)"));
+    console.debug("bare-mux: running v2.1.9 (build dc9dc6e)"));
 })();
 //# sourceMappingURL=worker.js.map
