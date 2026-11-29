@@ -1,4 +1,10 @@
 export const appMap = {
+  feralHarbor: {
+    type: "game",
+    url: "https://feral-harbor.pages.dev",
+    icon: "/static/icons/feralHarbor.webp",
+    title: "Feral Harbor",
+  },
   angryBirdsStarWars2: {
     type: "game",
     url: "https://nawsif.github.io/absw2/",

@@ -64,6 +64,11 @@ const HARDCODED_DESKTOP_ICONS = [
     icon: "static/icons/spritefusion.ico",
   },
   { app: "codeRedApp", name: "Code Red", icon: "icons/codered.svg" },
+  {
+    app: "feralHarbor",
+    name: "Feral Harbor",
+    icon: "static/icons/feralHarbor.webp",
+  },
 ];
 
 export class IconManager {
