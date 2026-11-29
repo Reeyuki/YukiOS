@@ -503,6 +503,8 @@ export const descriptionMap = {
     "Subway Surfers: Winter Holiday is a seasonal expansion with snow-covered tracks, festive decorations, holiday-themed obstacles, and winter wonderland visuals.",
   subwaySurferszurich:
     "Subway Surfers: Zurich brings the endless runner to Switzerland's largest city, featuring Alpine scenery, European architecture, and clean urban design throughout the course.",
+  feralHarbor:
+    "Feral Harbor is a first-person shooter on a rain-soaked harbor at night. Players take five jobs against drones, hounds, robots, and sea-going dredgers across a full campaign.",
   angryBirds2:
     "Angry Birds 2 is a 2015 sequel by Rovio Entertainment. Players slingshot birds with spell cards and multi-stage levels to topple increasingly fortified pig structures across vibrant worlds.",
   deltaruneCh5:
