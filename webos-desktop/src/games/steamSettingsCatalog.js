@@ -398,14 +398,16 @@ export const SETTINGS_SELECT_OPTIONS = {
     { value: "large", label: "Large" },
   ],
   performanceMode: [
-    { value: "performance", label: "Performance" },
+    { value: "high", label: "Quality" },
     { value: "balanced", label: "Balanced" },
-    { value: "high", label: "High Performance" },
+    { value: "potato", label: "Potato" },
+    { value: "performance", label: "Performance" },
   ],
   powerMode: [
-    { value: "performance", label: "Performance" },
+    { value: "high", label: "Quality" },
     { value: "balanced", label: "Balanced" },
-    { value: "high", label: "High Performance" },
+    { value: "potato", label: "Potato" },
+    { value: "performance", label: "Performance" },
   ],
   batterySaverThreshold: [
     { value: "10", label: "10%" },

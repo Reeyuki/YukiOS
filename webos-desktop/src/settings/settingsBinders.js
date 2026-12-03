@@ -1641,7 +1641,7 @@ export function bindDataCategory(
       toggleClass(
         btn,
         "active",
-        btn.dataset.perfVal === settings.performanceMode,
+        btn.dataset.performanceVal === settings.performanceMode,
       );
     });
     showStatus("Reset to saved values");
@@ -1665,7 +1665,7 @@ export function bindDataCategory(
     const bootToggle = $("#settingsDisableBootScreen", win);
     if (bootToggle) bootToggle.checked = false;
     $$(".settings-btn[data-performance-val]", win).forEach((btn) => {
-      toggleClass(btn, "active", btn.dataset.perfVal === "high");
+      toggleClass(btn, "active", btn.dataset.performanceVal === "high");
     });
     save();
     showStatus("Toggles reset");

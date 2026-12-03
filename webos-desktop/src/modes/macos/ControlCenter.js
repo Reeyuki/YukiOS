@@ -173,14 +173,17 @@ class MacControlCenter {
         <div class="mcc-section">
           <div class="mcc-section-title">Power Mode</div>
           <div class="mcc-power-options">
-            <button class="mcc-power-btn ${powerMode === "performance" ? "active" : ""}" data-mode="performance">
-              <i class="fas fa-bolt"></i> Performance
+            <button class="mcc-power-btn ${powerMode === "high" ? "active" : ""}" data-mode="high">
+              <i class="fas fa-gem"></i> Quality
             </button>
             <button class="mcc-power-btn ${powerMode === "balanced" ? "active" : ""}" data-mode="balanced">
               <i class="fas fa-balance-scale"></i> Balanced
             </button>
-            <button class="mcc-power-btn ${powerMode === "high" ? "active" : ""}" data-mode="high">
-              <i class="fas fa-gem"></i> Quality
+            <button class="mcc-power-btn ${powerMode === "potato" ? "active" : ""}" data-mode="potato">
+              <i class="fas fa-seedling"></i> Potato
+            </button>
+            <button class="mcc-power-btn ${powerMode === "performance" ? "active" : ""}" data-mode="performance">
+              <i class="fas fa-bolt"></i> Performance
             </button>
           </div>
         </div>

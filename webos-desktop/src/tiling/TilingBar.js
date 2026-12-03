@@ -16,7 +16,7 @@ const CLOCK_INTERVAL = 10000;
 const VOLUME_POLL = 500;
 const NOW_PLAYING_POLL = 1000;
 const SYS_MONITOR_POLL = 3000;
-const TURBO_MODES = ["performance", "balanced", "high"];
+const TURBO_MODES = ["high", "balanced", "potato", "performance"];
 
 function getIconHtml(papirusIcon, className, style) {
   const eff = getEffectiveIcon(papirusIcon);

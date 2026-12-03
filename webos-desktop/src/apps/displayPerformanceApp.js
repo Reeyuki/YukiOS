@@ -131,9 +131,9 @@ class DisplayPerformanceApp extends BaseApp {
         },
         contextMenuItems: [
           {
-            label: "Performance",
-            icon: "fa-bolt",
-            action: () => this.setPowerMode("performance"),
+            label: "Quality",
+            icon: "fa-gem",
+            action: () => this.setPowerMode("high"),
           },
           {
             label: "Balanced",
@@ -141,9 +141,14 @@ class DisplayPerformanceApp extends BaseApp {
             action: () => this.setPowerMode("balanced"),
           },
           {
-            label: "Quality",
-            icon: "fa-gem",
-            action: () => this.setPowerMode("high"),
+            label: "Potato",
+            icon: "fa-seedling",
+            action: () => this.setPowerMode("potato"),
+          },
+          {
+            label: "Performance",
+            icon: "fa-bolt",
+            action: () => this.setPowerMode("performance"),
           },
           { type: "divider" },
           {
@@ -282,6 +287,7 @@ class DisplayPerformanceApp extends BaseApp {
       performance: "Performance",
       balanced: "Balanced",
       high: "Quality",
+      potato: "Potato",
     };
 
     if (!this.shouldSuppressNotification()) {
@@ -371,17 +377,21 @@ class DisplayPerformanceApp extends BaseApp {
             <span>Power Mode</span>
           </div>
           <div class="power-mode-options">
-            <button class="power-mode-btn ${this.powerMode === "performance" ? "active" : ""}" data-mode="performance">
-              <i class="fas fa-bolt"></i>
-              <span>Performance</span>
+            <button class="power-mode-btn ${this.powerMode === "high" ? "active" : ""}" data-mode="high">
+              <i class="fas fa-gem"></i>
+              <span>Quality</span>
             </button>
             <button class="power-mode-btn ${this.powerMode === "balanced" ? "active" : ""}" data-mode="balanced">
               <i class="fas fa-balance-scale"></i>
               <span>Balanced</span>
             </button>
-            <button class="power-mode-btn ${this.powerMode === "high" ? "active" : ""}" data-mode="high">
-              <i class="fas fa-gem"></i>
-              <span>Quality</span>
+            <button class="power-mode-btn ${this.powerMode === "potato" ? "active" : ""}" data-mode="potato">
+              <i class="fas fa-seedling"></i>
+              <span>Potato</span>
+            </button>
+            <button class="power-mode-btn ${this.powerMode === "performance" ? "active" : ""}" data-mode="performance">
+              <i class="fas fa-bolt"></i>
+              <span>Performance</span>
             </button>
           </div>
         </div>

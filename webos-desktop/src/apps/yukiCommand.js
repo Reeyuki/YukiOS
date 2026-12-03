@@ -9,7 +9,7 @@ export function yukiHelpText() {
     "",
     "  yuki help                      Show this help",
     "",
-    "  yuki power <mode>              Set power mode (performance, balanced, high)",
+    "  yuki power <mode>              Set power mode (high, balanced, potato, performance)",
     "  yuki brightness s|set <0-100>  Set brightness level",
     "  yuki brightness get            Show current brightness",
     "  yuki theme <name>              Switch theme",
@@ -33,7 +33,12 @@ export function yukiHelpText() {
 }
 
 function powerModes() {
-  return { performance: "performance", balanced: "balanced", high: "high" };
+  return {
+    performance: "performance",
+    balanced: "balanced",
+    high: "high",
+    potato: "potato",
+  };
 }
 
 export async function cmdYuki(terminal, args) {
@@ -54,7 +59,7 @@ export async function cmdYuki(terminal, args) {
       const mode = args[1];
       if (!mode || !powerModes()[mode]) {
         await terminal.enqueuePrint(
-          "Usage: yuki power <performance|balanced|high>",
+          "Usage: yuki power <high|balanced|potato|performance>",
         );
         break;
       }

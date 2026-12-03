@@ -870,14 +870,14 @@ function setupTray() {
         label: "Power Mode",
         submenu: [
           {
-            label: "Performance",
+            label: "High Quality",
             type: "radio",
-            checked: trayState.powerMode === "performance",
+            checked: trayState.powerMode === "high",
             click: () => {
-              trayState.powerMode = "performance";
+              trayState.powerMode = "high";
               mainWindow.webContents.send("tray:action", {
                 action: "set-power-mode",
-                value: "performance",
+                value: "high",
               });
               rebuildTrayMenu();
             },
@@ -896,14 +896,27 @@ function setupTray() {
             },
           },
           {
-            label: "High Quality",
+            label: "Potato",
             type: "radio",
-            checked: trayState.powerMode === "high",
+            checked: trayState.powerMode === "potato",
             click: () => {
-              trayState.powerMode = "high";
+              trayState.powerMode = "potato";
               mainWindow.webContents.send("tray:action", {
                 action: "set-power-mode",
-                value: "high",
+                value: "potato",
+              });
+              rebuildTrayMenu();
+            },
+          },
+          {
+            label: "Performance",
+            type: "radio",
+            checked: trayState.powerMode === "performance",
+            click: () => {
+              trayState.powerMode = "performance";
+              mainWindow.webContents.send("tray:action", {
+                action: "set-power-mode",
+                value: "performance",
               });
               rebuildTrayMenu();
             },

@@ -120,6 +120,7 @@ export const WIN11_WINDOW_SWITCHER_UI_OPTIONS = [
 export const WIN11_PERFORMANCE_OPTIONS = [
   { value: "high", label: "Quality" },
   { value: "balanced", label: "Balanced" },
+  { value: "potato", label: "Potato" },
   { value: "performance", label: "Performance" },
 ];
 

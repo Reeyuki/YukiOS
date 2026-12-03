@@ -4,8 +4,8 @@ export function isReducedActivity() {
     if (typeof document !== "undefined" && document.hidden) return true;
   } catch {}
   try {
-    if (performanceManager && performanceManager.getMode() === "performance")
-      return true;
+    const mode = performanceManager && performanceManager.getMode();
+    if (mode === "performance" || mode === "potato") return true;
   } catch {}
   return false;
 }

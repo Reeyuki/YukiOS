@@ -13,7 +13,8 @@ class PerformanceManager {
             else if (
               raw === "performance" ||
               raw === "balanced" ||
-              raw === "high"
+              raw === "high" ||
+              raw === "potato"
             )
               mode = raw;
           } catch {
@@ -21,7 +22,8 @@ class PerformanceManager {
             if (
               cleaned === "performance" ||
               cleaned === "balanced" ||
-              cleaned === "high"
+              cleaned === "high" ||
+              cleaned === "potato"
             )
               mode = cleaned;
           }
@@ -35,7 +37,8 @@ class PerformanceManager {
         if (
           legacy === "performance" ||
           legacy === "balanced" ||
-          legacy === "high"
+          legacy === "high" ||
+          legacy === "potato"
         )
           mode = legacy;
       }
@@ -50,6 +53,7 @@ class PerformanceManager {
     this.maybeAutoEnableForChromebook();
     document.documentElement.setAttribute("data-performance", this.currentMode);
     this.applyPerformanceMode(this.currentMode);
+    this.syncParticleProfile(this.currentMode);
   }
   detectChromeOS() {
     let uaToken = false;
@@ -179,26 +183,24 @@ class PerformanceManager {
         if (total < 10 || (ratio < 0.2 && avg <= 34)) {
           return;
         }
-        this.currentMode = "performance";
+        this.currentMode = "potato";
         try {
-          os.storage.set(StorageKeys.performanceMode, "performance");
+          os.storage.set(StorageKeys.performanceMode, "potato");
           os.storage.set(StorageKeys.performanceAutoApplied, true);
         } catch {}
         try {
-          document.documentElement.setAttribute(
-            "data-performance",
-            "performance",
-          );
-          this.applyPerformanceMode("performance");
+          document.documentElement.setAttribute("data-performance", "potato");
+          this.applyPerformanceMode("potato");
+          this.syncParticleProfile("potato");
         } catch {}
         try {
           os.notify.send(
-            "Performance mode enabled",
-            "Slow frame rate detected, reduced effects for smoother speed. Change anytime in Settings.",
+            "Potato mode enabled",
+            "Slow frame rate detected. Reduced effect cost for smoother speed while keeping visuals. Change anytime in Settings.",
             {
               type: "info",
               duration: 6000,
-              icon: "fa-bolt",
+              icon: "fa-seedling",
             },
           );
         } catch {}
@@ -231,7 +233,8 @@ class PerformanceManager {
   }
   maybeAutoEnableForChromebook() {
     try {
-      if (this.currentMode === "performance") return;
+      if (this.currentMode === "performance" || this.currentMode === "potato")
+        return;
       if (os.storage.get(StorageKeys.performanceMode) != null) return;
       if (os.storage.get(StorageKeys.performanceAutoApplied)) return;
       const result = this.collectDeviceVotes();
@@ -254,6 +257,7 @@ class PerformanceManager {
     } catch {}
     document.documentElement.setAttribute("data-performance", mode);
     this.applyPerformanceMode(mode);
+    this.syncParticleProfile(mode, prevMode);
     if (prevMode !== "performance" && mode === "performance") {
       this.handleVantaSwitch();
     }
@@ -273,6 +277,45 @@ class PerformanceManager {
         }
       } catch {}
     }
+  }
+
+  syncParticleProfile(mode, prevMode) {
+    if (mode === "potato") {
+      if (prevMode === "potato") return;
+      this.applyPotatoParticleProfile();
+      return;
+    }
+    if (prevMode === "potato" || this.potatoParticleSnapshot) {
+      this.restorePotatoParticleProfile();
+    }
+  }
+
+  async applyPotatoParticleProfile() {
+    try {
+      const mod = await import("../desktopEffects/particleEffects.js");
+      if (this.currentMode !== "potato") return;
+      if (!this.potatoParticleSnapshot) {
+        this.potatoParticleSnapshot = mod.getParticleOptions();
+      }
+      const current = mod.getParticleOptions();
+      mod.setParticleOptions({
+        density: Math.max(28, Math.round(current.density * 0.72)),
+        fps: Math.min(current.fps, 45),
+        adaptive: 1,
+        resolution: Math.min(current.resolution, 1.25),
+      });
+    } catch {}
+  }
+
+  async restorePotatoParticleProfile() {
+    const snapshot = this.potatoParticleSnapshot;
+    this.potatoParticleSnapshot = null;
+    if (!snapshot) return;
+    try {
+      const mod = await import("../desktopEffects/particleEffects.js");
+      if (this.currentMode === "potato") return;
+      mod.setParticleOptions(snapshot);
+    } catch {}
   }
 
   async handleVantaSwitch() {
@@ -718,6 +761,69 @@ class PerformanceManager {
         html[data-performance="performance"] .sith-pulse,
         html[data-performance="performance"] .jedi-pulse {
           animation: none !important;
+        }
+      `;
+    } else if (effective === "potato") {
+      this.styleEl.textContent = `
+        html[data-performance="potato"] .window,
+        html[data-performance="potato"] .window-header,
+        html[data-performance="potato"] .taskbar-preview,
+        html[data-performance="potato"] .context-menu,
+        html[data-performance="potato"] #tray-overflow-popup,
+        html[data-performance="potato"] #display-performance-tray-popup,
+        html[data-performance="potato"] #clipboard-tray-popup,
+        html[data-performance="potato"] #audio-mixer-panel,
+        html[data-performance="potato"] .start-menu,
+        html[data-performance="potato"] .qs-panel,
+        html[data-performance="potato"] .notification-container,
+        html[data-performance="potato"] .ntf-toast {
+          backdrop-filter: blur(12px) saturate(1.1) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(1.1) !important;
+        }
+        html[data-performance="potato"] #taskbar {
+          backdrop-filter: blur(10px) saturate(1.05) !important;
+          -webkit-backdrop-filter: blur(10px) saturate(1.05) !important;
+        }
+        html[data-performance="potato"] .window,
+        html[data-performance="potato"] .taskbar-preview,
+        html[data-performance="potato"] .context-menu,
+        html[data-performance="potato"] #tray-overflow-popup,
+        html[data-performance="potato"] #audio-mixer-panel,
+        html[data-performance="potato"] .start-menu,
+        html[data-performance="potato"] .qs-panel {
+          box-shadow: var(--shadow-md) !important;
+        }
+        html[data-performance="potato"] .wa-z-lift {
+          box-shadow: var(--shadow-md) !important;
+        }
+        html[data-performance="potato"] .window,
+        html[data-performance="potato"] .taskbar-item,
+        html[data-performance="potato"] .icon,
+        html[data-performance="potato"] .context-menu,
+        html[data-performance="potato"] .dropdown-item,
+        html[data-performance="potato"] .settings-btn,
+        html[data-performance="potato"] button,
+        html[data-performance="potato"] input,
+        html[data-performance="potato"] select {
+          transition-duration: 0.12s !important;
+        }
+        html[data-performance="potato"] .window {
+          transition: opacity 120ms ease-out, box-shadow 120ms ease-out, transform 120ms ease-out !important;
+        }
+        html[data-performance="potato"] .window.dragging {
+          transition: none !important;
+        }
+        html[data-performance="potato"] #snap-ghost {
+          transition-duration: 0.1s !important;
+        }
+        html[data-performance="potato"] .wa-ripple,
+        html[data-performance="potato"] .wa-focus-glow,
+        html[data-performance="potato"] .wa-ripple-expand,
+        html[data-performance="potato"] .wa-focus-pulse {
+          animation-duration: 0.35s !important;
+        }
+        html[data-performance="potato"] *:not(.start-menu):not(.start-menu *) {
+          text-shadow: none !important;
         }
       `;
     } else if (effective === "balanced") {

@@ -1,4 +1,5 @@
 import "../styles/setup.css";
+import { performanceManager } from "../shared/performanceManager.js";
 import {
   resolveWallpaperUrl,
   resolveIconUrl,
@@ -229,19 +230,24 @@ export const FEATURE_DATA = {
     })),
     performanceModes: [
       {
+        value: "high",
+        title: "Quality",
+        desc: "Best visuals and effects",
+      },
+      {
         value: "balanced",
         title: "Balanced",
         desc: "Recommended for most users",
       },
       {
+        value: "potato",
+        title: "Potato",
+        desc: "Keeps visuals on weak devices",
+      },
+      {
         value: "performance",
         title: "Performance",
         desc: "Maximize speed, reduce effects",
-      },
-      {
-        value: "quality",
-        title: "Quality",
-        desc: "Best visuals, may be slower",
       },
     ],
     suggestedApps: [
@@ -1276,10 +1282,12 @@ export class SetupApp extends BaseApp {
     os.storage.set(StorageKeys.soundEnabled, this.userChoices.sound.toString());
     os.storage.set(StorageKeys.setupCompleted, "true");
 
-    os.storage.set(
-      StorageKeys.performanceMode,
-      this.userChoices.performanceMode,
-    );
+    const selectedPerformanceMode =
+      this.userChoices.performanceMode === "quality"
+        ? "high"
+        : this.userChoices.performanceMode;
+    os.storage.set(StorageKeys.performanceMode, selectedPerformanceMode);
+    performanceManager.setMode(selectedPerformanceMode);
     os.storage.set(StorageKeys.transparency, this.userChoices.transparency);
 
     os.storage.set(StorageKeys.fontFamily, this.userChoices.fontFamily);

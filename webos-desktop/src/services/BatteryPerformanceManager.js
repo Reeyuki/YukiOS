@@ -91,10 +91,7 @@ class BatteryPerformanceManager {
     playSfx(SystemSfx.BATTERY_LOW);
     this.saverActive = true;
     document.documentElement.classList.add("battery-saver");
-    performanceManager.setMode("performance");
-
-    const vc = $("#vanta-container");
-    if (vc) SystemUtilities.disableVantaWallpaper();
+    performanceManager.setMode("potato");
 
     os.notify.send("Battery saver", `${level}% — power saver on`, {
       type: "warning",
@@ -108,8 +105,6 @@ class BatteryPerformanceManager {
     document.documentElement.classList.remove("battery-saver");
     performanceManager.setMode("balanced");
 
-    SystemUtilities.loadWallpaper();
-
     os.notify.send("Battery saver", "Battery saver off", {
       type: "info",
       duration: 3000,
@@ -122,17 +117,8 @@ class BatteryPerformanceManager {
     this.saverActive = true;
     this.previousMode = performanceManager.getMode();
 
-    performanceManager.setMode("performance");
+    performanceManager.setMode("potato");
     document.documentElement.classList.add("battery-saver");
-
-    const vc = $("#vanta-container");
-    if (vc) SystemUtilities.disableVantaWallpaper();
-
-    const vid = $("#wallpaper-video");
-    if (vid && !vid.paused) {
-      vid.pause();
-      vid.dataset.batterySaverPaused = "true";
-    }
 
     os.notify.send("Battery saver", `${level}% — reduced effects`, {
       type: "warning",
