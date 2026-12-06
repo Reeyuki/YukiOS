@@ -244,7 +244,6 @@ export const videos2 = [
   "https://motionbgs.com/media/9732/the-end-of-summer.1920x1080.mp4",
   "https://motionbgs.com/media/9734/sunset-rx-7.1920x1080.mp4",
   "https://motionbgs.com/media/9735/master-of-water-form.1920x1080.mp4",
-  "https://motionbgs.com/media/9737/evolution-never-ends.1920x1080.mp4",
   "https://motionbgs.com/media/9740/the-valley-of-a-thousand-flowers.1920x1080.mp4",
   "https://motionbgs.com/media/9746/malenia-grace-before-ruin.1920x1080.mp4",
   "https://motionbgs.com/media/9747/ryuuge-kisaki-summer.1920x1080.mp4",

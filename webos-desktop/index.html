@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://gcore.jsdelivr.net" />
@@ -27,7 +31,7 @@
     <!-- End Cloudflare Web Analytics -->
     <base href="./" />
 
-    <title>YukiOS</title>
+    <title>YukiOS - Free Desktop Environment in Your Browser</title>
     <meta
       name="description"
       content="YukiOS is a free browser-based desktop environment with a tiling window manager, macOS-style interface, 3000 games, a terminal with Python &amp; Git, emulators for DOS/Flash/x86/3DS, and 90+ apps - no sign-up or download required. Open source with MIT license."
@@ -52,6 +56,7 @@
       property="og:image"
       content="https://gcore.jsdelivr.net/gh/Reeyuki/YukiOS@main/.github/yuki-deck.png"
     />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1920" />
     <meta property="og:image:height" content="1080" />
     <meta
@@ -84,7 +89,12 @@
     />
     <link rel="canonical" href="https://yukios.netlify.app/" />
     <link rel="icon" href="favicon.ico" />
-    <link rel="preload" as="image" href="src/assets/logo.png" />
+    <link
+      rel="preload"
+      as="image"
+      href="src/assets/logo.png"
+      fetchpriority="high"
+    />
     <script>
       (function () {
         try {
@@ -103,12 +113,15 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
+        "@type": "WebApplication",
         "name": "YukiOS",
-        "applicationCategory": "WebApplication",
+        "applicationCategory": "UtilitiesApplication",
         "applicationSubCategory": "DesktopEnvironment",
         "operatingSystem": "Web Browser (Chrome, Firefox, Edge, Safari)",
-        "url": "https://yukios.netlify.app",
+        "url": "https://yukios.netlify.app/",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
         "description": "YukiOS is a browser-based desktop operating system with windowed multitasking, a virtual filesystem, 90+ built-in applications, and persistent storage.",
         "featureList": [
           "Windowed desktop environment",
@@ -145,6 +158,7 @@
     <link href="src/styles/desktop.css" rel="stylesheet" />
     <link href="src/styles/gamesAndApps.css" rel="stylesheet" />
     <link href="src/styles/notification.css" rel="stylesheet" />
+    <link href="src/styles/offline.css" rel="stylesheet" />
     <link href="src/styles/session.css" rel="stylesheet" />
     <link href="src/styles/settings.css" rel="stylesheet" />
     <link href="src/styles/startMenu.css" rel="stylesheet" />
@@ -173,6 +187,27 @@
     >
       YukiOS - Free Browser-Based Desktop Environment
     </h1>
+    <noscript>
+      <main>
+        <h2>YukiOS needs JavaScript</h2>
+        <p>
+          YukiOS is a free, open source desktop environment that runs in your
+          browser. It includes a window manager, a virtual filesystem, a
+          terminal, a code editor, emulators and many built-in apps and games.
+          Enable JavaScript to start it.
+        </p>
+        <nav aria-label="YukiOS pages">
+          <ul>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="apps.html">Apps</a></li>
+            <li><a href="games.html">Games</a></li>
+            <li>
+              <a href="https://github.com/Reeyuki/YukiOS">Source on GitHub</a>
+            </li>
+          </ul>
+        </nav>
+      </main>
+    </noscript>
     <div id="selection-box"></div>
 
     <div id="desktop" class="desktop" role="presentation">
@@ -185,9 +220,10 @@
 
           <div class="start-cat-list"></div>
 
-          <div class="start-cat" data-cat="settingsApp">Settings</div>
-
           <div class="start-footer-actions">
+            <div class="start-cat" data-cat="settingsApp" title="Settings">
+              Settings
+            </div>
             <button class="start-sleep-btn" id="start-sleep-btn" title="Sleep">
               <img
                 src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/apps/system-suspend.svg"

@@ -8,7 +8,7 @@
 .settings-card {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   flex-shrink: 0;
   transition: border-color var(--transition-base);
@@ -118,7 +118,7 @@
   background: rgba(0, 0, 0, 0.3);
   color: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   outline: none;
   transition:
     border-color var(--transition-base),
@@ -145,7 +145,7 @@
   width: 48px;
   height: 24px;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   transition: background var(--transition-base);
   flex-shrink: 0;
@@ -166,7 +166,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   transition: background var(--transition-base);
   pointer-events: none;
 }
@@ -199,7 +199,7 @@
   padding: var(--spacing-sm) var(--spacing-md);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   transition:
     background var(--transition-fast),
     border-color var(--transition-fast);
@@ -226,7 +226,7 @@
   color: rgba(255, 255, 255, 0.85);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   transition:
     background var(--transition-fast),
@@ -285,7 +285,7 @@
 }
 
 .settings-btn-warning {
-  color: #fbbf24;
+  color: var(--warn);
   background: rgba(251, 191, 36, 0.08);
   border-color: rgba(251, 191, 36, 0.2);
 }
@@ -298,7 +298,7 @@
 .settings-btn-discord {
   background: #5865f2;
   border-color: rgba(88, 101, 242, 0.5);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .settings-btn-discord:hover:not(:disabled) {
@@ -485,7 +485,7 @@ body.pane-resizing {
 .yuki-settings-search input {
   width: 100%;
   padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(0, 0, 0, 0.25);
   color: inherit;
@@ -525,7 +525,7 @@ body.pane-resizing {
 
 .yuki-settings-nav::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 
 .yuki-settings-nav::-webkit-scrollbar-thumb:hover {
@@ -539,7 +539,7 @@ body.pane-resizing {
   align-items: center;
   gap: var(--spacing-md);
   font-size: 0.95em;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   color: rgba(255, 255, 255, 0.72);
   transition:
     background-color var(--transition-fast) ease,
@@ -695,8 +695,8 @@ body.pane-resizing {
 
 .yuki-settings-nav li.yuki-settings-quick.active {
   background: var(--brand, #0078d7);
-  color: #fff;
-  box-shadow: 0 4px 14px var(--brand-glow, rgba(0, 120, 215, 0.35));
+  color: var(--tx-on-brand);
+  box-shadow: var(--shadow-sm);
 }
 
 .yuki-settings-content {
@@ -725,7 +725,7 @@ body.pane-resizing {
 
 .quick-theme-thumb {
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 2px solid transparent;
   display: flex;
   align-items: flex-end;
@@ -739,7 +739,7 @@ body.pane-resizing {
 
 .quick-theme-thumb.active {
   border-color: var(--brand, #0078d7);
-  box-shadow: 0 0 0 2px var(--brand-glow, rgba(0, 120, 215, 0.3));
+  box-shadow: var(--shadow-sm);
 }
 
 .quick-theme-label {
@@ -810,7 +810,7 @@ body.pane-resizing {
   justify-content: flex-start;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: var(--text-primary);
@@ -899,7 +899,7 @@ body.pane-resizing {
   flex: 1;
   min-height: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   overflow: hidden;
 }
 
@@ -946,7 +946,7 @@ body.pane-resizing {
   min-width: 140px;
   max-width: 220px;
   padding: var(--spacing-xs) var(--spacing-md);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(0, 0, 0, 0.2);
   color: inherit;
@@ -972,7 +972,7 @@ body.pane-resizing {
 .wp-card {
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1038,7 +1038,7 @@ body.pane-resizing {
   color: rgba(255, 255, 255, 0.85);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -1059,7 +1059,7 @@ body.pane-resizing {
 .wp-set-btn {
   background: var(--brand, #0078d7);
   border-color: rgba(79, 158, 255, 0.3);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .wp-set-btn:hover {
@@ -1080,7 +1080,7 @@ body.pane-resizing {
   max-width: 100%;
   max-height: 85vh;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
@@ -1092,7 +1092,7 @@ body.pane-resizing {
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
@@ -1125,7 +1125,7 @@ body.pane-resizing {
   color: rgba(255, 255, 255, 0.9);
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -1147,7 +1147,7 @@ body.pane-resizing {
 .wp-save-login-btn {
   background: var(--brand, #0078d7);
   border-color: rgba(79, 158, 255, 0.3);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .wp-save-btn:hover,
@@ -1159,13 +1159,13 @@ body.pane-resizing {
 .wp-discard-btn {
   background: rgba(248, 113, 113, 0.15);
   border-color: rgba(248, 113, 113, 0.3);
-  color: #f87171;
+  color: var(--error);
 }
 
 .wp-discard-btn:hover {
   background: rgba(248, 113, 113, 0.25);
   border-color: rgba(248, 113, 113, 0.5);
-  color: #fca5a5;
+  color: var(--error);
 }
 
 .settings-saved-toast {
@@ -1175,7 +1175,7 @@ body.pane-resizing {
   background: var(--glass);
   color: var(--text-primary);
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   font-size: 14px;
   font-weight: 500;
   display: flex;
@@ -1196,7 +1196,7 @@ body.pane-resizing {
 
 .wp-vanta-card:hover {
   border-color: rgba(79, 158, 255, 0.3);
-  box-shadow: 0 4px 16px rgba(79, 158, 255, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .wp-vanta-thumb {
@@ -1218,7 +1218,7 @@ body.pane-resizing {
 .wp-vanta-preview-container {
   width: 800px;
   height: 450px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1321,7 +1321,7 @@ body.pane-resizing {
 .wp-vanta-customize-dialog {
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   padding: 24px;
   max-width: 500px;
   max-height: 80vh;
@@ -1353,7 +1353,7 @@ body.pane-resizing {
   font-size: 21.5px;
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   transition:
     background-color var(--transition-fast),
     color var(--transition-fast);
@@ -1386,7 +1386,7 @@ body.pane-resizing {
 .wp-control-input {
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   padding: 8px 12px;
   color: var(--text-primary);
   font-size: 14px;
@@ -1430,7 +1430,7 @@ body.pane-resizing {
   padding: 8px 16px;
   font-size: 14px;
   font-weight: 500;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -1451,7 +1451,7 @@ body.pane-resizing {
 .wp-customize-apply {
   background: var(--brand);
   border-color: rgba(79, 158, 255, 0.3);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .wp-customize-apply:hover {
@@ -1473,7 +1473,7 @@ body.pane-resizing {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -1513,7 +1513,7 @@ body.pane-resizing {
   left: 0;
   right: 0;
   margin-top: 4px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--bg-secondary);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -1573,7 +1573,7 @@ body.pane-resizing {
   position: relative;
   width: 100%;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--r-xxs);
   background: repeating-linear-gradient(
     to right,
     rgba(255, 255, 255, 0.25) 0,
@@ -1588,7 +1588,7 @@ body.pane-resizing {
   top: 0;
   left: 0;
   height: 100%;
-  border-radius: 2px;
+  border-radius: var(--r-xxs);
   background: var(--brand);
   pointer-events: none;
 }
@@ -1708,7 +1708,7 @@ html[data-theme-mode="light"] .range-slider__thumb {
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
   cursor: pointer;
@@ -1871,7 +1871,7 @@ html[data-theme-mode="light"] .range-slider__thumb {
 
 .accounts-detail-field input[type="text"] {
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--glass-border);
   background: var(--surface-1);
   color: var(--text-primary);
@@ -2005,7 +2005,7 @@ html[data-theme-mode="light"] .sysinfo-row {
 .easing-preview {
   width: 100%;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: rgba(255, 255, 255, 0.04);
   overflow: hidden;
   padding: 0 4px;
@@ -2050,7 +2050,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
 }
@@ -2060,7 +2060,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -2075,7 +2075,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
 }
@@ -2085,7 +2085,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -2140,7 +2140,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   cursor: pointer;
@@ -2207,7 +2207,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   flex-direction: column;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(32px);
@@ -2227,7 +2227,7 @@ html[data-theme-mode="light"] .sysinfo-row {
 
 .sync-account-name strong {
   color: var(--brand);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .sync-cloud-meta {
@@ -2253,14 +2253,14 @@ html[data-theme-mode="light"] .sysinfo-row {
 
 .sync-quota-bar {
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--surface-1);
   overflow: hidden;
 }
 
 .sync-quota-fill {
   height: 100%;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--brand);
   transition: width var(--transition-fast);
 }
@@ -2276,7 +2276,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   font-size: 13px;
@@ -2326,7 +2326,7 @@ html[data-theme-mode="light"] .sysinfo-row {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   text-decoration: none;
   color: var(--text-primary);
   font-size: 13.5px;
@@ -2369,7 +2369,7 @@ html[data-theme-mode="light"] .settings-license-item:hover {
   width: 18px;
   height: 18px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   flex-shrink: 0;
 }
 
@@ -2386,7 +2386,7 @@ a.settings-service-card {
   text-align: center;
   gap: 6px;
   padding: 14px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   text-decoration: none;
@@ -2402,7 +2402,7 @@ a.settings-service-card:hover {
   width: 64px;
   height: 64px;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   flex-shrink: 0;
 }
 
@@ -2444,7 +2444,7 @@ a.settings-service-card:hover {
   background: var(--brand-dim);
   color: var(--brand);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 11.5px;
   font-weight: 500;
 }
@@ -2521,7 +2521,7 @@ a.settings-service-card:hover {
   text-decoration: none;
   font-size: 13px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   transition:
@@ -2599,7 +2599,7 @@ html[data-theme-mode="light"] .settings-credits-author {
 
 .autostart-row {
   padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border-bottom: none;
 }
 
@@ -2629,7 +2629,7 @@ html[data-theme-mode="light"] .settings-credits-author {
 
 .autostart-on .settings-app-icon {
   background: var(--brand, #7c5cff);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .settings-app-icon {
@@ -2639,7 +2639,7 @@ html[data-theme-mode="light"] .settings-credits-author {
   width: 28px;
   height: 28px;
   margin-right: 0;
-  border-radius: 7px;
+  border-radius: var(--r-sm);
   background: var(--we-fill, rgba(255, 255, 255, 0.06));
   color: var(--text-secondary);
   font-size: 15px;
@@ -2650,7 +2650,7 @@ html[data-theme-mode="light"] .settings-credits-author {
   width: 18px;
   height: 18px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 .settings-app-icon-fa {
@@ -2660,7 +2660,7 @@ html[data-theme-mode="light"] .settings-credits-author {
 .settings-app-icon-placeholder {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -2686,7 +2686,7 @@ html[data-theme-mode="light"] .settings-credits-author {
 
 .header-style-preview {
   border: 2px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   overflow: hidden;
   cursor: pointer;
   background: var(--bg-secondary);

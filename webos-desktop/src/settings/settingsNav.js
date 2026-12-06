@@ -216,6 +216,12 @@ export const SETTINGS_GROUPS = [
         icon: "fas fa-database",
         pane: "pane-data",
       },
+      {
+        id: "offline",
+        title: "Offline",
+        icon: "fas fa-plane",
+        pane: "pane-offline",
+      },
       { id: "disks", title: "Disks", icon: "fas fa-hdd", pane: "pane-disks" },
       {
         id: "session",

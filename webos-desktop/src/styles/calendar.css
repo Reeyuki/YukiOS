@@ -1,9 +1,9 @@
 .calendar-popup {
   position: fixed;
-  background: var(--menu-bg);
+  background: var(--shell-bg-tp);
   backdrop-filter: blur(32px) saturate(180%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
-  border-radius: 14px;
+  border-radius: var(--r-shell);
   padding: 12px;
   box-shadow:
     0 10px 64px var(--shadow-color),

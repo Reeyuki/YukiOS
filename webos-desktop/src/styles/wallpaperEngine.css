@@ -38,9 +38,8 @@
 }
 .we-sidebar-title {
   font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--text-secondary);
   padding: 18px 12px 8px;
   opacity: 0.5;
@@ -92,7 +91,7 @@
   margin-left: auto;
   background: rgba(255, 255, 255, 0.08);
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -350,9 +349,9 @@
   z-index: 1;
   background: rgba(10, 10, 12, 0.75);
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.8);
 }
@@ -673,7 +672,7 @@
   position: absolute;
   inset: 0;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   transition: var(--we-trans);
   pointer-events: none;
 }
@@ -942,7 +941,7 @@
 }
 .we-playlist-active-badge {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   color: var(--brand);
   background: var(--brand-dim);
@@ -1279,6 +1278,12 @@
 }
 
 /* Win11 settings wallpaper picker - clean grid inside the settings tile */
+html.win11-mode .win11-control.win11-control--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
 html.win11-mode .win11-custom {
   display: block;
   width: 100%;
@@ -1286,9 +1291,10 @@ html.win11-mode .win11-custom {
 
 html.win11-mode .we-win11-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
   width: 100%;
+  padding-top: 4px;
 }
 
 html.win11-mode .we-win11-card {
@@ -1296,21 +1302,26 @@ html.win11-mode .we-win11-card {
   flex-direction: column;
   background: var(--tile-bg);
   border: 1px solid var(--tile-border);
-  border-radius: 6px;
-  height: 200px;
+  border-radius: 8px;
+  padding: 8px;
+  gap: 8px;
   overflow: hidden;
-  flex-shrink: 0;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 html.win11-mode .we-win11-card:hover {
   border-color: var(--clrPrm);
+  transform: translateY(-1px);
 }
 
 html.win11-mode .we-win11-thumb-wrap {
   width: 100%;
-  height: 112px;
+  aspect-ratio: 16 / 9;
   flex-shrink: 0;
   overflow: hidden;
+  border-radius: 6px;
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -1330,12 +1341,11 @@ html.win11-mode .we-win11-thumb--placeholder {
 }
 
 html.win11-mode .we-win11-body {
-  padding: 8px 10px;
-  flex: 1;
+  padding: 0 2px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  overflow: hidden;
+  gap: 2px;
+  min-width: 0;
 }
 
 html.win11-mode .we-win11-name {
@@ -1359,22 +1369,23 @@ html.win11-mode .we-win11-meta {
 
 html.win11-mode .we-win11-actions {
   display: flex;
+  align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  border-top: 1px solid var(--tile-border);
-  flex-shrink: 0;
+  padding: 0;
 }
 
 html.win11-mode .we-win11-set {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   flex: 1;
-  padding: 9px 14px;
+  height: 32px;
+  padding: 0 10px;
   font-size: 13px;
   font-weight: 500;
   border: 1px solid var(--tile-border);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: rgba(0, 0, 0, 0.2);
   color: rgb(var(--txt_clr-rgb));
   cursor: pointer;
@@ -1405,12 +1416,12 @@ html.win11-mode .we-win11-fav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   padding: 0;
   border: 1px solid var(--tile-border);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   background: rgba(0, 0, 0, 0.2);
   color: rgb(var(--txt_clr-rgb) / 60%);
   cursor: pointer;

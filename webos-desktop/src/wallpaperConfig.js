@@ -78,8 +78,6 @@ const CHROME_OS_WALLPAPERS = [
 ];
 
 const WALLPAPERS = [
-  { name: "Mint Theme", filename: "mint.webp" },
-  { name: "Red Windows 10", filename: "redwin10.jpg" },
   { name: "Yuki Gradient 1", filename: "wallpaper1.webp" },
   { name: "Yuki Gradient 2", filename: "wallpaper2.webp" },
   { name: "Yuki Gradient 3", filename: "wallpaper3.webp" },
@@ -93,6 +91,7 @@ const WALLPAPERS = [
   { name: "Yuki Gradient 11", filename: "wallpaper11.webp" },
   { name: "Yuki Gradient 12", filename: "wallpaper12.png" },
   { name: "Yuki Gradient 13", filename: "wallpaper13.png" },
+  { name: "Red Windows 10", filename: "redwin10.jpg" },
   { name: "Windows 7", filename: "win7.webp" },
   { name: "Windows 10", filename: "win10.webp" },
   { name: "Windows 11", filename: "win11.webp" },
@@ -102,6 +101,7 @@ const WALLPAPERS = [
   { name: "End 4", filename: "end_4.jpg" },
   { name: "Kath", filename: "Kath.jpg" },
   { name: "Meptl", filename: "Meptl.png" },
+  { name: "Mint Theme", filename: "mint.webp" },
 ];
 
 export function getWallpaperFullPaths() {

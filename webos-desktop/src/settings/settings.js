@@ -126,6 +126,7 @@ import {
 } from "./settingsBinders.js";
 import { bindDisks } from "./pane-disks.js";
 import { bindRecentFiles } from "./pane-recentFiles.js";
+import { bindOfflinePane } from "./pane-offline.js";
 import { bindAccountsCategory } from "./accountsPanel.js";
 import { bindTilingCategory } from "./pane-tiling.js";
 import { bindShortcutsCategory } from "./pane-shortcuts.js";
@@ -837,6 +838,7 @@ export class SettingsApp extends BaseApp {
     bindQuickSettings(win, this.settings, this.notificationCenter, showSaved);
     bindDisks(win);
     bindRecentFiles(win);
+    bindOfflinePane(win);
     bindAutostartCategory(win);
     bindShortcutsCategory(win);
 

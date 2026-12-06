@@ -82,7 +82,11 @@
   --overlay-bg: oklch(0% 0 0 / 0.6);
 
   --menu-bg: var(--bg-elev-2);
-  --window-bg: var(--bg-elev-1);
+  --window-bg: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--brand) 8%, oklch(14% 0.005 250)) 90%,
+    transparent
+  );
 
   --icon-w: 80px;
   --icon-h: 92px;
@@ -93,6 +97,23 @@
   --shadow-md: 0 8px 24px oklch(0% 0 0 / 0.45);
   --shadow-lg: 0 16px 48px oklch(0% 0 0 / 0.55);
   --shadow-depth: 0 24px 64px oklch(0% 0 0 / 0.65);
+
+  --edge: 1px solid var(--glass-border);
+  --shell-bg-tp: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--brand) 8%, oklch(12% 0.005 250)) 72%,
+    transparent
+  );
+  --r-shell: var(--r-lg);
+  --r-window: var(--r-lg);
+  --r-card: var(--r-md);
+  --shell-blur: blur(32px) saturate(160%);
+  --window-header-bg: color-mix(
+    in oklch,
+    color-mix(in oklch, var(--brand) 10%, var(--bg-elev-1)) 82%,
+    transparent
+  );
+  --card-bg: color-mix(in oklch, var(--brand) 4%, var(--bg-elev-2));
 
   --error: oklch(60% 0.2 25);
   --error-bg: oklch(60% 0.2 25 / 0.12);
@@ -1215,7 +1236,8 @@ html[data-theme="gameboy"] .wp-action-btn:hover {
 
 html[data-theme] .window {
   background: var(--window-bg);
-  border: 1px solid var(--glass-border);
+  border: var(--edge);
+  border-radius: var(--r-window);
   box-shadow:
     0 10px 64px var(--shadow-color),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -1505,7 +1527,7 @@ html[data-theme] .lock-time {
 }
 
 html[data-theme] .start-menu {
-  background: var(--glass);
+  background: var(--shell-bg-tp);
   backdrop-filter: blur(32px);
   -webkit-backdrop-filter: blur(32px);
   border: 1px solid var(--glass-border);
@@ -1514,7 +1536,7 @@ html[data-theme] .start-menu {
 }
 
 html.transparent-ui.tp-window-body[data-theme] .window {
-  background: rgba(0, 0, 0, 0.15) !important;
+  background: var(--shell-bg-tp) !important;
   backdrop-filter: blur(var(--tp-blur-window, 40px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-window, 40px)) saturate(1.4) !important;
   --bg-primary: transparent;
@@ -1527,7 +1549,7 @@ html.transparent-ui.tp-window-body[data-theme] .window {
 }
 
 html.transparent-ui.tp-window-header[data-theme] .window-header {
-  background: black;
+  background: var(--window-header-bg);
   backdrop-filter: blur(var(--tp-blur-window, 40px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-window, 40px)) saturate(1.4) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
@@ -1540,13 +1562,13 @@ html.transparent-ui.tp-window-body[data-theme] .window-content {
 }
 
 html.transparent-ui.tp-taskbar[data-theme] #taskbar {
-  background: rgba(0, 0, 0, 0.2) !important;
+  background: var(--shell-bg-tp) !important;
   backdrop-filter: blur(var(--tp-blur-taskbar, 32px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-taskbar, 32px)) saturate(1.4) !important;
 }
 
 html.transparent-ui.tp-start-menu[data-theme] .start-menu {
-  background: rgba(0, 0, 0, 0.15) !important;
+  background: var(--shell-bg-tp) !important;
   backdrop-filter: blur(var(--tp-blur-startmenu, 32px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-startmenu, 32px)) saturate(1.4) !important;
 }
@@ -1558,7 +1580,7 @@ html.transparent-ui.tp-context[data-theme] #taskbar-context-menu,
 html.transparent-ui.tp-context[data-theme] .start-style-menu,
 html.transparent-ui.tp-context[data-theme] .tray-menu,
 html.transparent-ui.tp-context[data-theme] .submenu {
-  background: rgba(0, 0, 0, 0.15) !important;
+  background: var(--shell-bg-tp) !important;
   backdrop-filter: blur(var(--tp-blur-context, 20px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-context, 20px)) saturate(1.4) !important;
 }
@@ -1572,7 +1594,7 @@ html.transparent-ui.tp-tray #media-player-panel,
 html.transparent-ui.tp-tray #tray-overflow-popup,
 html.transparent-ui.tp-tray #calendar-popup,
 html.transparent-ui.tp-tray .calendar-popup {
-  background: rgba(0, 0, 0, 0.12) !important;
+  background: var(--shell-bg-tp) !important;
   backdrop-filter: blur(var(--tp-blur-tray, 32px)) saturate(1.4) !important;
   -webkit-backdrop-filter: blur(var(--tp-blur-tray, 32px)) saturate(1.4) !important;
   --bg-primary: transparent;

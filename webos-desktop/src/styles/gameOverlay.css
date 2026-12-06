@@ -131,7 +131,7 @@
 }
 
 .overlay-exit-game:hover {
-  color: #e34;
+  color: var(--error);
   border-color: rgba(238, 51, 68, 0.3);
 }
 
@@ -356,7 +356,7 @@
 }
 
 .overlay-dock-btn.recording {
-  color: #e34;
+  color: var(--error);
   animation: recording-pulse 1s infinite;
 }
 
@@ -381,7 +381,7 @@
   position: relative;
   aspect-ratio: 16 / 10;
   background: rgba(0, 0, 0, 0.4);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   overflow: hidden;
   cursor: pointer;
 }
@@ -414,7 +414,7 @@
   z-index: 1;
   background: rgba(0, 0, 0, 0.6);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
   padding: 4px 6px;
@@ -444,7 +444,7 @@
   height: 32px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: rgba(255, 255, 255, 0.6);
   font-size: 14px;
   cursor: pointer;
@@ -512,7 +512,7 @@
 
 .overview-header {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   margin-bottom: 20px;
 }
@@ -745,7 +745,7 @@
 }
 
 .overlay-note-delete-btn:hover {
-  color: #e34;
+  color: var(--error);
   background: rgba(238, 51, 68, 0.1);
 }
 
@@ -967,7 +967,7 @@
   justify-content: center;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 
 .overlay-screenshot-viewer-media {
@@ -1031,7 +1031,7 @@
   width: 100px;
   height: 4px;
   background: rgba(255, 255, 255, 0.15);
-  border-radius: 2px;
+  border-radius: var(--r-xxs);
   outline: none;
   cursor: pointer;
   flex-shrink: 0;

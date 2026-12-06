@@ -43,6 +43,7 @@ import {
 } from "../core/ScramjetPopupManager.js";
 import { buildBrowserView } from "./browser/browserView.js";
 import { isEpoxyOnlyWisp } from "../shared/wispConfig.js";
+import { isOnline } from "../offline/offlineStatus.js";
 const THEME_VARS = [
   "--brand",
   "--text-primary",
@@ -185,6 +186,12 @@ export class BrowserApp extends BaseApp {
     } catch {}
   }
   open(opts = {}) {
+    if (!isOnline())
+      os.notify.send(
+        "Browser",
+        "You are offline. Web pages will not load until you reconnect.",
+        { type: "warning", duration: 4000, icon: "fas fa-plane" },
+      );
     const instanceNum = ++scramjetInstanceCount;
     const winId = "scramjet-window-" + instanceNum;
     const isIncognito = opts?.isIncognito || false;

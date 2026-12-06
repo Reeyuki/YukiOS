@@ -78,8 +78,7 @@
   display: none;
   font-size: 22px;
   font-weight: 600;
-  letter-spacing: 6px;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--text-primary);
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   opacity: 0.9;
@@ -241,7 +240,7 @@
   padding: 8px 10px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   color: var(--text-secondary);
   font-size: 12px;
   cursor: pointer;
@@ -280,7 +279,7 @@
 
 .action-button {
   padding: 12px 32px;
-  border-radius: 24px;
+  border-radius: var(--r-2xl);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(32px);
@@ -352,7 +351,7 @@
 .modal-content {
   background: var(--bg-primary);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(32px);
   max-width: 500px;
@@ -461,7 +460,7 @@
 
 .preview-name {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -471,7 +470,7 @@
 .user-history-tile {
   background: var(--bg-secondary);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   padding: 10px;
   display: flex;
   align-items: center;
@@ -496,7 +495,7 @@
 .user-history-tile img {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -540,7 +539,7 @@
 #lock-unlock-btn {
   margin-top: 32px;
   padding: 12px 32px;
-  border-radius: 24px;
+  border-radius: var(--r-2xl);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(32px);
@@ -619,7 +618,7 @@
 }
 
 .session-activity-panel {
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   padding: 10px 12px;
@@ -656,7 +655,7 @@
 
 .session-news-date {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
@@ -669,7 +668,7 @@
 .session-news-item-icon {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -724,7 +723,7 @@
 .remember-me-checkmark {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--glass-border);
   background: var(--glass);
   display: flex;
@@ -786,7 +785,7 @@
   color: var(--text-primary);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 20px;
+  border-radius: var(--r-2xl);
   padding: 6px 14px;
   backdrop-filter: blur(32px);
   cursor: pointer;
@@ -815,7 +814,7 @@
   overflow-y: auto;
   background: var(--bg-secondary);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
   padding: 14px 16px;
   flex-direction: column;
@@ -856,7 +855,7 @@
 
 .status-section-title {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -962,7 +961,7 @@
   background: var(--bg-secondary);
   border: 1px solid var(--glass-border);
   padding: 16px 20px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   font-size: 13px;
   color: var(--text-secondary);
   z-index: 10;
@@ -997,7 +996,7 @@
   text-decoration: none;
   font-weight: 500;
   padding: 9px 22px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   font-size: 13px;
@@ -1127,7 +1126,7 @@
   padding: 10px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   color: var(--text-primary);
   font-size: 13px;
   cursor: pointer;
@@ -1145,7 +1144,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--bg-base);
   pointer-events: none;
 }
@@ -1214,7 +1213,7 @@
 }
 
 .boot-anim-name {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .boot-anim-hint {
@@ -1270,7 +1269,7 @@
   opacity: 0.85;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   backdrop-filter: blur(32px);
   text-align: center;
   overflow: hidden;
@@ -1283,7 +1282,6 @@
   flex-shrink: 0;
   color: var(--brand);
   font-size: 12px;
-  animation: tipBulbGlow 2.4s ease-in-out infinite;
 }
 
 .login-tip-close {
@@ -1296,7 +1294,7 @@
   padding: 0;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   color: var(--text-secondary);
   font-size: 10px;
   cursor: pointer;

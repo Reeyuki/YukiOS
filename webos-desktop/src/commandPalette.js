@@ -86,7 +86,9 @@ export class CommandPalette {
           <div class="command-palette-results" id="command-palette-results"></div>
         </div>
         <div class="command-palette-footer">
-          <span>Use <kbd>↑</kbd> <kbd>↓</kbd> to navigate, <kbd>Enter</kbd> to select, <kbd>Esc</kbd> to close</span>
+          <span class="command-palette-hint"><kbd>↑</kbd><kbd>↓</kbd>Navigate</span>
+          <span class="command-palette-hint"><kbd>↵</kbd>Select</span>
+          <span class="command-palette-hint"><kbd>Esc</kbd>Close</span>
         </div>
       </div>
     `;

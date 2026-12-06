@@ -34,7 +34,7 @@
   padding: 12px 38px 12px 16px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   color: var(--text-primary);
   font-size: 14px;
   font-family: inherit;
@@ -91,7 +91,7 @@
 
 .guide-nav::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 .guide-nav-item {
@@ -101,7 +101,7 @@
   padding: 13px 16px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   color: var(--text-primary);
   font-size: 15px;
   font-weight: 500;
@@ -153,14 +153,14 @@
 }
 
 .guide-nav-item.active span {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .guide-nav-badge {
   background: var(--glass);
   border: 1px solid var(--glass-border);
   padding: 3px 10px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -191,7 +191,7 @@
 
 .yuki-guide-main::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 html[data-theme-mode="light"] .yuki-guide-main::-webkit-scrollbar-thumb,
@@ -213,7 +213,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(32px) saturate(1.5);
   -webkit-backdrop-filter: blur(32px) saturate(1.5);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   margin-bottom: 24px;
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.65),
@@ -239,7 +239,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   width: 80px;
   height: 80px;
   background: var(--brand);
-  border-radius: 20px;
+  border-radius: var(--r-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -261,7 +261,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .guide-hero-content h1 {
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 600;
   margin: 0 0 10px 0;
   color: var(--text-primary);
   letter-spacing: -0.01em;
@@ -289,10 +289,10 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   padding: 14px 24px;
   background: var(--brand);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   color: var(--text-primary);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: inherit;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -343,7 +343,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
@@ -365,7 +365,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 10px;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 14px 0;
   padding-bottom: 14px;
@@ -391,7 +391,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .showcase-group-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-secondary);
@@ -413,7 +413,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -436,7 +436,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   height: 52px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--glass-border);
-  border-radius: 13px;
+  border-radius: var(--r-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -458,7 +458,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .showcase-info h4 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 5px 0;
 }
@@ -475,7 +475,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brand);
   opacity: 0.85;
   margin-top: 4px;
@@ -496,7 +496,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .guide-header h1 {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 10px 0;
 }
@@ -549,7 +549,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -582,7 +582,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   height: 58px;
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -606,7 +606,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .app-info h3 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 6px 0;
 }
@@ -627,9 +627,9 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .app-type {
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -670,7 +670,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
@@ -682,7 +682,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .dev-card h3 {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 6px 0;
 }
@@ -711,7 +711,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   transition:
     border-color 0.15s ease,
@@ -739,7 +739,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 .runtime-item strong,
 .arch-item strong {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   display: block;
   margin-bottom: 4px;
@@ -759,7 +759,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
@@ -772,7 +772,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .extend-note strong {
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .feature-card {
@@ -781,7 +781,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
@@ -810,7 +810,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .feature-card h3 {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
   margin: 0 0 8px 0;
 }
@@ -825,7 +825,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 .guide-section code {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid var(--glass-border);
   font-size: 13px;
@@ -836,14 +836,14 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .guide-tiling-section {
   background: var(--glass);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   padding: 6px 10px;
   border: 1px solid var(--glass-border);
 }
 
 .config-doc {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--glass-border);
   background: var(--glass);
   backdrop-filter: blur(24px);
@@ -857,7 +857,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
 
 .config-doc::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 .config-table {
@@ -870,7 +870,7 @@ html[data-theme-mode="light"] .guide-nav::-webkit-scrollbar-thumb {
   text-align: left;
   padding: 12px 16px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);

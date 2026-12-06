@@ -1,5 +1,63 @@
 [
   {
+    "date": "December 6, 2026",
+    "label": "Visual Polish",
+    "sections": [
+      {
+        "icon": "fas fa-plane",
+        "title": "Offline Storage",
+        "items": [
+          [
+            "fas fa-database",
+            "Capped Temporary Cache",
+            "Temporary offline files stay under 50 MB and old entries are removed first."
+          ],
+          [
+            "fas fa-chart-pie",
+            "Storage Breakdown",
+            "The Offline pane lists core files, packs, temporary cache and other site data."
+          ]
+        ]
+      },
+      {
+        "icon": "fas fa-palette",
+        "title": "Visual Polish",
+        "items": [
+          [
+            "fas fa-bars",
+            "Redesigned Start Menu",
+            "Settings and power sit in the footer, and the menu slides up from below."
+          ],
+          [
+            "fas fa-layer-group",
+            "Consistent Surfaces",
+            "Windows, menus and the calendar share one set of borders, radii and shadows."
+          ],
+          [
+            "fas fa-trophy",
+            "Achievement Icons",
+            "Achievement icons load reliably and fall back to another size when one is missing."
+          ],
+          [
+            "fas fa-image",
+            "New Default Wallpaper",
+            "New installs start with the Yuki Gradient wallpaper instead of the Mint theme."
+          ],
+          [
+            "fas fa-magnifying-glass",
+            "Refined Command Palette",
+            "Results use clearer rows, a selection bar and key hints in the footer."
+          ],
+          [
+            "fas fa-paintbrush",
+            "Cleaner App Styling",
+            "Apps share one corner radius scale, lighter text weights and softer shadows."
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "date": "November 24, 2026",
     "label": "Game Loading Fixes",
     "sections": [

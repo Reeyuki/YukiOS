@@ -4,8 +4,8 @@ html[data-cmstyle="win11"] .context-menu,
   background: var(--win11-acrylic-dark, rgb(64 67 81 / 40%));
   backdrop-filter: saturate(2) blur(20px);
   -webkit-backdrop-filter: saturate(2) blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border: var(--edge);
+  border-radius: var(--r-shell);
   box-shadow: var(--shadow-lg);
   padding: 4px;
   min-width: 180px;

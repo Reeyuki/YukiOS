@@ -1,0 +1,38 @@
+.offline-indicator {
+  position: fixed;
+  bottom: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg-elev-3);
+  color: var(--text-primary);
+  border: 1px solid var(--glass);
+  font-size: 12px;
+  pointer-events: none;
+  box-shadow: 0 4px 16px var(--overlay-bg);
+}
+
+.offline-indicator[hidden] {
+  display: none;
+}
+
+.offline-pack-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--glass);
+  overflow: hidden;
+  margin-top: 6px;
+  width: 100%;
+}
+
+.offline-pack-bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--text-secondary);
+  transition: width 0.15s linear;
+}

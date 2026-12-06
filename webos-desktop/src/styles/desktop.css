@@ -236,7 +236,8 @@ html.is-mobile .desktop.stk-no-taskbar {
   display: flex;
   flex-direction: column;
   z-index: 10;
-  border: 1px solid var(--glass-border);
+  border: var(--edge);
+  border-radius: var(--r-window);
   overflow: var(--wm-window-overflow, hidden);
   backdrop-filter: blur(24px);
   box-shadow: 0 1.1em 40px rgba(0, 0, 0, 0.6);
@@ -703,7 +704,7 @@ body.is-resizing * {
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: black;
+  background: var(--window-header-bg);
   height: 30px;
   min-height: 30px;
   max-height: 30px;

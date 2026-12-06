@@ -47,9 +47,13 @@ function collectWallpaperThumbnails(current) {
   const items = WALLPAPER_NAME_URL_PAIRS.slice(
     0,
     WALLPAPER_THUMBNAIL_COUNT,
-  ).map((pair) => ({ url: wallpaperSrc(pair.url), name: pair.name }));
+  ).map((pair) => ({
+    url: wallpaperSrc(pair.url),
+    raw: pair.url,
+    name: pair.name,
+  }));
   if (currentSrc && !items.some((item) => item.url === currentSrc)) {
-    items.unshift({ url: currentSrc, name: "Current wallpaper" });
+    items.unshift({ url: currentSrc, raw: current, name: "Current wallpaper" });
   }
   return items.slice(0, WALLPAPER_THUMBNAIL_COUNT);
 }
@@ -64,7 +68,7 @@ function renderPersonalisationHero() {
   const thumbnailsHtml = thumbnails
     .map(
       (item) =>
-        `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}"${
+        `<img src="${escapeHtml(item.url)}" data-wallpaper="${escapeHtml(item.raw)}" alt="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}"${
           item.url === currentSrc ? ' class="selected"' : ""
         } />`,
     )

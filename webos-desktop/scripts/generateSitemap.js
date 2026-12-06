@@ -2,10 +2,12 @@ import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import https from "https";
+import { spawnSync } from "child_process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const BASE = "https://yukios.netlify.app";
+const HOME = `${BASE}/`;
 
 function extractApps() {
   const content = readFileSync(
@@ -857,6 +859,16 @@ const galleryImages = [
   { src: `${GH}/chromeos.png`, featureKey: "remote-desktop" },
 ];
 
+function getLastModified() {
+  const result = spawnSync(
+    "git",
+    ["log", "-1", "--format=%cs", "--", "src", "public", "scripts"],
+    { cwd: resolve(__dirname, ".."), encoding: "utf8" },
+  );
+  const date = (result.stdout || "").trim();
+  return result.status === 0 && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "";
+}
+
 function buildSitemap(apps, games, gameDescs, featurePages) {
   const esc = (s) =>
     s
@@ -866,11 +878,11 @@ function buildSitemap(apps, games, gameDescs, featurePages) {
       .replace(/"/g, "&quot;");
   const imgTag = (src) =>
     `<image:image><image:loc>${esc(src)}</image:loc></image:image>`;
-  const lastmod = new Date().toISOString().slice(0, 10);
+  const lastmod = getLastModified();
   const entry = (loc, img, priority, changefreq) => {
     const out = ["  <url>"];
     out.push(`    <loc>${esc(loc)}</loc>`);
-    out.push(`    <lastmod>${lastmod}</lastmod>`);
+    if (lastmod) out.push(`    <lastmod>${lastmod}</lastmod>`);
     out.push(`    <changefreq>${changefreq}</changefreq>`);
     out.push(`    <priority>${priority.toFixed(1)}</priority>`);
     if (img) out.push(`    ${imgTag(img)}`);
@@ -881,7 +893,7 @@ function buildSitemap(apps, games, gameDescs, featurePages) {
   lines.push(
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
   );
-  lines.push(entry(BASE, `${GH}/yuki-deck.png`, 1.0, "daily"));
+  lines.push(entry(HOME, `${GH}/yuki-deck.png`, 1.0, "daily"));
   lines.push(entry(`${BASE}/apps.html`, `${GH}/yuki-deck.png`, 0.9, "weekly"));
   lines.push(entry(`${BASE}/games.html`, `${GH}/steam.png`, 0.9, "daily"));
   lines.push(
@@ -1086,6 +1098,10 @@ function startSlideshow() {
 <meta property="og:description" content="${escHtml(desc)}" />
 <meta property="og:type" content="website" />
 <meta property="og:image" content="${escHtml(ogImage)}" />
+<meta property="og:image:alt" content="${escHtml(title)} - YukiOS" />
+<meta property="og:site_name" content="YukiOS" />
+<meta property="og:url" content="${canonicalUrl}" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="${escHtml(title)} - YukiOS" />
 <meta name="twitter:description" content="${escHtml(desc)}" />
@@ -1364,6 +1380,9 @@ function makeMinimalGamePage(
 <meta property="og:description" content="${escHtml(sd)}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${escHtml(seoImage)}">
+<meta property="og:image:alt" content="${escHtml(st)}">
+<meta property="og:site_name" content="YukiOS">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:url" content="${escHtml(canonicalUrl)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escHtml(st)}">
@@ -1760,6 +1779,10 @@ function makeCatalogPage(title, description, items, itemType, imageSize) {
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://gcore.jsdelivr.net/gh/NaoTomori1/yukios@main/.github/yuki-deck.png">
+<meta property="og:image:alt" content="${esc(title)}">
+<meta property="og:site_name" content="YukiOS">
+<meta property="og:url" content="https://yukios.netlify.app/${itemType}s.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://yukios.netlify.app/${itemType}s.html">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -1933,7 +1956,7 @@ function makeGenrePage(genre, genreGames, allGenreConfigs) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "YukiOS", item: BASE },
+      { "@type": "ListItem", position: 1, name: "YukiOS", item: HOME },
       {
         "@type": "ListItem",
         position: 2,
@@ -1959,6 +1982,10 @@ function makeGenrePage(genre, genreGames, allGenreConfigs) {
 <meta property="og:description" content="${esc(config.desc)}">
 <meta property="og:type" content="website">
 <meta property="og:image" content="${esc(GH)}/steam.png">
+<meta property="og:image:alt" content="${esc(config.title)}">
+<meta property="og:site_name" content="YukiOS">
+<meta property="og:url" content="${BASE}/games/${config.slug}.html">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="${BASE}/games/${config.slug}.html">
 <script type="application/ld+json">${jsonld}</script>
@@ -2044,7 +2071,7 @@ function buildPages(apps, games, gameDescs, featurePages, indexHtml) {
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        name: `${pageTitle} - YukiOS`,
+        name: pageTitle,
         url,
         description: desc,
         operatingSystem: "Web Browser",
@@ -2055,7 +2082,7 @@ function buildPages(apps, games, gameDescs, featurePages, indexHtml) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "YukiOS", item: BASE },
+          { "@type": "ListItem", position: 1, name: "YukiOS", item: HOME },
           {
             "@type": "ListItem",
             position: 2,
@@ -2126,7 +2153,7 @@ function buildPages(apps, games, gameDescs, featurePages, indexHtml) {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "YukiOS", item: BASE },
+          { "@type": "ListItem", position: 1, name: "YukiOS", item: HOME },
           {
             "@type": "ListItem",
             position: 2,
@@ -2412,7 +2439,7 @@ function buildPages(apps, games, gameDescs, featurePages, indexHtml) {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "YukiOS", item: BASE },
+        { "@type": "ListItem", position: 1, name: "YukiOS", item: HOME },
         {
           "@type": "ListItem",
           position: 2,

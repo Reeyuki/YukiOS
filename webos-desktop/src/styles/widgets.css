@@ -101,7 +101,7 @@
 
 .widget-btn-close:hover {
   background: var(--error, #e74c3c);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .widget-btn-cfg:hover {
@@ -141,7 +141,7 @@
 /* Clock Widget */
 .widget-clock-time {
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary, #fff);
   line-height: 1.1;
   text-align: center;
@@ -194,7 +194,7 @@
 
 .widget-weather-temp {
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary, #fff);
 }
 
@@ -237,7 +237,7 @@ html[data-theme="light"] .widget-notes-input {
   cursor: pointer;
   font-size: 14px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 .widget-calendar-nav:hover {
@@ -270,13 +270,13 @@ html[data-theme="light"] .widget-notes-input {
   color: var(--text-secondary, rgba(255, 255, 255, 0.6));
   text-align: center;
   padding: 4px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   cursor: pointer;
 }
 
 .widget-calendar-day.today {
   background: var(--brand, #7c5cfc);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .widget-calendar-day.has-events {
@@ -297,7 +297,7 @@ html[data-theme="light"] .widget-notes-input {
   color: var(--text-secondary, rgba(255, 255, 255, 0.6));
   padding: 4px;
   margin-bottom: 2px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -352,7 +352,7 @@ html[data-theme="light"] .widget-notes-input {
 .widget-music-cover {
   width: 48px;
   height: 48px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.05);
@@ -423,7 +423,7 @@ html[data-theme="light"] .widget-notes-input {
   color: var(--text-primary, #fff);
   cursor: pointer;
   font-size: 12px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   transition: background 0.15s;
 }
 
@@ -456,7 +456,7 @@ html[data-theme="light"] .widget-notes-input {
   -webkit-appearance: none;
   appearance: none;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+  border-radius: var(--r-xxs);
   outline: none;
 }
 
@@ -483,7 +483,7 @@ html[data-theme="light"] .widget-notes-input {
   font-size: 10px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--text-secondary, rgba(255, 255, 255, 0.5));
   cursor: pointer;
   white-space: nowrap;
@@ -500,7 +500,7 @@ html[data-theme="light"] .widget-notes-input {
 .widget-music-channel-btn.active {
   background: var(--brand, #7c5cfc);
   border-color: var(--brand, #7c5cfc);
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .widget-music-channel-btn.playing {
@@ -508,7 +508,7 @@ html[data-theme="light"] .widget-notes-input {
 }
 
 .widget-music-channel-btn.active.playing {
-  color: #fff;
+  color: var(--tx-on-brand);
 }
 
 .widget-music-nowplaying-label {
@@ -532,7 +532,7 @@ html[data-theme="light"] .widget-notes-input {
   flex: 1;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--text-primary, #fff);
   font-size: 12px;
   padding: 6px 8px;
@@ -548,8 +548,8 @@ html[data-theme="light"] .widget-notes-input {
   height: 28px;
   background: var(--brand, #7c5cfc);
   border: none;
-  color: #fff;
-  border-radius: 4px;
+  color: var(--tx-on-brand);
+  border-radius: var(--r-xs);
   cursor: pointer;
   font-size: 14px;
 }
@@ -572,7 +572,7 @@ html[data-theme="light"] .widget-notes-input {
   align-items: center;
   gap: 8px;
   padding: 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   transition: background 0.15s;
 }
 
@@ -634,7 +634,7 @@ html[data-theme="light"] .widget-notes-input {
   height: 70px;
 
   border: 4px solid rgba(255, 255, 255, 0.9);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   overflow: hidden;
 }
 
@@ -672,7 +672,7 @@ html[data-theme="light"] .widget-notes-input {
   align-items: center;
 
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
   color: white;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
 
@@ -685,7 +685,7 @@ html[data-theme="light"] .widget-notes-input {
 /* Clipboard Widget */
 .widget-clipboard-current {
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   padding: 8px;
 }
 
@@ -717,7 +717,7 @@ html[data-theme="light"] .widget-notes-input {
   color: var(--text-secondary, rgba(255, 255, 255, 0.6));
   padding: 6px 8px;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -737,7 +737,7 @@ html[data-theme="light"] .widget-notes-input {
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.25);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 
@@ -755,7 +755,7 @@ html[data-theme="light"] .widget-notes-input {
 /* Timer Widget */
 .widget-timer-display {
   font-size: 36px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary, #fff);
   text-align: center;
   padding: 8px;
@@ -776,7 +776,7 @@ html[data-theme="light"] .widget-notes-input {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: var(--text-primary, #fff);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   cursor: pointer;
   font-size: 11px;
 }
@@ -802,10 +802,10 @@ html[data-theme="light"] .widget-notes-input {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--text-primary, #fff);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   cursor: pointer;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   transition: background 0.15s;
 }
 
@@ -846,7 +846,7 @@ html[data-theme="light"] .widget-notes-input {
   flex: 1;
   background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--text-primary, #fff);
   font-size: 11px;
   padding: 6px 8px;
@@ -862,8 +862,8 @@ html[data-theme="light"] .widget-notes-input {
   height: 32px;
   background: var(--brand, #7c5cfc);
   border: none;
-  color: #fff;
-  border-radius: 4px;
+  color: var(--tx-on-brand);
+  border-radius: var(--r-xs);
   cursor: pointer;
   font-size: 12px;
 }
@@ -874,7 +874,7 @@ html[data-theme="light"] .widget-notes-input {
   align-items: center;
   justify-content: center;
   background: rgba(0, 0, 0, 0.3);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
   min-height: 80px;
 }
@@ -914,7 +914,7 @@ html[data-theme="light"] .widget-notes-input {
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: transparent;
 }
 

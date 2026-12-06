@@ -231,7 +231,7 @@
   cursor: pointer;
   color: var(--text-secondary);
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--r-2xl);
   transition:
     background-color 0.2s ease,
     color 0.2s ease;

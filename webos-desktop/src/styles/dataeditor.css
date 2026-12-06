@@ -105,7 +105,7 @@
 
 .de-key-item {
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   font-size: 0.9em;
   font-family: monospace;
@@ -151,7 +151,7 @@
 
 .de-list-actions button:hover {
   background: var(--brand);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
 }
 
 .de-list-actions button:disabled {
@@ -169,7 +169,7 @@
 .de-list-actions button.de-delete:hover,
 .de-list-actions button#de-bulk-delete:hover {
   background: var(--error);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
 }
 
 .de-edit-panel {
@@ -228,7 +228,7 @@
 .de-key-row span {
   font-size: 0.85em;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--glass);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -243,7 +243,7 @@
 .de-json-toolbar button {
   background: var(--brand-dim);
   border: 1px solid var(--brand);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   color: var(--brand);
   padding: 6px 12px;
   font-size: 0.9em;
@@ -255,7 +255,7 @@
 
 .de-json-toolbar button:hover {
   background: var(--brand);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
 }
 
 .de-json-toolbar span {
@@ -324,7 +324,7 @@
 .de-editor-actions button.de-save:hover,
 .de-editor-actions button.de-rename:hover {
   background: var(--brand);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
 }
 
 .de-editor-actions button.de-delete {
@@ -335,7 +335,7 @@
 
 .de-editor-actions button.de-delete:hover {
   background: var(--error);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
 }
 
 .de-editor-actions span {
@@ -351,8 +351,7 @@
   font-weight: 600;
   color: var(--text-secondary);
   padding: 8px 10px 4px;
-  text-transform: uppercase;
-  letter-spacing: var(--ls-wide);
+  letter-spacing: 0.02em;
 }
 
 .de-pagination {
@@ -367,7 +366,7 @@
 .de-pagination button {
   background: var(--glass-hover);
   border: 1px solid var(--glass-border);
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   color: var(--text-primary);
   padding: 5px 8px;
   cursor: pointer;
@@ -396,7 +395,7 @@
   width: 14px;
   height: 14px;
   border: 1px solid var(--glass-border);
-  border-radius: 3px;
+  border-radius: var(--r-xxs);
   background: var(--glass);
   cursor: pointer;
   transition:
@@ -424,9 +423,9 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  color: var(--text-primary);
+  color: var(--tx-on-brand);
   font-size: 9px;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .de-spacer {

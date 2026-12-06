@@ -10,7 +10,7 @@
 .start-picker-dialog {
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   width: min(640px, 92vw);
   max-height: 85vh;
   display: flex;
@@ -37,7 +37,7 @@
 .start-picker-close {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--glass-border);
   background: var(--glass);
   color: var(--text-secondary);
@@ -70,7 +70,7 @@
 .start-picker-preview-box {
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   display: flex;
@@ -94,7 +94,7 @@
 }
 .start-picker-tab {
   padding: 7px 12px;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
   border: 1px solid transparent;
   border-bottom: none;
   background: transparent;
@@ -141,7 +141,7 @@
 .start-picker-search {
   width: 100%;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--glass-border);
   background: var(--surface-2);
   color: var(--text-primary);
@@ -173,12 +173,12 @@
 }
 .start-picker-grid::-webkit-scrollbar-thumb {
   background: var(--glass-hover);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 .start-picker-icon {
   width: 56px;
   height: 56px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   display: flex;
@@ -215,7 +215,7 @@
 }
 .start-picker-upload-zone {
   border: 1.5px dashed var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--surface-2);
   padding: 28px 16px;
   display: flex;
@@ -248,14 +248,14 @@
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
 }
 .start-picker-upload-preview img {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   object-fit: contain;
   background: var(--bg-secondary);
   border: 1px solid var(--glass-border);
@@ -276,7 +276,7 @@
 }
 .start-picker-btn {
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--glass-border);
   font-size: 13px;
   font-weight: 500;

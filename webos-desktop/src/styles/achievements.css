@@ -19,10 +19,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  background:
-    radial-gradient(circle at 20% 50%, var(--brand-dim) 0%, transparent 50%),
-    radial-gradient(circle at 80% 50%, var(--brand-dim) 0%, transparent 50%);
-  opacity: 0.5;
+  background: none;
 }
 
 .achievements-hero__content {
@@ -45,7 +42,7 @@
 
 .achievements-hero__title {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   margin: 0 0 4px 0;
 }
@@ -69,16 +66,15 @@
 
 .achievements-hero__stat-value {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--brand);
   margin-bottom: 2px;
 }
 
 .achievements-hero__stat-label {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-wide);
 }
 
 .achievements-disabled-banner {
@@ -119,11 +115,9 @@
 }
 
 .achievements-progress__label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: var(--ls-wide);
 }
 
 .achievements-progress__counter {
@@ -157,7 +151,8 @@
 
 .achievements-progress__percentage {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--brand);
   min-width: 36px;
   text-align: right;
@@ -371,15 +366,12 @@
 
 .achievement-card--unlocked .achievement-card__icon {
   color: var(--brand);
-  animation: iconPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: iconPop 0.3s cubic-bezier(0.2, 0, 0, 1);
 }
 
 @keyframes iconPop {
   0% {
-    transform: scale(0);
-  }
-  50% {
-    transform: scale(1.2);
+    transform: scale(0.85);
   }
   100% {
     transform: scale(1);
@@ -398,12 +390,12 @@
   align-items: center;
   justify-content: center;
   z-index: 2;
-  animation: checkmarkPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards;
+  animation: checkmarkPop 0.2s cubic-bezier(0.2, 0, 0, 1) 0.15s backwards;
 }
 
 @keyframes checkmarkPop {
   0% {
-    transform: scale(0);
+    transform: scale(0.85);
   }
   100% {
     transform: scale(1);
@@ -429,7 +421,7 @@
 
 .achievement-card__title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-secondary);
   margin: 0;
   transition: color 0.3s;
@@ -448,12 +440,11 @@
 }
 
 .achievement-card__rarity {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 3px 6px;
-  border-radius: 5px;
-  letter-spacing: var(--ls-wide);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: capitalize;
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
   white-space: nowrap;
 }
 
@@ -560,12 +551,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #ffd700;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: capitalize;
+  color: var(--warn);
   margin-bottom: 4px;
-  letter-spacing: var(--ls-wide);
 }
 
 .achievement-popup__badge i {
@@ -574,7 +564,7 @@
 
 .achievement-popup__title {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 2px;
   line-height: 1.3;

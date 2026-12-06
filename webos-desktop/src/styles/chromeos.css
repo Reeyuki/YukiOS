@@ -129,7 +129,7 @@ html.chromeos-mode #chromeos-shelf {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   position: relative;
   transition:
@@ -160,7 +160,7 @@ html.chromeos-mode #chromeos-shelf {
   width: 32px;
   height: 32px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
 }
 
 .shelf-item-icon svg {
@@ -302,7 +302,7 @@ html.chromeos-mode #chromeos-shelf {
   left: 52%;
   max-width: 90vw;
   backdrop-filter: blur(25px);
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   background-color: #000000a3;
   border: 1px solid black;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
@@ -325,7 +325,7 @@ html.chromeos-mode #chromeos-shelf {
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   margin-bottom: 20px;
 }
 
@@ -386,7 +386,7 @@ html.chromeos-mode #chromeos-shelf {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   width: 100%;
   box-sizing: border-box;
@@ -403,7 +403,7 @@ html.chromeos-mode #chromeos-shelf {
   justify-content: center;
   width: 42px;
   height: 42px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   flex-shrink: 0;
 }
 
@@ -411,7 +411,7 @@ html.chromeos-mode #chromeos-shelf {
   width: 42px;
   height: 42px;
   object-fit: contain;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
 }
 
 .launcher-app-icon i {
@@ -531,7 +531,7 @@ html.chromeos-mode
 
 .shelf-status-ball .shelf-ball-text {
   font-size: 0.85em;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.5px;
 }
 
@@ -628,7 +628,7 @@ html.chromeos-mode
   background: color-mix(in srgb, var(--text-secondary) 82%, transparent);
   backdrop-filter: blur(32px);
   -webkit-backdrop-filter: blur(32px);
-  border-radius: 20px;
+  border-radius: var(--r-2xl);
   border: 1px solid #c8c8c8b3;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
   padding: 16px;
@@ -681,7 +681,7 @@ html.chromeos-mode
   gap: 12px;
   min-width: 0;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--r-xl);
   background: #c8c8c8b3;
   border: 1px solid #c8c8c8b3;
   cursor: pointer;
@@ -754,7 +754,7 @@ html.chromeos-mode
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border-radius: 18px;
+  border-radius: var(--r-xl);
   background: #c8c8c8b3;
   border: 1px solid #c8c8c8b3;
   font-size: 11px;
@@ -788,7 +788,7 @@ html.chromeos-mode
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: #c8c8c8b3;
   border: 1px solid #c8c8c8b3;
   color: white;
@@ -823,8 +823,8 @@ html.chromeos-mode
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  font-weight: 700;
-  border-radius: 9px;
+  font-weight: 600;
+  border-radius: var(--r-md);
   background: #c8c8c8b3;
   border: 1px solid #c8c8c8b3;
   color: white;
@@ -907,7 +907,7 @@ html.chromeos-mode
 
 .chromeos-qs-slider .range-slider .range-slider__track {
   height: 28px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: linear-gradient(
     to bottom,
     transparent calc(50% - 3.25px),
@@ -928,7 +928,7 @@ html.chromeos-mode
 }
 
 .chromeos-qs-slider .range-slider .range-slider__fill {
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: #7e7e7e;
 }
 
@@ -946,7 +946,7 @@ html.chromeos-mode
   color: #f9f9f9;
   cursor: pointer;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   transform: rotate(-90deg);
 }
 

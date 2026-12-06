@@ -2,58 +2,85 @@
   position: fixed;
   inset: 0;
   z-index: 100000;
-  background: var(--overlay-bg);
+  background: color-mix(in oklch, var(--overlay-bg) 70%, transparent);
+  backdrop-filter: blur(6px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 12vh;
+  padding-top: 14vh;
+  animation: cpBackdropIn 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes cpBackdropIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cpRise {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
 }
 
 .command-palette-root {
   display: flex;
   flex-direction: column;
-  width: 680px;
-  max-width: calc(100vw - 48px);
+  width: 640px;
+  max-width: calc(100vw - 32px);
   min-height: 160px;
   height: auto;
-  max-height: min(60vh, 620px);
-  background: var(--bg-elev-2);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-depth);
+  max-height: min(60vh, 600px);
+  background: var(--shell-bg-tp);
+  backdrop-filter: var(--shell-blur);
+  -webkit-backdrop-filter: var(--shell-blur);
+  border: var(--edge);
+  border-radius: var(--r-shell);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
   contain: paint;
+  animation: cpRise 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .command-palette-header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--glass-border);
+  transition: border-color 160ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .command-palette-root:focus-within .command-palette-header {
   border-bottom-color: var(--brand-dim);
 }
 
-.command-palette-root:focus-within .command-palette-header-icon {
-  color: var(--brand);
-}
-
 .command-palette-header-icon {
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 18px;
+  flex-shrink: 0;
+  opacity: 0.8;
+  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.command-palette-root:focus-within .command-palette-header-icon {
+  opacity: 1;
 }
 
 .command-palette-input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: -0.005em;
   font-family: inherit;
+  caret-color: var(--brand);
 }
 
 .command-palette-input::placeholder {
@@ -62,9 +89,12 @@
 
 .command-palette-kbd {
   font-size: 11px;
-  padding: 3px 8px;
-  background: var(--glass);
+  font-weight: 500;
+  line-height: 1;
+  padding: 5px 7px;
+  background: var(--surface-1);
   border: 1px solid var(--glass-border);
+  border-bottom-width: 2px;
   border-radius: var(--r-xs);
   color: var(--text-muted);
   font-family: inherit;
@@ -74,7 +104,7 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 0;
+  padding: 6px;
   min-height: 140px;
   max-height: 420px;
   scrollbar-width: thin;
@@ -122,16 +152,20 @@
 .command-palette-results {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   content-visibility: auto;
   contain-intrinsic-size: auto 400px;
 }
 
 .command-palette-item {
-  padding: 10px 20px;
+  position: relative;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  border-radius: var(--r-md);
   cursor: pointer;
+  transition: background 120ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .command-palette-item:hover {
@@ -139,35 +173,54 @@
 }
 
 .command-palette-item.active {
-  background: var(--glass-strong);
+  background: var(--brand-dim);
+}
+
+.command-palette-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: var(--r-full);
+  background: var(--brand);
 }
 
 .command-palette-item-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-sm);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-md);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   background: var(--surface-1);
+  border: 1px solid var(--glass-border);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 15px;
   overflow: hidden;
+  transition:
+    color 120ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.command-palette-item.active .command-palette-item-icon {
+  color: var(--brand);
+  border-color: var(--brand-dim);
 }
 
 .command-palette-item-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--r-sm);
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 
 .command-palette-item-meta {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
 }
 
@@ -189,32 +242,53 @@
 }
 
 .command-palette-item-tag {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.02em;
   color: var(--text-muted);
-  background: var(--glass);
   padding: 2px 8px;
-  border-radius: var(--r-xs);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-full);
   white-space: nowrap;
   flex-shrink: 0;
+  text-transform: capitalize;
+}
+
+.command-palette-item.active .command-palette-item-tag {
+  color: var(--text-secondary);
+  border-color: var(--brand-dim);
 }
 
 .command-palette-footer {
-  padding: 8px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 10px 20px;
   border-top: 1px solid var(--glass-border);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
-  text-align: center;
+}
+
+.command-palette-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .command-palette-footer kbd {
-  background: var(--glass);
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  background: var(--surface-1);
+  border: 1px solid var(--glass-border);
+  border-bottom-width: 2px;
   padding: 1px 5px;
-  border-radius: var(--r-xxs);
+  border-radius: var(--r-xs);
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
 }
 
 .command-palette-empty {
@@ -225,4 +299,11 @@
   min-height: 160px;
   display: grid;
   place-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette-overlay,
+  .command-palette-root {
+    animation: none;
+  }
 }

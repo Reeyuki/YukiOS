@@ -36,6 +36,7 @@ import { WISP_SERVERS } from "../shared/wispConfig.js";
 import { SETTINGS_GROUPS, QUICK_SETTINGS_ID } from "./settingsNav.js";
 import { renderDisksPane } from "./pane-disks.js";
 import { renderRecentFilesPane } from "./pane-recentFiles.js";
+import { renderOfflinePane } from "./pane-offline.js";
 import { renderRuffleSettings } from "./pane-ruffle.js";
 import { renderGamingSettings } from "./pane-gaming.js";
 import {
@@ -315,6 +316,7 @@ export function buildSettingsHTML(settings, wm) {
           ${renderAboutSettings()}
           <div id="default-applications" class="settings-category-pane"></div>
           ${renderRecentFilesPane()}
+          ${renderOfflinePane()}
         </div>
     </div>
   `;

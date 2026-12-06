@@ -1,4 +1,5 @@
 import { BaseApp } from "./BaseApp.js";
+import { requireNetwork } from "../offline/offlineStatus.js";
 import "../styles/scramjet.css";
 import {
   handlePopupMessage,
@@ -78,6 +79,7 @@ export class ScramjetBaseApp extends BaseApp {
   }
 
   async open(opts = {}) {
+    if (!(await requireNetwork(this.getAppName()))) return;
     const winId = `${this.getAppId()}-window`;
     const size = this.getWindowSize();
 

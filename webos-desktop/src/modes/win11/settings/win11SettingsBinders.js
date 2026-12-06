@@ -1,3 +1,4 @@
+import { SystemUtilities } from "../../../system.js";
 import { $, $$, bindEvent } from "../../../shared/domUtils.js";
 import { bindSelectMenu } from "../../../shared/selectMenu.js";
 import { bindRangeSlider } from "../../../shared/rangeSlider.js";
@@ -97,7 +98,29 @@ function bindCustomControls(root) {
   });
 }
 
+function bindWallpaperHero(root) {
+  $$(".personaliseTop .bgBox img[data-wallpaper]", root).forEach((img) => {
+    bindEvent(img, "click", async () => {
+      const raw = img.dataset.wallpaper;
+      if (!raw) return;
+      try {
+        await SystemUtilities.setWallpaper(raw);
+      } catch (err) {
+        console.error("Failed to set wallpaper", err);
+        return;
+      }
+      const hero = img.closest(".personaliseTop");
+      $$(".bgBox img", hero).forEach((other) =>
+        other.classList.toggle("selected", other === img),
+      );
+      const main = $(".mainImg", hero);
+      if (main) main.src = img.src;
+    });
+  });
+}
+
 export function bindWin11Content(root) {
+  bindWallpaperHero(root);
   bindCustomControls(root);
   $$("[data-bind]", root).forEach(bindWin11Control);
 }

@@ -47,7 +47,7 @@
 
 #about-yukios .abx-title {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.4rem;
   color: var(--text-primary);
 }
@@ -125,8 +125,7 @@
   background: var(--surface-2);
   font-weight: 600;
   font-size: 0.8rem;
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--text-secondary);
 }
 
@@ -150,8 +149,7 @@
 #about-yukios .abx-cap-tag {
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: var(--ls-wide);
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--brand);
   margin-bottom: 4px;
 }
@@ -333,7 +331,7 @@
   text-decoration: none;
   font-size: 13px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--glass);
   border: 1px solid var(--glass-border);
   transition:
@@ -369,7 +367,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--glass-border);
   text-decoration: none;
@@ -405,7 +403,7 @@
 #about-yukios .settings-license-badge {
   font-size: 10px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--brand-dim);
   color: var(--brand);
   font-weight: 600;

@@ -40,7 +40,7 @@
   gap: 8px;
   padding: 7px 12px 7px 10px;
   background: var(--surface-1);
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
   font-size: 13px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -232,7 +232,7 @@
   width: 100%;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 22px;
+  border-radius: var(--r-2xl);
   padding: 8px 40px 8px 16px;
   color: var(--text-primary);
   font-size: 14px;
@@ -275,7 +275,7 @@
 .proxy-select {
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--text-secondary);
   font-size: 13px;
   padding: 6px 8px;
@@ -298,7 +298,7 @@
 .zoom-btn {
   width: 28px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -350,7 +350,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   font-size: 13px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -482,7 +482,7 @@
   position: fixed;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   z-index: 99999;
   min-width: 220px;
@@ -540,7 +540,7 @@
   font-size: 10px;
   background: var(--brand);
   color: var(--text-on-brand);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 1px 6px;
   min-width: 18px;
   text-align: center;
@@ -629,7 +629,7 @@
   margin: 10px 18px;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 9px 14px;
   color: var(--text-primary);
   font-size: 14px;
@@ -688,7 +688,7 @@
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -732,7 +732,7 @@
 .panel-action-btn {
   flex: 1;
   padding: 10px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1px solid var(--glass-border);
   background: transparent;
   color: var(--text-primary);
@@ -758,7 +758,7 @@
   position: fixed;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   z-index: 99999;
   min-width: 200px;
@@ -820,7 +820,7 @@
   z-index: 99999;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--r-md) var(--r-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   max-height: 320px;
   overflow-y: auto;
@@ -868,7 +868,7 @@
   position: fixed;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   z-index: 99999;
   width: 280px;
@@ -905,7 +905,7 @@
 .dm-toggle {
   width: 36px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--glass-border);
   position: relative;
   transition: background 0.2s;
@@ -946,7 +946,7 @@
 .homepage-dialog-box {
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   padding: 28px;
   width: 400px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
@@ -963,7 +963,7 @@
   width: 100%;
   background: var(--surface-1);
   border: 1px solid var(--glass-border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 10px 14px;
   color: var(--text-primary);
   font-size: 14px;
@@ -984,7 +984,7 @@
 
 .homepage-dialog-btns button {
   padding: 9px 22px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: 14px;
   cursor: pointer;
   border: 1px solid var(--glass-border);
@@ -1339,12 +1339,12 @@
 
 .browser-root::-webkit-scrollbar-track {
   background: var(--bg-primary);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
 }
 
 .browser-root::-webkit-scrollbar-thumb {
   background: var(--text-secondary);
-  border-radius: 5px;
+  border-radius: var(--r-sm);
   border: 2px solid var(--bg-primary);
 }
 

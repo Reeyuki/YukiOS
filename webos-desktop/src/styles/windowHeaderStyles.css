@@ -5,7 +5,7 @@
 .window-header.win7-header {
   position: relative;
   height: 32px;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
   background: linear-gradient(
     180deg,
     color-mix(in oklch, var(--brand) 14%, var(--bg-elev-1)),
@@ -44,7 +44,7 @@
 .window:has(> .win7-header),
 .window.win7-window {
   border: 1px solid var(--glass-border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--window-bg);
   box-shadow:
     0 10px 32px var(--shadow-color),
@@ -89,7 +89,7 @@
   height: 20px;
   margin-left: auto;
   align-self: flex-start;
-  border-radius: 0 0 5px 5px;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
   overflow: visible;
   border: 1px solid #0000004d;
   border-top: 0;
@@ -134,7 +134,7 @@
 }
 
 .window-controls.win7-controls .win7-min {
-  border-radius: 0 0 0 5px;
+  border-radius: 0 0 0 var(--r-sm);
 }
 
 .window-controls.win7-controls .win7-cap:first-child {
@@ -152,7 +152,7 @@
   width: 52px;
   min-width: 48px;
   height: 20px;
-  border-radius: 0 0 5px 0;
+  border-radius: 0 0 var(--r-sm) 0;
   background: linear-gradient(
     180deg,
     #d38d78 0%,
@@ -331,7 +331,7 @@
   justify-content: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   overflow: hidden;
   white-space: nowrap;
@@ -397,7 +397,7 @@
 }
 
 .window:has(> .win11-header) {
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 
 .window-header.win11-header {
@@ -437,7 +437,7 @@ html[data-theme] .window-header.win11-header {
   height: 28px;
   min-width: 40px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: transparent;
   display: flex;
   align-items: center;
@@ -457,7 +457,7 @@ html[data-theme] .window-header.win11-header {
   padding: 8px;
   background: var(--menu-bg);
   border: solid 1px var(--glass-border);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   transform-origin: top right;
   opacity: 0;
   transform: scale(0.8);
@@ -489,7 +489,7 @@ html[data-theme] .window-header.win11-header {
   background: var(--menu-bg);
   border: solid 1px var(--glass-border);
   border-top: none;
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 var(--r-sm) var(--r-sm);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -520,7 +520,7 @@ html[data-theme] .window-header.win11-header {
 
 .snapPreview {
   position: fixed;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: rgba(150, 150, 150, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
@@ -551,13 +551,13 @@ html[data-theme] .window-header.win11-header {
 }
 
 .snapBar .snapper {
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 
 .snapBar .snapLay {
   width: 62px;
   height: 38px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 
@@ -762,7 +762,7 @@ html[data-theme] .window-header.winxp-header {
 html[data-theme] .window-header.winxp-header > span {
   font-family: Tahoma, "Segoe UI", sans-serif;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: #fff;
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
   padding-left: 8px;
@@ -785,7 +785,7 @@ html[data-theme] .window-header.winxp-header > span {
   height: 26px;
   min-width: 26px;
   border: 1px solid #0c3a9b;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: radial-gradient(circle at 50% 30%, #6fa8ff, #245edb 70%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   display: flex;

@@ -4,6 +4,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { systemLibraryPlugin } from "./plugins/systemLibraryPlugin.js";
 import { iconRegistryPlugin } from "./plugins/iconRegistryPlugin.js";
 import { papirusDataPlugin } from "./plugins/papirusDataPlugin.js";
+import { offlineManifestPlugin } from "./plugins/offlineManifestPlugin.js";
 import { execSync, spawnSync } from "child_process";
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "fs";
 import { resolve, join, dirname } from "path";
@@ -510,6 +511,13 @@ plugins.push(removeCosmicFolder());
 plugins.push(pageGenerator());
 plugins.push(copyRemoteClient());
 plugins.push(removeBoxedWineDist());
+plugins.push(
+  offlineManifestPlugin({
+    outDir,
+    staticDir,
+    enabled: !isSingleFile && !isElectronBuild,
+  }),
+);
 
 const baseOutput = {
   entryFileNames: "assets/[name].[hash].js",

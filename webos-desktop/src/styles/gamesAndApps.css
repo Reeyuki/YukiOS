@@ -21,7 +21,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   cursor: pointer;
   user-select: none;
   overflow: hidden;
@@ -82,17 +82,6 @@
   overflow: hidden;
 }
 
-@keyframes gac-glow-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(110, 168, 254, 0);
-  }
-
-  50% {
-    box-shadow: 0 0 14px 4px rgba(110, 168, 254, 0.4);
-  }
-}
-
 .games-app-window {
   overflow-y: auto;
   overflow-x: hidden;
@@ -130,9 +119,7 @@
 .games-app-window .games-app-card.active {
   border-color: #6ea8fe;
   background: rgba(110, 168, 254, 0.1);
-  animation:
-    gac-fadein 0.22s cubic-bezier(0.2, 0, 0, 1) forwards,
-    gac-glow-pulse 1.8s ease-in-out infinite;
+  animation: gac-fadein 0.22s cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 
 .games-app-window .games-app-card-title {
@@ -173,7 +160,7 @@
     rgba(255, 255, 255, 0.02)
   );
   border: 1.5px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  border-radius: var(--r-xl);
   padding-bottom: 8px;
   transition:
     background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
@@ -201,14 +188,14 @@
     rgba(79, 158, 255, 0.05)
   );
   box-shadow:
-    0 0 20px rgba(79, 158, 255, 0.3),
+    var(--shadow-sm),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .system-apps-window .games-app-card-img-wrap {
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   margin: 8px auto 4px;
   background: linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.2));
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -235,7 +222,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 7px 36px 7px 12px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   border: 1.5px solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.06);
   color: #dde;
@@ -344,7 +331,7 @@
   flex: 1;
   height: 3px;
   background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
+  border-radius: var(--r-xxs);
   overflow: hidden;
 }
 

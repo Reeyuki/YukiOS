@@ -1,6 +1,7 @@
 import confetti from "canvas-confetti";
 import { BusEvents } from "./core/EventBus.js";
 import { resolveGhUrl } from "./shared/assetResolver.js";
+import { resolvePapirusUrl } from "./shared/papirusIcons.js";
 import { audioMixer } from "./audioMixer.js";
 import { $, $$, createElement } from "./shared/domUtils.js";
 import { parseBool } from "./utils/utils.js";
@@ -8,6 +9,20 @@ import { parseBool } from "./utils/utils.js";
 import { BaseApp, StorageKeys, os } from "./framework.js";
 import { getLiveUserId, ensureLiveUserId } from "./social/userIdentity.js";
 import { reportAchievements } from "./social/socialApi.js";
+const ICON_FALLBACK_SIZES = [48, 32, 24, 16];
+
+window.__achIconFallback = (img) => {
+  const tried = Number(img.dataset.tried || 0);
+  if (tried < ICON_FALLBACK_SIZES.length) {
+    img.dataset.tried = String(tried + 1);
+    const size = ICON_FALLBACK_SIZES[tried];
+    img.src = img.src.replace(/\/\d+x\d+\//, `/${size}x${size}/`);
+    return;
+  }
+  img.onerror = null;
+  img.src = resolvePapirusUrl("actions/games-achievements", { size: 22 });
+};
+
 export const Achievements = {
   MultiTasker: "window_manager",
   PersonalSpace: "personal_space",
@@ -500,7 +515,7 @@ export class AchievementsApp extends BaseApp {
         <div class="achievement-card ${unlocked ? "achievement-card--unlocked" : ""} ${disabled ? "achievement-card--disabled" : ""}" data-rarity="${a.rarity}">
           <div class="achievement-card__icon-wrapper">
             <div class="achievement-card__icon-bg"></div>
-            ${a.icon.startsWith("papirus:") ? `<img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/${a.icon.slice(8)}.svg" class="papirus-icon papirus-icon--22 achievement-card__icon" alt="" />` : `<i class="fas ${a.icon} achievement-card__icon"></i>`}
+            ${a.icon.startsWith("papirus:") ? `<img src="${resolvePapirusUrl(a.icon, { size: 22 })}" class="papirus-icon papirus-icon--22 achievement-card__icon" alt="" onerror="window.__achIconFallback(this)" />` : `<i class="fas ${a.icon} achievement-card__icon"></i>`}
             ${unlocked ? '<div class="achievement-card__checkmark"><img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/actions/object-select.svg" class="papirus-icon papirus-icon--22" alt="" /></div>' : ""}
           </div>
           <div class="achievement-card__content">
@@ -562,7 +577,7 @@ export class AchievementsApp extends BaseApp {
             class="achievements-toggle__btn ${current === o.val ? "achievements-toggle__btn--active" : ""}"
             data-filter="${o.val}"
           >
-            ${o.icon.startsWith("papirus:") ? `<img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/${o.icon.slice(8)}.svg" class="papirus-icon papirus-icon--22" alt="" />` : `<i class="fas ${o.icon}"></i>`}
+            ${o.icon.startsWith("papirus:") ? `<img src="${resolvePapirusUrl(o.icon, { size: 22 })}" class="papirus-icon papirus-icon--22" alt="" />` : `<i class="fas ${o.icon}"></i>`}
             <span>${o.label}</span>
           </button>
         `,
@@ -678,7 +693,7 @@ export class AchievementsApp extends BaseApp {
     popup.innerHTML = `
     <div class="achievement-popup__icon-wrapper">
       <div class="achievement-popup__icon-bg"></div>
-      ${achievement.icon.startsWith("papirus:") ? `<img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/${achievement.icon.slice(8)}.svg" class="papirus-icon papirus-icon--22 achievement-popup__icon" alt="" />` : `<i class="fas ${achievement.icon} achievement-popup__icon"></i>`}
+      ${achievement.icon.startsWith("papirus:") ? `<img src="${resolvePapirusUrl(achievement.icon, { size: 22 })}" class="papirus-icon papirus-icon--22 achievement-popup__icon" alt="" onerror="window.__achIconFallback(this)" />` : `<i class="fas ${achievement.icon} achievement-popup__icon"></i>`}
     </div>
     <div class="achievement-popup__content">
       <div class="achievement-popup__badge">

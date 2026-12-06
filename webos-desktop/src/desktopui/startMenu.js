@@ -446,6 +446,28 @@ function isCoreApp(appId, appData) {
   return appData.type === "system" && !isWebApp(appId, appData);
 }
 
+const MONO_ICON_RE = /\/(actions|status)\//;
+
+function createCategoryIcon(effective) {
+  if (typeof effective === "string" && effective.startsWith("papirus:")) {
+    const url = resolveIconUrl(effective);
+    if (MONO_ICON_RE.test(url) && !effective.includes("bookmark-new")) {
+      const mono = createElement("span");
+      mono.className = "start-cat-mono";
+      mono.style.setProperty("--icon-url", `url("${url}")`);
+      return mono;
+    }
+    const img = createElement("img");
+    img.src = url;
+    img.className = "papirus-icon papirus-icon--22";
+    img.alt = "";
+    return img;
+  }
+  const icon = createElement("i");
+  icon.className = effective;
+  return icon;
+}
+
 function buildCategoryEl(cat, label) {
   const papirusIcon =
     START_CATEGORY_ICONS[cat] || "papirus:actions/bookmark-new";
@@ -453,17 +475,7 @@ function buildCategoryEl(cat, label) {
   const el = createElement("div");
   el.className = "start-cat";
   el.dataset.cat = cat;
-  if (typeof effective === "string" && effective.startsWith("papirus:")) {
-    const img = createElement("img");
-    img.src = resolveIconUrl(effective);
-    img.className = "papirus-icon papirus-icon--22";
-    img.alt = "";
-    el.appendChild(img);
-  } else {
-    const icon = createElement("i");
-    icon.className = effective;
-    el.appendChild(icon);
-  }
+  el.appendChild(createCategoryIcon(effective));
   el.appendChild(document.createTextNode(` ${label}`));
   return el;
 }
@@ -501,17 +513,10 @@ function ensureStartMenuStructure(menuEl) {
     let catEl = catList.querySelector(`.start-cat[data-cat="${cat}"]`);
     if (catEl) {
       const effective = getEffectiveIcon(papirusIcon);
-      catEl.querySelectorAll("img, i, svg").forEach((el) => el.remove());
-      let newIcon;
-      if (typeof effective === "string" && effective.startsWith("papirus:")) {
-        newIcon = createElement("img");
-        newIcon.src = resolveIconUrl(effective);
-        newIcon.className = "papirus-icon papirus-icon--22";
-        newIcon.alt = "";
-      } else {
-        newIcon = createElement("i");
-        newIcon.className = effective;
-      }
+      catEl
+        .querySelectorAll("img, i, svg, .start-cat-mono")
+        .forEach((el) => el.remove());
+      const newIcon = createCategoryIcon(effective);
       catEl.prepend(newIcon);
     } else {
       catEl = buildCategoryEl(cat, label);
@@ -551,17 +556,10 @@ function ensureStartMenuStructure(menuEl) {
   );
   if (settingsCat) {
     const effective = getEffectiveIcon("papirus:actions/configure");
-    settingsCat.querySelectorAll("img, i, svg").forEach((el) => el.remove());
-    let newIcon;
-    if (typeof effective === "string" && effective.startsWith("papirus:")) {
-      newIcon = createElement("img");
-      newIcon.src = resolveIconUrl(effective);
-      newIcon.className = "papirus-icon papirus-icon--22";
-      newIcon.alt = "";
-    } else {
-      newIcon = createElement("i");
-      newIcon.className = effective;
-    }
+    settingsCat
+      .querySelectorAll("img, i, svg, .start-cat-mono")
+      .forEach((el) => el.remove());
+    const newIcon = createCategoryIcon(effective);
     settingsCat.prepend(newIcon);
   }
 
@@ -573,20 +571,7 @@ function ensureStartMenuStructure(menuEl) {
     webCat = createElement("div");
     webCat.className = "start-cat";
     webCat.dataset.cat = WEB_MENU_CATEGORY;
-    if (
-      typeof webEffective === "string" &&
-      webEffective.startsWith("papirus:")
-    ) {
-      const icon = createElement("img");
-      icon.src = resolveIconUrl(webEffective);
-      icon.className = "papirus-icon papirus-icon--22";
-      icon.alt = "";
-      webCat.appendChild(icon);
-    } else {
-      const icon = createElement("i");
-      icon.className = webEffective;
-      webCat.appendChild(icon);
-    }
+    webCat.appendChild(createCategoryIcon(webEffective));
     webCat.appendChild(document.createTextNode(" Web Apps"));
     const gamesCat = $('.start-cat[data-cat="games"]', menuEl);
     if (gamesCat) {
@@ -601,20 +586,10 @@ function ensureStartMenuStructure(menuEl) {
       showCategoryContextMenu(e, webCat);
     });
   } else {
-    webCat.querySelectorAll("img, i, svg").forEach((el) => el.remove());
-    let newIcon;
-    if (
-      typeof webEffective === "string" &&
-      webEffective.startsWith("papirus:")
-    ) {
-      newIcon = createElement("img");
-      newIcon.src = resolveIconUrl(webEffective);
-      newIcon.className = "papirus-icon papirus-icon--22";
-      newIcon.alt = "";
-    } else {
-      newIcon = createElement("i");
-      newIcon.className = webEffective;
-    }
+    webCat
+      .querySelectorAll("img, i, svg, .start-cat-mono")
+      .forEach((el) => el.remove());
+    const newIcon = createCategoryIcon(webEffective);
     webCat.prepend(newIcon);
   }
 
@@ -999,6 +974,11 @@ export function updateFavoritesUI() {
   const favorites = getFavorites();
 
   if (favorites.length === 0) {
+    const empty = createElement("div");
+    empty.className = "recent-empty";
+    empty.textContent =
+      "No favorites yet. Click the star on any app to pin it here.";
+    favoritesPage.appendChild(empty);
     return;
   }
 

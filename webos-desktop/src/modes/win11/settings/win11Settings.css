@@ -382,6 +382,12 @@ html.win11-mode #yukiOS-settings .win11-settings .restWindow {
           img {
             width: 120px;
             border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+
+            &:hover {
+              transform: scale(1.04);
+            }
           }
 
           .selected {

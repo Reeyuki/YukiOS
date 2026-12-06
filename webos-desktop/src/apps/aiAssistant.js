@@ -21,6 +21,7 @@ import {
 } from "../shared/selectMenu.js";
 import { BaseApp, StorageKeys, os, MODES } from "../framework.js";
 import { buildWindowHeader } from "../shared/windowHeader.js";
+import { isOnline, requireNetwork } from "../offline/offlineStatus.js";
 
 export class AIAssistantApp extends BaseApp {
   singletonWindowIds = ["ai-assistant-window"];
@@ -734,6 +735,12 @@ export class AIAssistantApp extends BaseApp {
     const sendMessage = async () => {
       const message = input.value.trim();
       if (!message || state.engineLoading || state.isGenerating) return;
+      const needsNetwork =
+        state.responseMode === "image" || state.backendType !== "local";
+      if (needsNetwork && !isOnline()) {
+        await requireNetwork("The AI assistant with this model");
+        return;
+      }
       input.value = "";
       await this.processMessage(message, state, win);
     };

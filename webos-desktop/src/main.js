@@ -19,6 +19,8 @@ import { JsDosApp } from "./apps/jsdos.js";
 import { V86App } from "./apps/v86.js";
 import { setDesktopUI, handleSteamUrlParam } from "./games/games.js";
 import { registerPWA } from "./pwa/pwa.js";
+import { initOfflineStatus } from "./offline/offlineStatus.js";
+import { initOfflineIndicator } from "./offline/offlineIndicator.js";
 import { SessionManager } from "./SessionManager.js";
 import { CommandPalette } from "./commandPalette.js";
 import { ClipboardManager } from "./systemClipboardManager.js";
@@ -52,6 +54,8 @@ import { MenuBarManager } from "./modes/macos/MenuBarManager.js";
 import { applyStartButtonIcon } from "./desktopui/startButtonManager.js";
 
 registerPWA();
+initOfflineStatus();
+initOfflineIndicator();
 
 document.documentElement.removeAttribute("style");
 
