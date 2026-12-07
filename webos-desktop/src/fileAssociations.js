@@ -93,7 +93,8 @@ const DEFAULT_EXT_MAP = {};
   const assignDefaults = (appId, extensions) => {
     for (const ext of extensions) DEFAULT_EXT_MAP[ext] = appId;
   };
-  assignDefaults("mediaViewer", [...IMAGE_EXTS, ...VIDEO_EXTS, ...AUDIO_EXTS]);
+  assignDefaults("mediaViewer", IMAGE_EXTS);
+  assignDefaults("mediaPlayerApp", [...VIDEO_EXTS, ...AUDIO_EXTS]);
   assignDefaults("fontViewer", FONT_EXTS);
   assignDefaults("emulatorApp", ROM_EXTS);
   assignDefaults("ruffleApp", SWF_EXTS);

@@ -254,6 +254,12 @@ export const defaultStorage = {
       kind: FileKind.VIDEO,
       icon: resolveIconUrl("static/flymetothemoon-preview.webp"),
     },
+    "mediaplayer.mp4": {
+      type: "file",
+      content: resolveIconUrl("static/mediaplayer.mp4"),
+      kind: FileKind.VIDEO,
+      icon: resolveIconUrl("static/mediaplayer-preview.webp"),
+    },
     "serial-experiments-lain.mp4": {
       type: "file",
       content: resolveIconUrl(

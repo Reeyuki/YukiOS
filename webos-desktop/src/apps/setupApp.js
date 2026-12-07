@@ -326,13 +326,13 @@ export class SetupApp extends BaseApp {
       skipHeader: true,
     });
     win.innerHTML = this.buildUI();
-    os.window.applySnap(win, "maximize");
     this.trackWindow(winId, win);
     this.bindEvents(win);
     this.animateStepIn(win);
   }
 
   onClose(winId) {
+    os.storage.set(StorageKeys.setupCompleted, "true");
     this.untrackWindow(winId);
   }
 

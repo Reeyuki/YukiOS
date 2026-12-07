@@ -22,6 +22,7 @@ export const ServiceKeys = {
   INSTALLED_APPS: "systemAppsApp",
   BOXEDWINE: "boxedWineApp",
   DISPLAY_PERFORMANCE: "displayPerformanceApp",
+  MEDIA_PLAYER: "mediaPlayerApp",
 };
 
 /**
@@ -44,6 +45,7 @@ export const ServiceKeys = {
  * @typedef {import("./apps/setupApp.js").SetupApp} SetupApp
  * @typedef {import("./apps/RemoteHostApp.js").RemoteHostApp} RemoteHostApp
  * @typedef {import("./apps/clipboardApp.js").ClipboardManagerApp} ClipboardManagerApp
+ * @typedef {import("./apps/mediaPlayer.js").MediaPlayerApp} MediaPlayerApp
 
  * @typedef {import("./desktopui/desktopui.js").DesktopUI} DesktopUI
  */
@@ -69,6 +71,7 @@ export const ServiceKeys = {
  * @property {SetupApp} setupApp
  * @property {RemoteHostApp} remoteHostApp
  * @property {ClipboardManagerApp} clipboardManagerApp
+ * @property {MediaPlayerApp} mediaPlayerApp
 
  * @property {DesktopUI} desktopUI
  */

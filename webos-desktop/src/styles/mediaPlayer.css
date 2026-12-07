@@ -306,3 +306,32 @@
   color: var(--text-on-brand);
   transform: scale(1.06);
 }
+
+.mp-footer {
+  padding: 0 14px 12px;
+  flex-shrink: 0;
+}
+
+.mp-open-app-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--glass);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+
+.mp-open-app-btn:hover {
+  background: var(--glass-hover, var(--glass));
+  border-color: var(--brand);
+}

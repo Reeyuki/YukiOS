@@ -4,6 +4,7 @@ import { WindowManager } from "./windowManager.js";
 import { AppLauncher } from "./appLauncher.js";
 import { BrowserApp } from "./apps/browser.js";
 import { NotepadApp } from "./apps/notepad.js";
+import { MediaPlayerApp } from "./apps/mediaPlayer.js";
 import { SystemUtilities } from "./system.js";
 import { setGameLauncher, initSteamDataManagerCache } from "./games/games.js";
 import { FileSystemManager } from "./fs.js";
@@ -108,6 +109,7 @@ const preloaded = {};
     ["v86app", new V86App(os)],
     ["settingsApp", new SettingsApp(os)],
     ["appCreatorApp", new AppCreatorApp(os)],
+    ["mediaPlayerApp", new MediaPlayerApp(os)],
   ];
   for (const [key, instance] of apps) {
     preloaded[key] = instance;

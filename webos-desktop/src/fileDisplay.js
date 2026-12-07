@@ -804,6 +804,13 @@ async function openRomFile(name, path) {
   }
 }
 
+async function openInMediaPlayerApp(name, path) {
+  const mediaPlayerApp = os.app.getInstance(ServiceKeys.MEDIA_PLAYER);
+  if (!mediaPlayerApp?.open) return false;
+  await mediaPlayerApp.open({ filePath: path, fileName: name });
+  return true;
+}
+
 export async function openMediaFile(name, path, opts = {}) {
   try {
     const ext = getExt(name);
@@ -813,6 +820,14 @@ export async function openMediaFile(name, path, opts = {}) {
       : isAudioFile(name)
         ? FileKind.AUDIO
         : FileKind.IMAGE;
+
+    if (
+      (kind === FileKind.VIDEO || kind === FileKind.AUDIO) &&
+      !opts.forceLegacyViewer
+    ) {
+      const opened = await openInMediaPlayerApp(name, path);
+      if (opened) return;
+    }
 
     const mime = isAudioFile(name)
       ? mimeFromName(name)
@@ -1140,8 +1155,10 @@ export async function openFileWith({ name, path }) {
 export async function openFileWithApp(appId, { name, path }) {
   try {
     switch (appId) {
+      case "mediaPlayerApp":
+        return openInMediaPlayerApp(name, path);
       case "mediaViewer":
-        await openMediaFile(name, path);
+        await openMediaFile(name, path, { forceLegacyViewer: true });
         return true;
       case "fontViewer":
         await openFontFile(name, path);

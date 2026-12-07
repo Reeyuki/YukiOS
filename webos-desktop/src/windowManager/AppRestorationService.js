@@ -464,6 +464,7 @@ export class AppRestorationService {
         height: state.height,
         x: state.x,
         y: state.y,
+        forceLegacyViewer: true,
       });
     } catch (e) {
       this.logRestore(

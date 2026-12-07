@@ -1,0 +1,340 @@
+import { os, StorageKeys } from "../framework.js";
+import {
+  AUDIO_EXTS,
+  IMAGE_EXTS,
+  VIDEO_EXTS,
+  getExt,
+} from "../shared/fileKindDetector.js";
+
+const MAX_LIBRARY = 4000;
+
+const DEFAULT_SETTINGS = {
+  view: "library",
+  category: "music",
+  playlistId: null,
+  repeat: "off",
+  shuffle: false,
+  volume: 0.8,
+  muted: false,
+  listPaneOpen: true,
+  lastPath: "",
+  sortKey: "title",
+  sortDir: 1,
+  ripFormat: "MP3",
+  ripQuality: "High",
+  syncDevice: "Portable device",
+};
+
+export function mediaKindFromName(name) {
+  const ext = getExt(name || "");
+  if (AUDIO_EXTS.includes(ext)) return "audio";
+  if (VIDEO_EXTS.includes(ext)) return "video";
+  if (IMAGE_EXTS.includes(ext)) return "image";
+  return null;
+}
+
+export function isMediaName(name) {
+  return mediaKindFromName(name) !== null;
+}
+
+export function splitFilePath(fullPath) {
+  const parts = String(fullPath || "")
+    .split("/")
+    .filter(Boolean);
+  const name = parts.pop() || "";
+  return { dir: parts.join("/"), name };
+}
+
+export function joinPath(dir, name) {
+  return dir ? `${dir}/${name}` : name;
+}
+
+export function trackKey(dir, name) {
+  return `fs:${joinPath(dir, name)}`;
+}
+
+export function parseTrackName(name) {
+  const base = String(name || "")
+    .replace(/\.[^.]+$/, "")
+    .replace(/_/g, " ")
+    .trim();
+  const dashed = base.match(/^(.+?)\s+-\s+(.+)$/);
+  if (dashed) {
+    return { artist: dashed[1].trim(), title: dashed[2].trim() };
+  }
+  return { artist: "", title: base || name };
+}
+
+export function createFileTrack(dir, name, extra = {}) {
+  const meta = parseTrackName(name);
+  return {
+    id: trackKey(dir, name),
+    dir,
+    name,
+    kind: mediaKindFromName(name) || "audio",
+    title: meta.title,
+    artist: meta.artist,
+    album: "",
+    genre: "",
+    duration: 0,
+    size: 0,
+    addedAt: Date.now(),
+    ...extra,
+  };
+}
+
+let externalCounter = 0;
+
+export function createExternalTrack(file) {
+  externalCounter += 1;
+  const meta = parseTrackName(file.name);
+  const kind =
+    mediaKindFromName(file.name) ||
+    (file.type.startsWith("video")
+      ? "video"
+      : file.type.startsWith("image")
+        ? "image"
+        : "audio");
+  return {
+    id: `external:${Date.now()}:${externalCounter}`,
+    dir: "",
+    name: file.name,
+    kind,
+    title: meta.title,
+    artist: meta.artist,
+    album: "",
+    genre: "",
+    duration: 0,
+    size: file.size || 0,
+    addedAt: Date.now(),
+    file,
+    ephemeral: true,
+  };
+}
+
+export function groupTracks(tracks, key) {
+  const groups = new Map();
+  for (const track of tracks) {
+    const value = String(track[key] || "").trim() || "Unknown";
+    if (!groups.has(value)) groups.set(value, []);
+    groups.get(value).push(track);
+  }
+  return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+export class MediaPlayerStore {
+  constructor() {
+    this.library = [];
+    this.playlists = [];
+    this.nowPlaying = [];
+    this.burnList = [];
+    this.syncList = [];
+    this.settings = { ...DEFAULT_SETTINGS };
+    this.load();
+  }
+
+  load() {
+    const library = os.storage.get(StorageKeys.mediaPlayerLibrary);
+    if (Array.isArray(library)) {
+      this.library = library
+        .filter((track) => track && track.id && track.name)
+        .map((track) => ({ ...track, ephemeral: false }));
+    }
+
+    const playlists = os.storage.get(StorageKeys.mediaPlayerPlaylists);
+    if (Array.isArray(playlists)) {
+      this.playlists = playlists
+        .filter((playlist) => playlist && playlist.id)
+        .map((playlist, index) => ({
+          id: playlist.id,
+          name: playlist.name || `Playlist ${index + 1}`,
+          items: Array.isArray(playlist.items) ? playlist.items : [],
+        }));
+    }
+
+    const queues = os.storage.get(StorageKeys.mediaPlayerQueues) || {};
+    this.nowPlaying = Array.isArray(queues.nowPlaying) ? queues.nowPlaying : [];
+    this.burnList = Array.isArray(queues.burnList) ? queues.burnList : [];
+    this.syncList = Array.isArray(queues.syncList) ? queues.syncList : [];
+
+    const settings = os.storage.get(StorageKeys.mediaPlayerSettings);
+    if (settings && typeof settings === "object") {
+      this.settings = { ...DEFAULT_SETTINGS, ...settings };
+    }
+
+    this.sanitize();
+  }
+
+  sanitize() {
+    const ids = new Set(this.library.map((track) => track.id));
+    this.nowPlaying = this.nowPlaying.filter((id) => ids.has(id));
+    this.burnList = this.burnList.filter((id) => ids.has(id));
+    this.syncList = this.syncList.filter((id) => ids.has(id));
+    this.playlists = this.playlists.map((playlist) => ({
+      ...playlist,
+      items: playlist.items.filter((id) => ids.has(id)),
+    }));
+  }
+
+  saveLibrary() {
+    os.storage.set(
+      StorageKeys.mediaPlayerLibrary,
+      this.library.filter((track) => !track.ephemeral),
+    );
+  }
+
+  savePlaylists() {
+    os.storage.set(StorageKeys.mediaPlayerPlaylists, this.playlists);
+  }
+
+  saveQueues() {
+    os.storage.set(StorageKeys.mediaPlayerQueues, {
+      nowPlaying: this.nowPlaying,
+      burnList: this.burnList,
+      syncList: this.syncList,
+    });
+  }
+
+  saveSettings() {
+    os.storage.set(StorageKeys.mediaPlayerSettings, this.settings);
+  }
+
+  upsertLibraryTracks(tracks) {
+    let added = 0;
+    let updated = 0;
+    for (const track of tracks) {
+      const index = this.library.findIndex((item) => item.id === track.id);
+      if (index >= 0) {
+        const existing = this.library[index];
+        this.library[index] = {
+          ...existing,
+          ...track,
+          addedAt: existing.addedAt || track.addedAt,
+          duration: existing.duration || track.duration,
+        };
+        updated += 1;
+      } else {
+        this.library.push(track);
+        added += 1;
+      }
+    }
+    if (this.library.length > MAX_LIBRARY) {
+      this.library = this.library.slice(-MAX_LIBRARY);
+    }
+    if (added || updated) this.saveLibrary();
+    return { added, updated };
+  }
+
+  getTrack(id) {
+    return this.library.find((track) => track.id === id) || null;
+  }
+
+  updateTrack(id, patch) {
+    const track = this.getTrack(id);
+    if (!track) return null;
+    Object.assign(track, patch);
+    if (!track.ephemeral) this.saveLibrary();
+    return track;
+  }
+
+  removeLibraryTracks(ids) {
+    const removed = new Set(ids);
+    this.library = this.library.filter((track) => !removed.has(track.id));
+    this.nowPlaying = this.nowPlaying.filter((id) => !removed.has(id));
+    this.burnList = this.burnList.filter((id) => !removed.has(id));
+    this.syncList = this.syncList.filter((id) => !removed.has(id));
+    this.playlists = this.playlists.map((playlist) => ({
+      ...playlist,
+      items: playlist.items.filter((id) => !removed.has(id)),
+    }));
+    this.saveLibrary();
+    this.saveQueues();
+    this.savePlaylists();
+  }
+
+  getPlaylist(id) {
+    return this.playlists.find((playlist) => playlist.id === id) || null;
+  }
+
+  createPlaylist(name) {
+    const playlist = {
+      id: `playlist:${Date.now()}:${this.playlists.length}`,
+      name: String(name || "").trim() || "New playlist",
+      items: [],
+    };
+    this.playlists.push(playlist);
+    this.savePlaylists();
+    return playlist;
+  }
+
+  renamePlaylist(id, name) {
+    const playlist = this.getPlaylist(id);
+    if (!playlist) return null;
+    playlist.name = String(name || "").trim() || playlist.name;
+    this.savePlaylists();
+    return playlist;
+  }
+
+  deletePlaylist(id) {
+    this.playlists = this.playlists.filter((playlist) => playlist.id !== id);
+    this.savePlaylists();
+  }
+
+  addTracksToPlaylist(id, trackIds) {
+    const playlist = this.getPlaylist(id);
+    if (!playlist) return 0;
+    const existing = new Set(playlist.items);
+    let added = 0;
+    for (const trackId of trackIds) {
+      if (existing.has(trackId)) continue;
+      playlist.items.push(trackId);
+      existing.add(trackId);
+      added += 1;
+    }
+    if (added) this.savePlaylists();
+    return added;
+  }
+
+  removePlaylistTrack(id, trackId) {
+    const playlist = this.getPlaylist(id);
+    if (!playlist) return;
+    playlist.items = playlist.items.filter((item) => item !== trackId);
+    this.savePlaylists();
+  }
+
+  movePlaylistItem(id, from, to) {
+    const playlist = this.getPlaylist(id);
+    if (!playlist) return;
+    if (from < 0 || to < 0 || from >= playlist.items.length) return;
+    const [item] = playlist.items.splice(from, 1);
+    playlist.items.splice(to, 0, item);
+    this.savePlaylists();
+  }
+
+  getQueueIds() {
+    return this.nowPlaying;
+  }
+
+  setQueueIds(ids) {
+    this.nowPlaying = [...new Set(ids)];
+    this.saveQueues();
+  }
+
+  getBurnList() {
+    return this.burnList;
+  }
+
+  setBurnList(ids) {
+    this.burnList = [...new Set(ids)];
+    this.saveQueues();
+  }
+
+  getSyncList() {
+    return this.syncList;
+  }
+
+  setSyncList(ids) {
+    this.syncList = [...new Set(ids)];
+    this.saveQueues();
+  }
+}

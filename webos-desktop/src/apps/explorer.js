@@ -2611,6 +2611,8 @@ export class ExplorerApp extends BaseApp {
     let thumbnailSrc = null;
     if (name === "flymetothemoon.mp4") {
       thumbnailSrc = resolveIconUrl("static/flymetothemoon-preview.webp");
+    } else if (name === "mediaplayer.mp4") {
+      thumbnailSrc = resolveIconUrl("static/mediaplayer-preview.webp");
     } else if (name === "serial-experiments-lain.mp4") {
       thumbnailSrc = resolveIconUrl(
         "https://gcore.jsdelivr.net/gh/Yangmoooo/lain-sddm-theme@master/VisLain.gif",

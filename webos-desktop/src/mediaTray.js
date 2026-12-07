@@ -6,7 +6,7 @@ import {
   setText,
   setHTML,
 } from "./shared/domUtils.js";
-import { os, MODES } from "./framework.js";
+import { os, MODES, ServiceKeys } from "./framework.js";
 import { audioMixer } from "./audioMixer.js";
 import { isTaskbarTop } from "./utils/utils.js";
 import { getTrayPosition } from "./tray/tray.js";
@@ -384,6 +384,9 @@ class MediaPlayerTray {
         <button class="mp-ctl mp-next" title="Next"><i class="fas fa-forward-step"></i></button>
         <button class="mp-ctl mp-repeat" title="Repeat"><i class="fas fa-repeat"></i></button>
       </div>
+      <div class="mp-footer">
+        <button class="mp-open-app-btn"><i class="fas fa-up-right-from-square"></i><span>Open Media Player</span></button>
+      </div>
     `;
     document.body.appendChild(this.panel);
 
@@ -444,6 +447,13 @@ class MediaPlayerTray {
     this.panel
       .querySelector(".mp-speed-btn")
       .addEventListener("click", (e) => this.cycleSpeed(e));
+    this.panel
+      .querySelector(".mp-open-app-btn")
+      .addEventListener("click", (e) => {
+        e.stopPropagation();
+        os.app.launch(ServiceKeys.MEDIA_PLAYER).catch(() => {});
+        this.close();
+      });
   }
 
   togglePin() {

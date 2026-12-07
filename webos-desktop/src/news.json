@@ -1,5 +1,32 @@
 [
   {
+    "date": "December 7, 2026",
+    "label": "Media",
+    "sections": [
+      {
+        "icon": "fas fa-play",
+        "title": "Windows Media Player",
+        "items": [
+          [
+            "fas fa-compact-disc",
+            "Classic Player",
+            "Play music, video and pictures in a faithful Windows Media Player 12 window."
+          ],
+          [
+            "fas fa-folder-open",
+            "Library and Playlists",
+            "Import folders, build playlists and manage burn and sync lists."
+          ],
+          [
+            "fas fa-chart-simple",
+            "Live Visualizer",
+            "Watch audio bars react to the beat while music plays."
+          ]
+        ]
+      }
+    ]
+  },
+  {
     "date": "December 6, 2026",
     "label": "Visual Polish",
     "sections": [

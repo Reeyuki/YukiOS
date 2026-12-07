@@ -9,6 +9,8 @@ import {
   SWF_EXTS,
   EXE_EXTS,
   DISK_EXTS,
+  AUDIO_EXTS,
+  VIDEO_EXTS,
 } from "../shared/fileKindDetector.js";
 import { ROM_EXTS } from "../shared/coreMap.js";
 
@@ -158,6 +160,23 @@ export const APP_MANIFESTS = [
       animation: ClippyAnimation.Wave,
     },
     description: "A spotify alternative",
+  },
+  {
+    serviceKey: "mediaPlayerApp",
+    enhanced: true,
+    type: "system",
+    title: "Windows Media Player",
+    icon: "papirus:apps/applications-multimedia",
+    launchType: "instance",
+    windowIdPatterns: ["media-player", "wmp"],
+    category: "media",
+    fileAssociations: { extensions: [...AUDIO_EXTS, ...VIDEO_EXTS] },
+    clippy: {
+      message: "Drop a song or a video here and keep the playlist ready.",
+      animation: ClippyAnimation.GetArtsy,
+    },
+    description:
+      "Plays music, videos and pictures with a media library, playlists and a classic Windows Media Player 12 interface.",
   },
   {
     serviceKey: "monacoApp",
