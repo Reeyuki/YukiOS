@@ -8,6 +8,18 @@ export const ADSTERRA_KEYS = {
   storeRect: "ee9dc67de90729e2804aa8aba6454ec8",
 };
 
+const NATIVE_KEY = "5f797791a9771b6940fb9385a69ce168";
+const BICEA_KEYS = new Set([
+  "914131b4a8e7414d1576d6d7c5a6c87f",
+  "28c33f91ee21bcf1063e489aae3024f8",
+]);
+
+export function adScriptUrl(key) {
+  return BICEA_KEYS.has(key)
+    ? `https://bicea.org/22/${key}`
+    : `https://www.highperformanceformat.com/${key}/invoke.js`;
+}
+
 export function hardenAdEnvironment() {
   if (window.__yukiAdHardened) return;
   window.__yukiAdHardened = true;
@@ -50,7 +62,8 @@ export function injectAdsterraAd(
     cfgScript.text = `atOptions = { 'key': '${key}', 'format': '${format}', 'height': ${height}, 'width': ${width}, 'params': {} };`;
     slot.appendChild(cfgScript);
     const invokeScript = createElement("script");
-    invokeScript.src = `https://www.highperformanceformat.com/${key}/invoke.js`;
+    invokeScript.src = adScriptUrl(key);
+    invokeScript.setAttribute("data-cfasync", "false");
     invokeScript.async = true;
     slot.appendChild(invokeScript);
   };
@@ -67,9 +80,9 @@ export function injectNativeAd(containerId) {
   if (!slot) return;
   const s = createElement("script");
   s.async = true;
+  s.setAttribute("fetchpriority", "high");
   s.setAttribute("data-cfasync", "false");
-  s.src =
-    "https://pl29381085.effectivecpmnetwork.com/5f797791a9771b6940fb9385a69ce168/invoke.js";
+  s.src = `https://bicea.org/21/${NATIVE_KEY}`;
   slot.appendChild(s);
 }
 
@@ -115,7 +128,8 @@ export function buildGameAdBannerHtml(key) {
     cfg.text="atOptions = { 'key': '${key}', 'format': 'iframe', 'height': 90, 'width': 728, 'params': {} };";
     slot.appendChild(cfg);
     var invoke=document.createElement('script');
-    invoke.src='https://www.highperformanceformat.com/${key}/invoke.js';
+    invoke.src='${adScriptUrl(key)}';
+    invoke.setAttribute('data-cfasync','false');
     invoke.async=true;
     slot.appendChild(invoke);
   }

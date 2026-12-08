@@ -1,4 +1,4 @@
-import { ADSTERRA_KEYS } from "../../ads.js";
+import { ADSTERRA_KEYS, adScriptUrl } from "../../ads.js";
 
 const closeTimers = new WeakMap();
 const showTimers = new WeakMap();
@@ -54,10 +54,8 @@ function injectAdScripts(adSlot) {
   adSlot.appendChild(cfg);
   const invoke = document.createElement("script");
   invoke.async = true;
-  invoke.src =
-    "https://www.highperformanceformat.com/" +
-    ADSTERRA_KEYS.leaderboard +
-    "/invoke.js";
+  invoke.src = adScriptUrl(ADSTERRA_KEYS.leaderboard);
+  invoke.setAttribute("data-cfasync", "false");
   adSlot.appendChild(invoke);
 }
 

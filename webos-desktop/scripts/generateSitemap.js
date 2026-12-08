@@ -1295,7 +1295,8 @@ function injectAdsterraAd(id,key,w,h,delay,fmt){
     cfg.text="atOptions={'key':'"+key+"','format':'"+(fmt||'iframe')+"','height':"+h+",'width':"+w+",'params':{}};";
     slot.appendChild(cfg);
     var inv=document.createElement('script');
-    inv.src="https://www.highperformanceformat.com/"+key+"/invoke.js";
+    inv.src=(key==="914131b4a8e7414d1576d6d7c5a6c87f"||key==="28c33f91ee21bcf1063e489aae3024f8")?"https://bicea.org/22/"+key:"https://www.highperformanceformat.com/"+key+"/invoke.js";
+    inv.setAttribute("data-cfasync","false");
     inv.async=true;
     slot.appendChild(inv);
   }
