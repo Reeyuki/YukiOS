@@ -1,0 +1,21 @@
+{
+  "date": "May 2, 2026",
+  "sections": [
+    {
+      "icon": "fa-rocket",
+      "title": "Improvements",
+      "items": [
+        [
+          "fa-magnifying-glass",
+          "Yuki Steam Launch from Search",
+          "Launch Yuki Steam apps directly from the search/query experience."
+        ],
+        [
+          "fa-book-open",
+          "Game Descriptions",
+          "Added game descriptions for better discovery."
+        ]
+      ]
+    }
+  ]
+}

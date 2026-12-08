@@ -1,0 +1,17 @@
+{
+  "date": "October 18, 2026",
+  "label": "Red Enemy",
+  "sections": [
+    {
+      "icon": "fas fa-user-fight",
+      "title": "Code Red: Red Enemy",
+      "items": [
+        [
+          "fas fa-user-fight",
+          "Spawn a Red Enemy",
+          "Press G in Controller Mode to summon a second red stickman that runs on its own AI."
+        ]
+      ]
+    }
+  ]
+}

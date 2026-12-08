@@ -1,4 +1,5 @@
 import { os } from "../framework.js";
+import { PANE_DESCRIPTORS } from "./paneRegistry.js";
 
 export const QUICK_SETTINGS_ID = "pane-quick";
 
@@ -265,12 +266,6 @@ export const SETTINGS_GROUPS = [
         icon: "fas fa-user-secret",
         pane: "pane-cloak",
       },
-      {
-        id: "recent-files",
-        title: "Recent Files",
-        icon: "fas fa-clock-rotate-left",
-        pane: "pane-recent-files",
-      },
     ],
   },
   {
@@ -286,6 +281,26 @@ export const SETTINGS_GROUPS = [
     ],
   },
 ];
+
+// Self-registering panes: append each descriptor's nav item into its matching
+// group (create the group if absent). A new pane needs no edits to this file.
+PANE_DESCRIPTORS.forEach((desc) => {
+  let group = SETTINGS_GROUPS.find((g) => g.title === desc.group);
+  if (!group) {
+    group = {
+      title: desc.group,
+      icon: desc.icon || "fas fa-cog",
+      items: [],
+    };
+    SETTINGS_GROUPS.push(group);
+  }
+  group.items.push({
+    id: desc.id,
+    title: desc.title,
+    icon: desc.icon,
+    pane: desc.id,
+  });
+});
 
 export const SETTINGS_CATEGORIES = SETTINGS_GROUPS.flatMap((g) =>
   g.items.map((it) => ({

@@ -1,0 +1,53 @@
+{
+  "date": "June 15, 2026",
+  "sections": [
+    {
+      "icon": "fa-download",
+      "title": "New App",
+      "items": [
+        [
+          "fa-download",
+          "Torrent Client",
+          "Download and manage torrents with WebTorrent support for magnet links and torrent files."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Taskbar Improvements",
+      "items": [
+        [
+          "fa-mouse-pointer",
+          "Click to Minimize/Restore",
+          "Click taskbar items to minimize active windows, click again to restore."
+        ],
+        [
+          "fa-arrows-alt",
+          "Drag to Reorder",
+          "Drag taskbar items to rearrange them however you want."
+        ],
+        [
+          "fa-window-restore",
+          "New Window Option",
+          "Right-click taskbar items for 'New Window' option to launch app instances."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Bug Fixes",
+      "items": [
+        [
+          "fa-wand-magic-sparkles",
+          "Window Display Fix",
+          "Fixed height scaling issues when minimizing windows."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "Preview Fixes",
+          "Fixed taskbar preview appearing during context menu and drag operations."
+        ]
+      ]
+    }
+  ]
+}

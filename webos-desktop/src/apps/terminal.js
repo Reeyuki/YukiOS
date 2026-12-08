@@ -28,6 +28,7 @@ import { ShellEnvironment } from "../terminal/shellEnvironment.js";
 import { ShellParser } from "../terminal/shellParser.js";
 import { ShellInterpreter } from "../terminal/shellInterpreter.js";
 import { CommandRegistry } from "../terminal/commands.js";
+import { loadTerminalPlugins } from "../terminal/terminalPlugins.js";
 import { AnsiRenderer } from "../terminal/ansiRenderer.js";
 import {
   TerminalRawMode,
@@ -82,6 +83,9 @@ export class TerminalApp extends BaseApp {
     this.registerDefaultCommands();
     this.initPerWindowGetters();
     this.perWindowDefaults = this.createState({}, null);
+
+    this.terminalPlugins = loadTerminalPlugins();
+    for (const p of this.terminalPlugins) p.init?.(this);
   }
 
   createState(win, opts) {
@@ -1897,6 +1901,11 @@ export class TerminalApp extends BaseApp {
   async executeCommand(commandStr) {
     const state = this.activeState;
     if (!state) return;
+
+    for (const p of this.terminalPlugins) {
+      if (p.onCommand) await p.onCommand(commandStr, this);
+    }
+
     const activeTab = state.tabs.find((t) => t.id === state.activeTabId);
     if (activeTab) {
       const name = commandStr.trim().split(/\s+/)[0];
@@ -2058,8 +2067,11 @@ export class TerminalApp extends BaseApp {
 
     if (isFirstWord && !partial.includes("/")) {
       const candidates = [
-        ...Object.keys(this.commands),
-        ...Object.keys(this.aliases),
+        ...new Set([
+          ...Object.keys(this.commands),
+          ...this.commandRegistry.getNames(),
+          ...Object.keys(this.aliases),
+        ]),
       ];
       const matches = candidates.filter((c) => c.startsWith(partial));
       if (!matches.length) return;
@@ -4801,6 +4813,14 @@ export class TerminalApp extends BaseApp {
       ["afetch", "Alias for neofetch"],
       ["nerdfetch", "Alias for neofetch"],
     ];
+    const listed = new Set(cmds.map(([c]) => c));
+    for (const name of this.commandRegistry.getNames()) {
+      if (listed.has(name) || this.commands[name]) continue;
+      const entry = this.commandRegistry.get(name);
+      await this.print(
+        `  ${name.padEnd(10)} - ${entry?.description ?? ""}`,
+      );
+    }
     await this.print("Available commands:");
     for (const [cmd, desc] of cmds) {
       await this.print(`  ${cmd.padEnd(10)} - ${desc}`);

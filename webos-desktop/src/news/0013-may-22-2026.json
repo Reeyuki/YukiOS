@@ -1,0 +1,36 @@
+{
+  "date": "May 22, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-gamepad",
+          "Azahar Emulator",
+          "Add azahar emulator with 3ds support"
+        ],
+        [
+          "fa-rocket",
+          "Setup Wizard",
+          "Introduced first-time setup wizard for system personalization."
+        ],
+        [
+          "fa-gamepad",
+          "LuminSDK Catalog",
+          "Added LuminSDK with 1000+ games catalog to steam app."
+        ],
+        [
+          "fa-video",
+          "Yuki Convert Upgrade",
+          "Added video and audio format support for file conversion."
+        ],
+        [
+          "fa-window-maximize",
+          "Context Menu Fixes",
+          "Fixed desktop context menu overflow issues."
+        ]
+      ]
+    }
+  ]
+}

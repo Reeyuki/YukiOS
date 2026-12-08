@@ -16,7 +16,7 @@ You are working under webos-desktop directory. when src is mentioned it means we
   `node --check` on the changed JavaScript instead, and state that the build was skipped.
 - Build once per task, not once per step.
 - Always use CSS variables from `src/styles/style.css`. Never hardcode colors.
-- When making significant changes, new features, or new apps: add a news entry to the top of `src/news.json` with a
+- When making significant changes, new features, or new apps: add a news entry as a new file `src/news/<YYYY-MM-DD>-<slug>.json` (one entry object per file, newest sorts first) with a
   `date`, optional `label`, and `sections` array. Each section has an `icon`, `title`, and `items` (array of
   `[icon, title, description]` triples). Descriptions must be under 15 words, active-voice, and punchy. Bad: 'First-time
   setup now includes a dedicated profile step...' Good: 'Choose your nickname and avatar during setup, with a quick

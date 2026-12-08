@@ -1,6 +1,6 @@
-import { readFileSync, writeFileSync, mkdirSync } from "fs";
-import { resolve, dirname } from "path";
-import { fileURLToPath } from "url";
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "fs";
+import { resolve, dirname, join } from "path";
+import { fileURLToPath, pathToFileURL } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -19,16 +19,17 @@ function extractGameIds() {
   return ids;
 }
 
-function extractAppIds() {
-  const content = readFileSync(
-    resolve(ROOT, "src/registry/AppManifest.js"),
-    "utf-8",
-  );
+async function extractAppIds() {
+  const appsDir = resolve(ROOT, "src/registry/apps");
+  const files = readdirSync(appsDir)
+    .filter((file) => file.endsWith(".js"))
+    .sort();
+
   const ids = new Set();
-  const svcRegex = /serviceKey:\s*"([^"]+)"/g;
-  let match;
-  while ((match = svcRegex.exec(content)) !== null) {
-    ids.add(match[1]);
+  for (const file of files) {
+    const module = await import(pathToFileURL(join(appsDir, file)).href);
+    const serviceKey = module.default && module.default.serviceKey;
+    if (serviceKey) ids.add(serviceKey);
   }
   return ids;
 }
@@ -49,7 +50,7 @@ function extractInstalledAppIds() {
 
 const ids = new Set([
   ...extractGameIds(),
-  ...extractAppIds(),
+  ...(await extractAppIds()),
   ...extractInstalledAppIds(),
 ]);
 const list = [...ids].map((id) => id.toLowerCase()).sort();

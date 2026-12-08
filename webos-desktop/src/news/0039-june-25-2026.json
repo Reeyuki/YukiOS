@@ -1,0 +1,38 @@
+{
+  "date": "June 25, 2026",
+  "sections": [
+    {
+      "icon": "fa-globe",
+      "title": "Browser",
+      "items": [
+        [
+          "fa-message",
+          "Merged features of browser into scramjet and made scramjet the default browser",
+          "Now it has animations, history, bookmarks,drag to reorder, settings, rich context menu, tooltips, screenshot, dev tools, scroll click keybind to close tabs & more."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-mouse-pointer",
+      "title": "Explorer",
+      "items": [
+        [
+          "fa-message",
+          "File Information Tooltips",
+          "Hover over any file in Explorer or desktop to see type, size, and date modified in a glass tooltip."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-bars",
+      "title": "Desktop Context Menu Rework",
+      "items": [
+        [
+          "fa-sitemap",
+          "Nested Submenus",
+          "Desktop context menus now support hover-expandable submenus for background and new-item actions with keyboard navigation."
+        ]
+      ]
+    }
+  ]
+}

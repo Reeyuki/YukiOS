@@ -85,7 +85,7 @@ function loadTransparencyBlur() {
   }
 }
 
-import { buildSettingsHTML } from "./settingRenderer.js";
+import { buildSettingsHTML, bindDeclarativeSettings } from "./settingRenderer.js";
 import { modeManager, MODES } from "../modeManager.js";
 import {
   applyTheme,
@@ -125,8 +125,8 @@ import {
   animateSettingsPane,
 } from "./settingsBinders.js";
 import { bindDisks } from "./pane-disks.js";
-import { bindRecentFiles } from "./pane-recentFiles.js";
 import { bindOfflinePane } from "./pane-offline.js";
+import { PANE_DESCRIPTORS } from "./paneRegistry.js";
 import { bindAccountsCategory } from "./accountsPanel.js";
 import { bindTilingCategory } from "./pane-tiling.js";
 import { bindShortcutsCategory } from "./pane-shortcuts.js";
@@ -837,7 +837,26 @@ export class SettingsApp extends BaseApp {
     bindRangeSlider(win);
     bindQuickSettings(win, this.settings, this.notificationCenter, showSaved);
     bindDisks(win);
-    bindRecentFiles(win);
+    PANE_DESCRIPTORS.forEach((d) => {
+      if (d.bind) {
+        d.bind(win, {
+          settings: this.settings,
+          save,
+          notificationCenter: this.notificationCenter,
+          showSaved,
+          fs: this.fs,
+          wm: this.wm,
+        });
+      }
+      if (d.settings) {
+        bindDeclarativeSettings(win, d.settings, {
+          settings: this.settings,
+          save,
+          notificationCenter: this.notificationCenter,
+          showSaved,
+        });
+      }
+    });
     bindOfflinePane(win);
     bindAutostartCategory(win);
     bindShortcutsCategory(win);

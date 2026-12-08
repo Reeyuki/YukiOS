@@ -1,0 +1,16 @@
+{
+  "date": "July 21, 2026",
+  "sections": [
+    {
+      "icon": "fa-user-friends",
+      "title": "Live Activity",
+      "items": [
+        [
+          "fa-bell",
+          "Now Playing Popups",
+          "When someone starts a game, a sleek popup appears with their name and game. Click it to jump in yourself."
+        ]
+      ]
+    }
+  ]
+}

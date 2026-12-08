@@ -1,0 +1,17 @@
+{
+  "date": "November 18, 2026",
+  "label": "Game Library Expansion",
+  "sections": [
+    {
+      "icon": "fas fa-tags",
+      "title": "Tag Filters",
+      "items": [
+        [
+          "fas fa-filter",
+          "Steam Grid Tag Filters",
+          "Filter the Steam library grid by tag: Ports, Flash, Emulators, FNF, IO."
+        ]
+      ]
+    }
+  ]
+}

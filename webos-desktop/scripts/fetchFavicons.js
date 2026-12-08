@@ -10,6 +10,7 @@ import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 import { createRequire } from "module";
 import { decodeIco, isIcoBuffer } from "./lib/icoDecoder.js";
+import { readManifestText } from "./lib/readManifestText.js";
 
 const currentFile = fileURLToPath(import.meta.url);
 const currentDir = dirname(currentFile);
@@ -45,7 +46,7 @@ function ensureDirs() {
 }
 
 function loadWebApps() {
-  const text = readFileSync(manifestPath, "utf-8");
+  const text = readManifestText();
   const serviceEntries = [...text.matchAll(/serviceKey:\s*"([^"]+)"/g)].map(
     (m) => ({ key: m[1], index: m.index }),
   );

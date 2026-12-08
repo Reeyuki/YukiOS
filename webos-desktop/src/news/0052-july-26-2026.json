@@ -1,0 +1,36 @@
+{
+  "date": "July 26, 2026",
+  "sections": [
+    {
+      "icon": "fa-cube",
+      "title": "3D Room",
+      "items": [
+        [
+          "fa-hand",
+          "Grab and Move Objects",
+          "Pick up game cases, furniture, and the rainbow ball by clicking or pressing E. Throw them, shelve them, or toss them in the bin."
+        ],
+        [
+          "fa-chair",
+          "Sit Anywhere",
+          "Walk up to any chair and press E to sit down with a smooth camera transition."
+        ],
+        [
+          "fa-list",
+          "Book-Shelving Minigame",
+          "Sort game cases by genre on the correct shelves for points, combos, and a live score overlay."
+        ],
+        [
+          "fa-pencil",
+          "In-Room Editor",
+          "Place and arrange furniture with undo/redo support using the built-in editor mode."
+        ],
+        [
+          "fa-volume-high",
+          "Ambient Sounds",
+          "Footsteps, grab and release noises, shelving thuds, and chair creaks make the room feel alive."
+        ]
+      ]
+    }
+  ]
+}

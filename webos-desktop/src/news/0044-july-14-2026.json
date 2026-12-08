@@ -1,0 +1,16 @@
+{
+  "date": "July 14, 2026",
+  "sections": [
+    {
+      "icon": "fa-terminal",
+      "title": "Run Dialog",
+      "items": [
+        [
+          "fa-terminal",
+          "Run Dialog",
+          "Press Ctrl+Alt+R to quickly launch apps, open URLs, or run commands from a single dialog."
+        ]
+      ]
+    }
+  ]
+}

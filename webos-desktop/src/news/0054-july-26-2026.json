@@ -1,0 +1,42 @@
+{
+  "date": "July 26, 2026",
+  "sections": [
+    {
+      "icon": "fa-cube",
+      "title": "3D Room Enhancements",
+      "items": [
+        [
+          "fa-gem",
+          "Ultra Graphics Preset",
+          "Crank up the 3D room visuals with an ultra quality preset for sharper textures and lighting."
+        ],
+        [
+          "fa-hand",
+          "F Key to Launch Games",
+          "Grab a game case and press F to launch it with a satisfying minimize-and-hold animation."
+        ],
+        [
+          "fa-person",
+          "Improved Player Body",
+          "Smoother player animations and better body movement for a more immersive experience."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-layer-group",
+      "title": "Tiling & Yuki Steam",
+      "items": [
+        [
+          "fa-layer-group",
+          "Master Stack Engine",
+          "New tiling layout mode with a master stack that keeps the focused app prominent."
+        ],
+        [
+          "fa-newspaper",
+          "Yuki Steam News System",
+          "Real news and updates feed inside the Yuki Steam app so you never miss a game announcement."
+        ]
+      ]
+    }
+  ]
+}

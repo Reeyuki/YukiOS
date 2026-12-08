@@ -1,0 +1,21 @@
+{
+  "date": "June 19, 2026",
+  "sections": [
+    {
+      "icon": "fa-camera",
+      "title": "New App",
+      "items": [
+        [
+          "fa-camera",
+          "Screenshot",
+          "Capture fullscreen, select areas, or record video with three instant shortcuts."
+        ],
+        [
+          "fa-eye-dropper",
+          "Color Picker",
+          "Sample colors from anywhere on screen with Alt+H and a magnified pixel preview."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "date": "May 19, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-window-maximize",
+          "Add Tray Bar",
+          "Added a new tray bar managing background applications."
+        ],
+        [
+          "fa-table-cells-large",
+          "Start Menu Customization",
+          "Add option to customize start menu categories and items."
+        ],
+        [
+          "fa-rocket",
+          "Performance Mode",
+          "Added performance mode to os."
+        ],
+        [
+          "fa-gear",
+          "Settings App",
+          "Reworked settings app interface and navigation."
+        ],
+        [
+          "fa-minimize",
+          "Window Animations",
+          "Added smooth window drag animations."
+        ]
+      ]
+    }
+  ]
+}

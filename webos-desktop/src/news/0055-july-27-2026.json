@@ -1,0 +1,32 @@
+{
+  "date": "July 27, 2026",
+  "sections": [
+    {
+      "icon": "fa-play",
+      "title": "Boot Animations",
+      "items": [
+        [
+          "fa-play",
+          "Boot Animation System",
+          "Choose from 7 boot animations with random play, selection, and skip keybinds."
+        ],
+        [
+          "fa-user-check",
+          "Remember Me Login",
+          "Auto-login with a saved profile to skip the login screen on return visits."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-bars",
+      "title": "Taskbar",
+      "items": [
+        [
+          "fa-tag",
+          "Taskbar Labels",
+          "Opened app icons now show text labels for clearer identification at a glance, toggleable from settings"
+        ]
+      ]
+    }
+  ]
+}

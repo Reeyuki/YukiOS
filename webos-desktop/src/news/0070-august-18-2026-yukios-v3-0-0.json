@@ -1,0 +1,229 @@
+{
+  "date": "August 18, 2026",
+  "label": "YukiOS v3.0.0",
+  "sections": [
+    {
+      "icon": "fa-users",
+      "title": "Live Steam Overviews",
+      "items": [
+        [
+          "fa-users",
+          "Live Steam Overviews",
+          "Game pages now show live play counts and friends activity"
+        ]
+      ]
+    },
+    {
+      "icon": "fa-layer-group",
+      "title": "Mode Switcher App",
+      "items": [
+        [
+          "fa-layer-group",
+          "Mode Switcher App",
+          "Preview and switch between desktop modes: MacOS, SteamDeck, ChromeOS, Tiling, and YukiOS."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-robot",
+      "title": "CraxGPT Now Built In",
+      "items": [
+        [
+          "fa-infinity",
+          "Unlimited Free AI",
+          "Chat with every AI model, free and unlimited, right from your desktop."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-pen-ruler",
+      "title": "Theme Hub Creation Studio",
+      "items": [
+        [
+          "fa-palette",
+          "Full OS Themes",
+          "Bundles colors, animations, fonts, density, and transparency into one shareable theme."
+        ],
+        [
+          "fa-compass",
+          "Remix Favorites",
+          "Tweak any community theme and make it your own."
+        ],
+        [
+          "fa-share-nodes",
+          "Publish in One Step",
+          "Create, preview, and publish a theme without leaving the editor."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-gamepad",
+      "title": "New Steam Deck Mode",
+      "items": [
+        [
+          "fa-gamepad",
+          "Steam Deck Session Mode",
+          "Switch to a Steam Deck session with full boot animations and sound effects."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-user-friends",
+      "title": "Deck Friends Menu",
+      "items": [
+        [
+          "fa-users",
+          "Friends & Social Hub",
+          "The Deck friends menu now includes your profile, live presence status, friend search, request management, and direct message access in one unified social experience."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-layer-group",
+      "title": "New Games",
+      "items": [
+        [
+          "fa-spade",
+          "Balatro Modded",
+          "Play Balatro with a fully modded twist."
+        ],
+        [
+          "fa-stopwatch",
+          "60 Seconds",
+          "Survive 60 seconds of atomic apocalypse chaos."
+        ],
+        [
+          "fa-circle",
+          "Zuma",
+          "Match and pop colored balls in the classic Zuma puzzle."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-infinity",
+      "title": "Unlimited AI",
+      "items": [
+        [
+          "fa-infinity",
+          "Unlimited Crax AI",
+          "Chat with every model, free and unlimited, on your desktop."
+        ],
+        [
+          "fa-robot",
+          "Enhanced AI Assistant",
+          "The AI Assistant app is smarter and faster than before."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-gamepad",
+      "title": "New Web Games",
+      "items": [
+        [
+          "fa-gamepad",
+          "Newgrounds",
+          "Play thousands of Flash and HTML5 games from Newgrounds."
+        ],
+        [
+          "fa-gamepad",
+          "CrazyGames",
+          "Launch instant browser games from CrazyGames."
+        ],
+        [
+          "fa-gamepad",
+          "itch.io",
+          "Browse and play indie games from the itch.io storefront."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-gear",
+      "title": "Steam Settings",
+      "items": [
+        [
+          "fa-gear",
+          "Steam Settings Window",
+          "A dedicated window with many new Steam setting categories."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-users",
+      "title": "Steam Overviews",
+      "items": [
+        [
+          "fa-users",
+          "Detailed Game Overviews",
+          "Game pages show richer detail UI with live player activity."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-window-restore",
+      "title": "Window & UI",
+      "items": [
+        [
+          "fa-expand",
+          "Resize Cursor Effect",
+          "Hover window corners to see a clear resize cursor guide."
+        ],
+        [
+          "fa-up-right-and-down-left-from-center",
+          "LuminSDK Fullscreen",
+          "Fullscreen button added for every LuminSDK game."
+        ],
+        [
+          "fa-layer-group",
+          "Mode Switcher App",
+          "Preview and switch desktop modes from one handy app."
+        ],
+        [
+          "fa-keyboard",
+          "Command Palette",
+          "The command palette ui is bigger."
+        ],
+        [
+          "fa-image",
+          "Wallpaper Engine",
+          "Wallpaper Engine is simpler and more streamlined."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Bug Fixes",
+      "items": [
+        [
+          "fa-wand-magic-sparkles",
+          "SWF Games Fixed",
+          "Every SWF game loads and runs without issues."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "Web Apps Loading",
+          "All web apps now load reliably every time."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "Taskbar Shift",
+          "Dragging windows no longer shifts the taskbar."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "Game Overlays",
+          "Game overlay panels render correctly."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "MacOS Top Bar",
+          "Windows no longer break against the top bar in Mac mode."
+        ],
+        [
+          "fa-wand-magic-sparkles",
+          "Restore Animations",
+          "Page-load restores skip window animations."
+        ]
+      ]
+    }
+  ]
+}

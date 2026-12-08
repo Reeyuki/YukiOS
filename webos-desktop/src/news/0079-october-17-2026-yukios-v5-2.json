@@ -1,0 +1,126 @@
+{
+  "date": "October 17, 2026",
+  "label": "YukiOS v5.2",
+  "sections": [
+    {
+      "icon": "fas fa-tornado",
+      "title": "Code Red: Stickman",
+      "items": [
+        [
+          "fas fa-tornado",
+          "Trigger and Toggle Chaos Mode",
+          "Launch or contain Code Red whenever you choose. Red, the stickman sharpshooter, drops from the sky in an angel pose and invades your taskbar, shattering icons and windows."
+        ],
+        [
+          "fas fa-crosshairs",
+          "Laser Sweep and Sound",
+          "Red charges a powerful laser beam with a rising whine, then sweeps it across your desktop with humming and sizzling firing sounds, leaving dark scorch marks on windows and icons."
+        ],
+        [
+          "fas fa-bomb",
+          "Explosive Arsenal",
+          "Red attacks with homing rockets, bouncing grenades, and spinning knives, unleashing explosions that leave scorch marks across your desktop."
+        ],
+        [
+          "fas fa-gamepad",
+          "Take Direct Control",
+          "Flip between AI MODE and CONTROLLER, then control stickman with the keyboard and mouse."
+        ],
+        [
+          "fas fa-bolt",
+          "Reality Cutter Blade",
+          "Red unleashes flying dimensional slashes that sever projectiles, cage bars, and shatter objects with cross explosions."
+        ],
+        [
+          "fas fa-hand-pointer",
+          "Cursor Wrestling, Slams, and Recovery",
+          "Red grabs your cursor when it gets close and starts wrestling with it. Shake your mouse hard to break free before Red slams the cursor three times. Three hits within four seconds shatter your cursor into six pieces. The pieces regroup at the center of the screen and gradually heal until the cursor is restored."
+        ],
+        [
+          "fas fa-dungeon",
+          "Jail Cage and Escape",
+          "Drag a selection box around Red to trap him inside a jail cage. Smash the cage against the taskbar to break him free and restart the chaos. While imprisoned, Red paces, dozes, hangs upside down, and rattles the bars."
+        ],
+        [
+          "fas fa-cubes",
+          "Shattered Debris and Box Selection",
+          "Destroyed desktop icons burst into draggable chunks that you can fling at Red. Drag a selection box around multiple debris pieces to grab and move them together."
+        ],
+        [
+          "fas fa-heart-crack",
+          "Red Takes Damage",
+          "Fling debris at Red to knock him down, then watch him recover and get back up for more chaos."
+        ],
+        [
+          "fas fa-hand",
+          "Grab and Throw Red",
+          "Drag Red around your desktop and fling him into windows, turning the environment into a physics playground."
+        ],
+        [
+          "fas fa-hand-sparkles",
+          "Dodge Click",
+          "Click beside Red and watch him hop away before the click lands."
+        ]
+      ]
+    },
+    {
+      "icon": "fas fa-video",
+      "title": "Infrared YouTube",
+      "items": [
+        [
+          "fas fa-wrench",
+          "Playback Fixed",
+          "Watch videos again with working playback."
+        ],
+        [
+          "fas fa-search",
+          "Search Restored",
+          "Find channels and videos reliably."
+        ]
+      ]
+    },
+    {
+      "icon": "fas fa-cloud",
+      "title": "Pollinations Text",
+      "items": [
+        [
+          "fas fa-bolt",
+          "Free Cloud Chat",
+          "Chat free in the assistant with no key."
+        ],
+        [
+          "fas fa-list",
+          "One Click Setup",
+          "Pick Pollinations and press initialize."
+        ],
+        [
+          "fas fa-shield-halved",
+          "Public Relay Notice",
+          "Prompts may be logged without uptime promise."
+        ]
+      ]
+    },
+    {
+      "icon": "fas fa-globe",
+      "title": "Smarter Proxy Recovery",
+      "items": [
+        [
+          "fas fa-shield-halved",
+          "Automatic WISP Fallback",
+          "Browser switches servers when the active proxy fails."
+        ]
+      ]
+    },
+    {
+      "icon": "fas fa-gamepad",
+      "title": "Added Games",
+      "items": [
+        [
+          "fas fa-gamepad",
+          "New Games Added",
+          "Minecraft:Story mode, Geometry Dash Lite, 2048 Merge Run, Baldi's Basics Plus, and Minecraft versions 1.8.8, 1.12.2, and 1.21.4."
+        ]
+      ]
+    }
+  ]
+}

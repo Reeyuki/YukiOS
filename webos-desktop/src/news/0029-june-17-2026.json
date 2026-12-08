@@ -1,0 +1,52 @@
+{
+  "date": "June 17, 2026",
+  "sections": [
+    {
+      "icon": "fa-terminal",
+      "title": "Terminal",
+      "items": [
+        [
+          "fa-terminal",
+          "Improved terminal color and commands",
+          "Improved terminal color and commands"
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New Apps",
+      "items": [
+        [
+          "fa-cube",
+          "50 More Apps",
+          "Added 50 more web apps."
+        ],
+        [
+          "fa-image",
+          "Pixlr",
+          "Photo editing and design tool."
+        ],
+        [
+          "fa-brain",
+          "Grok",
+          "AI-powered conversations and assistance."
+        ],
+        [
+          "fa-play-circle",
+          "Aniwatch",
+          "Stream anime content."
+        ],
+        [
+          "fa-tiktok",
+          "TikTok",
+          "Short-form video content."
+        ],
+        [
+          "fa-video",
+          "Senshi",
+          "Streaming animes."
+        ]
+      ]
+    }
+  ]
+}

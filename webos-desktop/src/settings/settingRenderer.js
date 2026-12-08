@@ -11,12 +11,16 @@ import {
   getCustomThemes,
   getSpecialThemes,
 } from "../shared/themeEngine.js";
-import { StorageKeys, os, MODES } from "../framework.js";
+import { StorageKeys, os, MODES, bindEvent } from "../framework.js";
 import {
   resolveHeaderStyleId,
   getHeaderStyle,
 } from "../windowManager/headerStyles.js";
-import { renderSelectMenu } from "../shared/selectMenu.js";
+import {
+  renderSelectMenu,
+  getSelectMenuValue,
+  setSelectMenuValue,
+} from "../shared/selectMenu.js";
 import {
   CLOAK_PRESETS,
   PANIC_PRESETS,
@@ -35,10 +39,10 @@ import {
 import { WISP_SERVERS } from "../shared/wispConfig.js";
 import { SETTINGS_GROUPS, QUICK_SETTINGS_ID } from "./settingsNav.js";
 import { renderDisksPane } from "./pane-disks.js";
-import { renderRecentFilesPane } from "./pane-recentFiles.js";
 import { renderOfflinePane } from "./pane-offline.js";
 import { renderRuffleSettings } from "./pane-ruffle.js";
 import { renderGamingSettings } from "./pane-gaming.js";
+import { PANE_DESCRIPTORS } from "./paneRegistry.js";
 import {
   getAvailableHeaderStyles,
   buildHeaderForStyle,
@@ -64,6 +68,138 @@ import {
   getOSInfo,
   getPackageLicenses,
 } from "./systemInfo.js";
+
+function escapeHtml(text) {
+  if (text == null) return "";
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function settingStorageKey(key) {
+  return Object.prototype.hasOwnProperty.call(StorageKeys, key)
+    ? StorageKeys[key]
+    : key;
+}
+
+function settingId(key) {
+  return `setting-${String(key).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+}
+
+function readSettingValue(s) {
+  const stored = os.storage.get(settingStorageKey(s.key));
+  return stored !== undefined ? stored : s.default;
+}
+
+function renderToggleSetting(s) {
+  const id = settingId(s.key);
+  const val = readSettingValue(s);
+  const checked = val === true || val === "true" || val === 1 || val === "1";
+  return `
+    <div class="settings-row">
+      <div class="settings-label-group">
+        <span class="settings-label-title">${escapeHtml(s.label)}</span>
+        ${s.desc ? `<span class="settings-label-desc">${escapeHtml(s.desc)}</span>` : ""}
+      </div>
+      <label class="settings-toggle">
+        <input type="checkbox" id="${id}" ${checked ? "checked" : ""}/>
+        <span class="settings-track"><span class="settings-thumb"></span></span>
+      </label>
+    </div>
+  `;
+}
+
+function renderSelectSetting(s) {
+  const id = settingId(s.key);
+  const val = readSettingValue(s) ?? (s.options && s.options[0] ? s.options[0].value : "");
+  return renderSelectMenu(id, s.options, val);
+}
+
+function renderSliderSetting(s) {
+  const id = settingId(s.key);
+  const val = Number(readSettingValue(s)) || s.default || s.min || 0;
+  return `
+    <div class="settings-row">
+      <div class="settings-label-group">
+        <span class="settings-label-title">${escapeHtml(s.label)}</span>
+        ${s.desc ? `<span class="settings-label-desc">${escapeHtml(s.desc)}</span>` : ""}
+      </div>
+      <div class="settings-range-group">
+        ${renderRangeSlider(id, s.min, s.max, s.step, val)}
+        <span id="${id}-val" class="settings-range-value">${val}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderAnySetting(s) {
+  if (s.type === "select") return renderSelectSetting(s);
+  if (s.type === "slider") return renderSliderSetting(s);
+  return renderToggleSetting(s);
+}
+
+function renderDeclarativeSettings(list) {
+  return (
+    `<div class="settings-card" style="margin-top:16px;">` +
+    list.map(renderAnySetting).join("") +
+    `</div>`
+  );
+}
+
+function renderDeclarativePane(d) {
+  return `
+    <div id="${d.id}" class="settings-category-pane">
+      <div class="settings-category-header">${escapeHtml(d.title)}</div>
+      ${renderDeclarativeSettings(d.settings)}
+    </div>
+  `;
+}
+
+function applySetting(s, value) {
+  if (s.apply) s.apply(value);
+}
+
+export function bindDeclarativeSettings(rootEl, list, ctx) {
+  list.forEach((s) => {
+    const id = settingId(s.key);
+    const storageKey = settingStorageKey(s.key);
+    const read = () => readSettingValue(s);
+    const saveAndApply = (value) => {
+      os.storage.set(storageKey, String(value));
+      applySetting(s, value);
+      if (ctx && ctx.showSaved) ctx.showSaved();
+    };
+    switch (s.type) {
+      case "toggle": {
+        const el = rootEl.querySelector(`#${id}`);
+        if (!el) break;
+        el.checked = read() === true || read() === "true" || read() === 1 || read() === "1";
+        bindEvent(el, "change", () => saveAndApply(el.checked));
+        applySetting(s, read());
+        break;
+      }
+      case "select": {
+        setSelectMenuValue(id, read(), rootEl);
+        rootEl.querySelector(`#${id}`)?.addEventListener("change", () =>
+          saveAndApply(getSelectMenuValue(id, rootEl))
+        );
+        applySetting(s, read());
+        break;
+      }
+      case "slider": {
+        setRangeSliderValue(id, read(), rootEl);
+        rootEl.querySelector(`#${id}`)?.addEventListener("change", () =>
+          saveAndApply(getRangeSliderValue(id, rootEl))
+        );
+        applySetting(s, read());
+        break;
+      }
+    }
+  });
+}
 
 function sysinfoRow(label, value, monospace) {
   const valClass = monospace
@@ -315,8 +451,11 @@ export function buildSettingsHTML(settings, wm) {
           ${renderAccountsSettings()}
           ${renderAboutSettings()}
           <div id="default-applications" class="settings-category-pane"></div>
-          ${renderRecentFilesPane()}
           ${renderOfflinePane()}
+          ${PANE_DESCRIPTORS.map((d) => {
+            if (d.settings) return renderDeclarativePane(d);
+            return d.render ? d.render(settings) : "";
+          }).join("")}
         </div>
     </div>
   `;

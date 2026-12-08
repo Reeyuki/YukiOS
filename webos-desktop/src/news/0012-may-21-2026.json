@@ -1,0 +1,21 @@
+{
+  "date": "May 21, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-thumbtack",
+          "Taskbar Pinning Behaviour Improvement",
+          "Improved taskbar pinning behaviour."
+        ],
+        [
+          "fa-trophy",
+          "Improve achievements app ui",
+          "Improved achievements app styling."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "July 10, 2026",
+  "sections": [
+    {
+      "icon": "fa-code-branch",
+      "title": "Git Integration",
+      "items": [
+        [
+          "fa-code-branch",
+          "Full Git in Terminal",
+          "Clone, init, add, commit, push, pull, branch, stash and more inside the Terminal."
+        ]
+      ]
+    }
+  ]
+}

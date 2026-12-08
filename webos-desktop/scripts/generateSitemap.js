@@ -3,6 +3,7 @@ import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import https from "https";
 import { spawnSync } from "child_process";
+import { readManifestText } from "./lib/readManifestText.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
@@ -10,10 +11,7 @@ const BASE = "https://yukios.netlify.app";
 const HOME = `${BASE}/`;
 
 function extractApps() {
-  const content = readFileSync(
-    resolve(ROOT, "src/registry/AppManifest.js"),
-    "utf-8",
-  );
+  const content = readManifestText();
   const APP_CDN = "https://gcore.jsdelivr.net/gh/NaoTomori1/yukios@main";
   const entries = [];
   let depth = 0,

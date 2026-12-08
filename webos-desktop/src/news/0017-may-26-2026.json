@@ -1,0 +1,62 @@
+{
+  "date": "May 26, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-robot",
+          "Yuki AI Assistant",
+          "Local AI assistant that runs in your browser - launch apps, manage files, and chat without sending data anywhere."
+        ],
+        [
+          "fa-user-gear",
+          "Setup Profile Step",
+          "You can now choose your nickname and avatar during your first-time setup, with a final preview of your profile before you finish."
+        ],
+        [
+          "fa-book-open",
+          "YukiOS Guide",
+          "A built-in guide that walks you through apps, features, and how everything fits together."
+        ],
+        [
+          "fa-th-list",
+          "Installed Apps",
+          "Manage all your apps in one place. Rename, enable/disable, and uninstall apps with bulk selection support."
+        ],
+        [
+          "fa-clipboard",
+          "Clipboard Manager",
+          "Keeps everything you copy - access your full clipboard history from the tray icon."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-eye-slash",
+          "Transparent UI Toggle",
+          "Make your taskbar and start menu fully transparent with the new Transparent UI setting in the appearance options."
+        ],
+        [
+          "fa-bell",
+          "Smart Notification Icons",
+          "Notifications now automatically use app icons."
+        ],
+        [
+          "fa-maximize",
+          "GUI Scaling",
+          "Adjust the scale of your user interface."
+        ],
+        [
+          "fa-cubes",
+          "App Creator Improvements",
+          "Fixed URL validation to auto-add https://, improved proxy."
+        ]
+      ]
+    }
+  ]
+}

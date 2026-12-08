@@ -1,0 +1,27 @@
+{
+  "date": "June 12, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Start Menu Rework",
+      "items": [
+        [
+          "fa-wand-magic-sparkles",
+          "Unified Redesign",
+          "Start menu rebuilt with keyboard navigation (arrow keys + Enter), alphabetical app grouping with section headers, improved search UI."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Bug Fixes",
+      "items": [
+        [
+          "fa-wand-magic-sparkles",
+          "Bug fixes",
+          "Bug fixes for: task manager, app restoration, setup app, start menu, clipboard, weather, customize app, calculator / Add keybind for enter to login."
+        ]
+      ]
+    }
+  ]
+}

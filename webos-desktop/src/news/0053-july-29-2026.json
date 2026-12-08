@@ -1,0 +1,37 @@
+{
+  "date": "July 29, 2026",
+  "sections": [
+    {
+      "icon": "fa-desktop",
+      "title": "Yuki Remote Desktop",
+      "items": [
+        [
+          "fa-share",
+          "Share Your Desktop",
+          "Stream your full PC desktop to any browser with real-time mouse and keyboard control."
+        ],
+        [
+          "fa-qrcode",
+          "Easy Pairing",
+          "Generate a secure 6-character code and scan QR to connect instantly from any device."
+        ],
+        [
+          "fa-rocket",
+          "Electron App",
+          "Download the native YukiOS desktop app for persistent storage, system tray, and remote host."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-search-plus",
+          "Magnifier App",
+          "Zoom in on any screen area with a lens-style magnifier that follows your cursor with zoom."
+        ]
+      ]
+    }
+  ]
+}
