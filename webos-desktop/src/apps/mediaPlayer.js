@@ -1701,6 +1701,14 @@ export class MediaPlayerApp extends BaseApp {
     if (!this.el) return;
     toggleClass(this.el.repeatButton, "is-active", this.repeatMode !== "off");
     setText(this.el.repeatBadge, this.repeatMode === "one" ? "1" : "");
+    this.syncMediaLoop();
+  }
+
+  syncMediaLoop() {
+    if (!this.el?.media) return;
+    this.el.media.loop =
+      this.repeatMode === "one" ||
+      (this.repeatMode === "all" && this.queue.length <= 1);
   }
 
   updateShuffleUI() {
@@ -1862,10 +1870,16 @@ export class MediaPlayerApp extends BaseApp {
         this.el.stageImage.src = url;
       } else {
         this.el.stageImage.removeAttribute("src");
+        if (/^https?:/i.test(url)) {
+          this.el.media.crossOrigin = "anonymous";
+        } else {
+          this.el.media.removeAttribute("crossorigin");
+        }
         this.el.media.src = url;
         this.el.media.load();
         this.el.media.volume = this.volume;
         this.el.media.muted = this.muted;
+        this.syncMediaLoop();
         if (track.kind === "audio") {
           this.ensureAudioGraph();
         } else if (
