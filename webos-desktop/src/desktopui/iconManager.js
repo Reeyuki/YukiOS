@@ -109,20 +109,26 @@ export class IconManager {
   attachIconEvents(icon) {
     icon.addEventListener("dblclick", (e) => {
       e.stopPropagation();
-      if (icon.classList.contains("folder-icon")) {
-        this.openFolder(icon.dataset.folderName);
-      } else if (icon.dataset.app) {
-        os.storage.set(
-          StorageKeys.launchTimePrefix + icon.dataset.app,
-          Date.now(),
-        );
-        const extra = icon.dataset.steamGameId
-          ? { steamGameId: icon.dataset.steamGameId }
-          : null;
-        os.app.launch(icon.dataset.app, false, extra);
-      } else if (icon.dataset.fileName) {
-        this.openDesktopFile(icon.dataset.fileName);
-      }
+      // Let the browser paint the click feedback first; launching an app can
+      // be heavy and would otherwise block the next frame (poor INP).
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          if (icon.classList.contains("folder-icon")) {
+            this.openFolder(icon.dataset.folderName);
+          } else if (icon.dataset.app) {
+            os.storage.set(
+              StorageKeys.launchTimePrefix + icon.dataset.app,
+              Date.now(),
+            );
+            const extra = icon.dataset.steamGameId
+              ? { steamGameId: icon.dataset.steamGameId }
+              : null;
+            os.app.launch(icon.dataset.app, false, extra);
+          } else if (icon.dataset.fileName) {
+            this.openDesktopFile(icon.dataset.fileName);
+          }
+        }, 0),
+      );
     });
     icon.addEventListener("mousedown", (e) =>
       this.handleIconSelection(icon, e.ctrlKey),

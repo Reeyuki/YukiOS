@@ -236,49 +236,65 @@ export function applyTrayEnabled(enabled) {
   if (trayEl) trayEl.style.display = enabled ? "flex" : "none";
 }
 
-export function applyFontFamily(fontFamily, customFontData = null) {
-  const fontMap = {
-    opensans: {
-      family: "Open Sans",
-      stack: '"Open Sans", sans-serif',
-      url: "https://gcore.jsdelivr.net/fontsource/fonts/open-sans:vf@latest/latin-wght-normal.woff2",
-      format: "woff2-variations",
-      weight: "300 800",
-    },
-    inter: {
-      family: "Inter",
-      stack: '"Inter", sans-serif',
-      url: "https://gcore.jsdelivr.net/gh/rsms/inter@master/docs/font-files/Inter-Regular.woff2",
-      format: "woff2",
-    },
-    rubik: {
-      family: "Rubik",
-      stack: '"Rubik", sans-serif',
-      url: "https://gcore.jsdelivr.net/gh/google/fonts/ofl/rubik/Rubik-Regular.ttf",
-      format: "truetype",
-    },
-    sora: {
-      family: "Sora",
-      stack: '"Sora", sans-serif',
-      url: "https://gcore.jsdelivr.net/fontsource/fonts/sora:vf@latest/latin-wght-normal.woff2",
-      format: "woff2-variations",
-      weight: "100 800",
-    },
-    jetbrainsmono: {
-      family: "JetBrains Mono",
-      stack: '"JetBrains Mono", monospace',
-      url: "https://gcore.jsdelivr.net/gh/JetBrains/JetBrainsMono/web/woff2/JetBrainsMono-Regular.woff2",
-      format: "woff2",
-    },
-    monocraft: {
-      family: "Monocraft",
-      stack: '"Monocraft", monospace',
-      url: "https://gcore.jsdelivr.net/gh/IdreesInc/Monocraft@main/dist/Monocraft-ttf/Monocraft.ttf",
-      format: "truetype",
-    },
-  };
+export const FONT_MAP = {
+  opensans: {
+    family: "Open Sans",
+    stack: '"Open Sans", sans-serif',
+    url: "https://gcore.jsdelivr.net/fontsource/fonts/open-sans:vf@latest/latin-wght-normal.woff2",
+    format: "woff2-variations",
+    weight: "300 800",
+  },
+  inter: {
+    family: "Inter",
+    stack: '"Inter", sans-serif',
+    url: "https://gcore.jsdelivr.net/gh/rsms/inter@master/docs/font-files/Inter-Regular.woff2",
+    format: "woff2",
+  },
+  rubik: {
+    family: "Rubik",
+    stack: '"Rubik", sans-serif',
+    url: "https://gcore.jsdelivr.net/gh/google/fonts/ofl/rubik/Rubik-Regular.ttf",
+    format: "truetype",
+  },
+  sora: {
+    family: "Sora",
+    stack: '"Sora", sans-serif',
+    url: "https://gcore.jsdelivr.net/fontsource/fonts/sora:vf@latest/latin-wght-normal.woff2",
+    format: "woff2-variations",
+    weight: "100 800",
+  },
+  jetbrainsmono: {
+    family: "JetBrains Mono",
+    stack: '"JetBrains Mono", monospace',
+    url: "https://gcore.jsdelivr.net/gh/JetBrains/JetBrainsMono/web/woff2/JetBrainsMono-Regular.woff2",
+    format: "woff2",
+  },
+  monocraft: {
+    family: "Monocraft",
+    stack: '"Monocraft", monospace',
+    url: "https://gcore.jsdelivr.net/gh/IdreesInc/Monocraft@main/dist/Monocraft-ttf/Monocraft.ttf",
+    format: "truetype",
+  },
+};
 
-  const fontConfig = customFontData || fontMap[fontFamily] || fontMap.opensans;
+// Registers each font under a preview-only family name so pickers can render
+// every option in its own typeface without applying it to the whole UI.
+export function ensureFontPreviewFaces() {
+  if (document.getElementById("font-preview-faces")) return;
+  const style = createElement("style");
+  style.id = "font-preview-faces";
+  style.textContent = Object.entries(FONT_MAP)
+    .map(
+      ([key, f]) =>
+        `@font-face{font-family:'YukiPrev-${key}';src:url('${f.url}') format('${f.format}');font-weight:${f.weight || "normal"};font-style:normal;font-display:swap}`,
+    )
+    .join("\n");
+  document.head.appendChild(style);
+}
+
+export function applyFontFamily(fontFamily, customFontData = null) {
+  const fontConfig =
+    customFontData || FONT_MAP[fontFamily] || FONT_MAP.opensans;
 
   const style = createElement("style");
   style.textContent = `

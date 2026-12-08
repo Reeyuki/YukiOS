@@ -3,6 +3,9 @@ import { StorageKeys, os, MODES } from "./framework.js";
 
 const VERSION_URL =
   "https://raw.githubusercontent.com/reeyuki/YukiOS/main/webos-desktop/version.txt";
+const RELEASE_API =
+  "https://api.github.com/repos/reeyuki/yukios/releases/latest";
+const RELEASES_PAGE = "https://github.com/reeyuki/yukios/releases/latest";
 const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const TRAY_ID = "versionChecker";
 
@@ -20,6 +23,28 @@ function isNewer(remote, current) {
   return false;
 }
 
+const isElectronApp = () => !!window.electronAPI?.openExternal;
+
+// Installed desktop apps only update through a published release, so ask the
+// releases API instead of main's version.txt (which can be ahead of any release).
+async function fetchRemoteVersion() {
+  if (!isElectronApp()) {
+    const response = await fetch(VERSION_URL, { cache: "no-cache" });
+    return response.ok ? (await response.text()).trim() : "";
+  }
+  const response = await fetch(RELEASE_API, {
+    headers: { Accept: "application/vnd.github.v3+json" },
+  });
+  if (!response.ok) return "";
+  const release = await response.json();
+  return (release.tag_name || "").trim();
+}
+
+function openUpdatePage() {
+  if (isElectronApp()) window.electronAPI.openExternal(RELEASES_PAGE);
+  else window.open("https://yukios.pages.dev", "_blank", "noopener");
+}
+
 class VersionChecker {
   constructor() {
     this.intervalId = null;
@@ -27,10 +52,7 @@ class VersionChecker {
 
   async check() {
     try {
-      const response = await fetch(VERSION_URL, { cache: "no-cache" });
-      if (!response.ok) return;
-
-      const remoteVersion = (await response.text()).trim();
+      const remoteVersion = await fetchRemoteVersion();
       if (!remoteVersion) return;
 
       const currentVersion = YUKIOS_VERSION;
@@ -64,9 +86,7 @@ class VersionChecker {
             {
               resident: true,
               priority: 100,
-              onClick: () => {
-                window.open("https://yukios.pages.dev", "_blank", "noopener");
-              },
+              onClick: openUpdatePage,
             },
           );
         } else {

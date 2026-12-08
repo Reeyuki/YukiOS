@@ -1151,7 +1151,13 @@ export class GameUI {
     });
 
     const sidebarSearch = container.querySelector(".sidebar-search-input");
+    let searchTimer = null;
     sidebarSearch.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runSidebarSearch, 150);
+    });
+    const SEARCH_RESULT_CAP = 150;
+    const runSidebarSearch = () => {
       const query = sidebarSearch.value.toLowerCase().trim();
       const sidebarList = container.querySelector(".sidebar-game-list");
       const gameRenderer = this.renderer.gameRenderer;
@@ -1177,50 +1183,65 @@ export class GameUI {
       );
 
       sidebarList.innerHTML = "";
-      [...matchedGames, ...archiveMatches].forEach((g) => {
-        const isArchive = !g.app;
-        const appId = g.app || g.appId;
-        const title = g.title;
-        const icon = g.icon || g.thumb;
-        const item = createElement("div");
-        item.className = "sidebar-game-item";
-        item.dataset.app = appId;
-        item.innerHTML = icon
-          ? `<img data-src="${icon}" /><span>${title}</span>`
-          : `<i class="fas fa-gamepad" style="font-size:16px;color:var(--text-secondary);flex-shrink:0;"></i><span>${title}</span>`;
-        item.addEventListener("click", () => {
-          steamAudio.playSelect();
-          if (isArchive) {
-            this.renderer.gameRenderer.renderArchiveGameOverview(
-              container,
-              g,
-              onLaunch,
-            );
-          } else {
-            this.renderer.gameRenderer.renderGameOverview(
-              container,
-              appId,
-              onLaunch,
-            );
-          }
+      const listFragment = document.createDocumentFragment();
+      [...matchedGames, ...archiveMatches]
+        .slice(0, SEARCH_RESULT_CAP)
+        .forEach((g) => {
+          const isArchive = !g.app;
+          const appId = g.app || g.appId;
+          const title = g.title;
+          const icon = g.icon || g.thumb;
+          const item = createElement("div");
+          item.className = "sidebar-game-item";
+          item.dataset.app = appId;
+          item.innerHTML = icon
+            ? `<img data-src="${icon}" /><span>${title}</span>`
+            : `<i class="fas fa-gamepad" style="font-size:16px;color:var(--text-secondary);flex-shrink:0;"></i><span>${title}</span>`;
+          item.addEventListener("click", () => {
+            steamAudio.playSelect();
+            if (isArchive) {
+              this.renderer.gameRenderer.renderArchiveGameOverview(
+                container,
+                g,
+                onLaunch,
+              );
+            } else {
+              this.renderer.gameRenderer.renderGameOverview(
+                container,
+                appId,
+                onLaunch,
+              );
+            }
+          });
+          item.addEventListener("mouseenter", () => {
+            steamAudio.playHover();
+          });
+          listFragment.appendChild(item);
         });
-        item.addEventListener("mouseenter", () => {
-          steamAudio.playHover();
-        });
-        sidebarList.appendChild(item);
-        observeLazyImages(item);
-      });
+      sidebarList.appendChild(listFragment);
+      sidebarList
+        .querySelectorAll(".sidebar-game-item")
+        .forEach((item) => observeLazyImages(item));
 
-      const gridCards = container.querySelectorAll(".steam-game-card");
-      gridCards.forEach((card) => {
-        const title = card
-          .querySelector(".steam-game-title")
-          .textContent.toLowerCase();
-        card.style.display = title.includes(query) ? "" : "none";
+      // Filter grid cards in one pass: read titles first, then write styles,
+      // so the browser does not re-layout between every card.
+      const gridCards = Array.from(
+        container.querySelectorAll(".steam-game-card"),
+      );
+      const visible = gridCards.map((card) => {
+        if (card._titleLower === undefined) {
+          card._titleLower = (
+            card.querySelector(".steam-game-title")?.textContent || ""
+          ).toLowerCase();
+        }
+        return card._titleLower.includes(query);
+      });
+      gridCards.forEach((card, i) => {
+        card.style.display = visible[i] ? "" : "none";
       });
 
       gameRenderer.expandSectionsMatchingQuery(container);
-    });
+    };
 
     this.renderSidebarChunked(container, visibleGames, onLaunch);
     this.renderHiddenSidebar(container, hiddenGames, onLaunch);

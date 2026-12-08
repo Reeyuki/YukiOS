@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Privacy Policy - YukiOS</title>
+    <meta
+      name="description"
+      content="How YukiOS handles data, cookies, analytics and advertising."
+    />
+    <link rel="canonical" href="https://yukios.netlify.app/privacy.html" />
+    <style>
+      body {
+        margin: 0;
+        background: #0f1115;
+        color: #d6d9de;
+        font:
+          16px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      a {
+        color: #d97706;
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 28px 0 6px;
+      }
+      .meta {
+        color: #8a94a0;
+        font-size: 0.9rem;
+        margin-bottom: 24px;
+      }
+      nav {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+        font-size: 0.95rem;
+      }
+      footer {
+        border-top: 1px solid #23272f;
+        padding: 20px;
+        text-align: center;
+        color: #6b7580;
+        font-size: 0.85rem;
+      }
+      li {
+        margin: 4px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="/">Home</a><a href="/privacy.html">Privacy</a
+        ><a href="/terms.html">Terms</a><a href="/dmca.html">DMCA</a>
+      </nav>
+      <h1>Privacy Policy</h1>
+      <p class="meta">Last updated December 8, 2026</p>
+
+      <p>
+        YukiOS is a browser-based desktop. Most of what you do stays in your own
+        browser. This page explains what data is used and what third parties are
+        involved.
+      </p>
+      <h2>Data stored on your device</h2>
+      <p>
+        Settings, files, saves and preferences are stored in your browser (local
+        storage, IndexedDB and similar). We do not receive them. Clearing your
+        browser data removes them.
+      </p>
+      <h2>Analytics</h2>
+      <p>
+        We use Cloudflare Web Analytics for privacy-focused traffic and
+        performance statistics (pages viewed, country, device and browser type).
+        It does not use cookies for tracking. We also record anonymous feature
+        usage such as which apps are launched. You can turn analytics off in
+        Settings.
+      </p>
+      <h2>Advertising</h2>
+      <p>
+        YukiOS shows ads served by Adsterra, a third-party ad network, to help
+        cover hosting costs. Ad networks may use cookies and similar
+        technologies, your IP address and device information to deliver and
+        measure ads and to prevent fraud. We do not control that data and do not
+        receive it. See Adsterra's own privacy policy for details. You can turn
+        ads off at any time in Settings.
+      </p>
+      <p>
+        If your browser reports a time zone in Europe, we ask for your consent
+        before loading any ads. If you decline, no ads are loaded.
+      </p>
+      <h2>Third-party content</h2>
+      <p>
+        Games and apps may load from their original sources or content delivery
+        networks. Those providers may see your IP address and browser details,
+        as with any website. Some pages load fonts from Google Fonts, which
+        receives your IP address when the font is requested. The site is hosted
+        on Cloudflare, Netlify and similar providers, which process request data
+        to serve it.
+      </p>
+      <h2>What we do not collect</h2>
+      <ul>
+        <li>Your files, documents or other personal content</li>
+        <li>Passwords or account credentials</li>
+        <li>
+          Names, email addresses or payment details (we do not ask for them)
+        </li>
+      </ul>
+      <h2>Children</h2>
+      <p>
+        YukiOS is not directed at children under 13 and we do not knowingly
+        collect personal information from them. If you believe a child has
+        provided personal information, contact us and we will remove it.
+      </p>
+      <h2>Your choices</h2>
+      <ul>
+        <li>Turn ads and analytics off in Settings.</li>
+        <li>Decline ad consent when asked.</li>
+        <li>Clear your browser data to remove everything stored locally.</li>
+        <li>Use your browser's privacy or ad-blocking tools.</li>
+      </ul>
+      <h2>Legal basis and your rights (EU, UK)</h2>
+      <p>
+        We load ads only with your consent (shown as a banner where your time
+        zone is in Europe) and run basic analytics and hosting under our
+        legitimate interest in operating and securing the service. You can
+        withdraw ad consent at any time:
+        <a href="#" id="reset-consent">change my ad choice</a>. You can also ask
+        us for access to, correction or deletion of any data we hold about you,
+        or object to its use, by emailing us below. You may complain to your
+        local data protection authority. Data stored in your browser stays on
+        your device; clearing your browser data removes it.
+      </p>
+      <script>
+        document.getElementById("reset-consent").onclick = function (e) {
+          e.preventDefault();
+          try {
+            localStorage.removeItem("yukiOS_ad_consent");
+          } catch (err) {}
+          alert(
+            "Your ad choice was reset. You will be asked again on your next visit.",
+          );
+        };
+      </script>
+      <h2>Changes</h2>
+      <p>We may update this policy. The date above shows the latest version.</p>
+      <h2>Contact</h2>
+      <p><a href="mailto:yukios-os@proton.me">yukios-os@proton.me</a></p>
+    </main>
+    <footer>
+      YukiOS &middot;
+      <a href="mailto:yukios-os@proton.me">yukios-os@proton.me</a>
+    </footer>
+  </body>
+</html>

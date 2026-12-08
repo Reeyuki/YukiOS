@@ -1038,3 +1038,727 @@ html[data-theme-mode="light"] .shortcut-category {
   background: rgba(0, 0, 0, 0.04);
   border-color: rgba(0, 0, 0, 0.1);
 }
+
+/* ===== Redesign: terminal-ledger setup ===== */
+.setup-wizard.setup-wizard {
+  --su-bg: var(--bg-primary, var(--su-bg));
+  --su-panel: var(--surface-1, var(--bg-secondary, var(--su-panel)));
+  --su-ink: var(--text-primary, #e6e3dc);
+  --su-mute: var(--text-secondary, #8d8a82);
+  --su-line: var(--glass-border, var(--su-line));
+  --su-mono: "Share Tech Mono", "Courier New", monospace;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--su-bg);
+  color: var(--su-ink);
+  font-family: "Barlow", system-ui, sans-serif;
+  overflow: hidden;
+  outline: none;
+}
+
+/* rail */
+.setup-wizard.setup-wizard .setup-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 18px 0;
+  background: var(--su-panel);
+  border-right: 1px solid var(--su-line);
+  overflow-y: auto;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.setup-wizard .setup-brand {
+  font-family: var(--su-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--su-ink);
+  padding: 0 18px 16px;
+  border-bottom: 1px solid var(--su-line);
+  margin-bottom: 8px;
+}
+.setup-wizard .setup-brand span {
+  color: var(--su-mute);
+}
+.setup-wizard .setup-rail {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.setup-wizard.setup-wizard .progress-step {
+  display: grid;
+  grid-template-columns: 26px 1fr 14px;
+  align-items: center;
+  padding: 8px 18px 8px 16px;
+  border-left: 2px solid transparent;
+  font-family: var(--su-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--su-mute);
+  opacity: 0.7;
+}
+.setup-wizard.setup-wizard .progress-step.completed {
+  opacity: 1;
+}
+.setup-wizard.setup-wizard .progress-step.active {
+  opacity: 1;
+  color: var(--su-ink);
+  border-left-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+}
+.setup-wizard.setup-wizard .progress-number {
+  opacity: 1;
+  font-weight: 400;
+  font-size: 12px;
+  color: inherit;
+}
+.setup-wizard.setup-wizard .progress-step.active .progress-number {
+  opacity: 1;
+  color: var(--brand);
+}
+.setup-wizard.setup-wizard .progress-step.completed .progress-number {
+  opacity: 1;
+}
+.setup-wizard.setup-wizard .progress-check {
+  position: static;
+  font-size: 10px;
+  opacity: 0;
+  transform: none;
+  color: var(--brand);
+}
+.setup-wizard.setup-wizard .progress-step.completed .progress-check {
+  opacity: 1;
+}
+
+/* main column */
+.setup-wizard .setup-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px 28px 16px;
+}
+.setup-wizard.setup-wizard .setup-content {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+.setup-wizard.setup-wizard .setup-step {
+  padding-right: 8px;
+  transform: translateX(16px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.setup-wizard.setup-wizard .setup-step.active {
+  transform: none;
+}
+.setup-wizard.setup-wizard .setup-step.exit-left {
+  transform: translateX(-16px);
+}
+.setup-wizard .setup-step::before {
+  content: attr(data-eyebrow);
+  display: block;
+  font-family: var(--su-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--brand);
+  margin-bottom: 10px;
+  white-space: pre;
+}
+
+/* typography */
+.setup-wizard.setup-wizard .step-hero,
+.setup-wizard.setup-wizard .setup-value-prop,
+.setup-wizard.setup-wizard .complete-hero {
+  text-align: left;
+  align-items: flex-start;
+  margin: 8px 0 22px !important;
+  position: relative;
+}
+.setup-wizard.setup-wizard .hero-title,
+.setup-wizard.setup-wizard .value-prop-title,
+.setup-wizard.setup-wizard .complete-title,
+.setup-wizard.setup-wizard .step-title {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--su-ink);
+  margin: 0 0 10px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.setup-wizard.setup-wizard .step-title {
+  font-size: 24px;
+  margin-bottom: 18px;
+}
+.setup-wizard.setup-wizard .step-title i {
+  display: none;
+}
+.setup-wizard.setup-wizard .hero-subtitle,
+.setup-wizard.setup-wizard .value-prop-sub,
+.setup-wizard.setup-wizard .complete-subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--su-mute);
+  max-width: 54ch;
+  margin: 0;
+  text-align: left;
+}
+.setup-wizard .hero-logo,
+.setup-wizard .value-prop-icon,
+.setup-wizard .complete-icon {
+  display: none;
+}
+.setup-wizard.setup-wizard .setup-info-btn {
+  position: static;
+  margin-top: 14px;
+  width: auto;
+  height: auto;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: transparent;
+  border: 1px solid var(--su-line);
+  color: var(--su-mute);
+}
+.setup-wizard.setup-wizard .setup-info-btn:hover {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+.setup-wizard.setup-wizard .setup-step p,
+.setup-wizard.setup-wizard .setup-step p[style] {
+  color: var(--su-mute) !important;
+}
+.setup-wizard.setup-wizard .section-label {
+  font-family: var(--su-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--su-mute);
+  margin-bottom: 8px;
+}
+
+/* ledger lists for feature grids */
+.setup-wizard.setup-wizard .feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0 24px;
+  counter-reset: feat;
+  perspective: none;
+}
+.setup-wizard.setup-wizard .feature-card {
+  counter-increment: feat;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+  padding: 10px 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--su-line);
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  animation: none;
+  transform: none;
+  opacity: 1;
+}
+.setup-wizard.setup-wizard .feature-card:hover {
+  background: color-mix(in srgb, var(--brand) 5%, transparent);
+  transform: none;
+  border-color: var(--su-line);
+}
+.setup-wizard .feature-card::before {
+  content: counter(feat, decimal-leading-zero);
+  grid-row: 1 / span 2;
+  font-family: var(--su-mono);
+  font-size: 12px;
+  color: var(--brand);
+}
+.setup-wizard .feature-icon {
+  display: none;
+}
+.setup-wizard.setup-wizard .feature-card h3 {
+  grid-column: 2;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--su-ink);
+}
+.setup-wizard.setup-wizard .feature-card p {
+  grid-column: 2;
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--su-mute);
+}
+
+/* controls */
+.setup-wizard.setup-wizard .theme-btn,
+.setup-wizard.setup-wizard .taskbar-btn,
+.setup-wizard.setup-wizard .font-btn,
+.setup-wizard.setup-wizard .performance-btn,
+.setup-wizard.setup-wizard .transparency-btn,
+.setup-wizard.setup-wizard .setting-item,
+.setup-wizard.setup-wizard .summary-item,
+.setup-wizard.setup-wizard .shortcut-item,
+.setup-wizard.setup-wizard .shortcut-category,
+.setup-wizard.setup-wizard .setup-guide-btn {
+  background: var(--su-panel);
+  border: 1px solid var(--su-line);
+  border-radius: 2px;
+  color: var(--su-ink);
+  box-shadow: none;
+}
+.setup-wizard.setup-wizard .theme-btn:hover,
+.setup-wizard.setup-wizard .taskbar-btn:hover,
+.setup-wizard.setup-wizard .font-btn:hover,
+.setup-wizard.setup-wizard .performance-btn:hover,
+.setup-wizard.setup-wizard .transparency-btn:hover,
+.setup-wizard.setup-wizard .setting-item:hover,
+.setup-wizard.setup-wizard .setup-guide-btn:hover {
+  background: #17181c;
+  border-color: #3a3b41;
+}
+.setup-wizard.setup-wizard .theme-btn.active,
+.setup-wizard.setup-wizard .taskbar-btn.active,
+.setup-wizard.setup-wizard .font-btn.active,
+.setup-wizard.setup-wizard .performance-btn.active,
+.setup-wizard.setup-wizard .transparency-btn.active,
+.setup-wizard.setup-wizard .wallpaper-thumb.active {
+  border-color: var(--brand);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  background: color-mix(in srgb, var(--brand) 10%, transparent);
+  color: var(--su-ink);
+}
+.setup-wizard.setup-wizard .gui-scale-btn,
+.setup-wizard.setup-wizard .anim-speed-btn,
+.setup-wizard.setup-wizard [class*="icon-size"] {
+  border-radius: 2px !important;
+  font-family: var(--su-mono) !important;
+  letter-spacing: 0.05em;
+}
+.setup-wizard.setup-wizard .wallpaper-thumb {
+  border-radius: 2px;
+  border: 1px solid var(--su-line);
+}
+.setup-wizard.setup-wizard .wallpaper-thumb img {
+  border-radius: 0;
+}
+.setup-wizard.setup-wizard .setting-info p,
+.setup-wizard.setup-wizard .performance-btn .desc,
+.setup-wizard.setup-wizard .setting-info h4 + p {
+  color: var(--su-mute);
+}
+.setup-wizard.setup-wizard .setting-icon {
+  background: transparent;
+  color: var(--brand);
+  border-radius: 0;
+}
+.setup-wizard.setup-wizard .toggle-track {
+  border-radius: 2px;
+  background: var(--su-line);
+}
+.setup-wizard.setup-wizard .toggle-thumb {
+  border-radius: 1px;
+  background: var(--su-ink);
+}
+.setup-wizard.setup-wizard .setting-toggle input:checked + .toggle-track {
+  background: var(--brand);
+}
+.setup-wizard.setup-wizard
+  .setting-toggle
+  input:checked
+  + .toggle-track
+  .toggle-thumb {
+  background: var(--su-bg);
+}
+.setup-wizard.setup-wizard input[type="text"],
+.setup-wizard.setup-wizard input:not([type]),
+.setup-wizard.setup-wizard select,
+.setup-wizard.setup-wizard textarea {
+  background: var(--su-bg);
+  color: var(--su-ink);
+  border: 1px solid var(--su-line);
+  border-radius: 2px;
+  font-family: var(--su-mono);
+}
+.setup-wizard.setup-wizard input[type="text"]:focus,
+.setup-wizard.setup-wizard select:focus {
+  outline: none;
+  border-color: var(--brand);
+}
+.setup-wizard kbd,
+.setup-wizard.setup-wizard .shortcut-item kbd {
+  font-family: var(--su-mono);
+  background: var(--su-bg);
+  border: 1px solid var(--su-line);
+  border-radius: 2px;
+  color: var(--brand);
+}
+
+/* summary as ledger */
+.setup-wizard.setup-wizard .summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0 24px;
+  margin: 0 0 18px;
+}
+.setup-wizard.setup-wizard .summary-item {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--su-line);
+  padding: 9px 0;
+  font-family: var(--su-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--su-ink);
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+.setup-wizard .summary-item i {
+  color: var(--brand);
+  width: 16px;
+}
+.setup-wizard.setup-wizard .setup-guide-btn {
+  font-family: var(--su-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+/* footer + buttons */
+.setup-wizard.setup-wizard .setup-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0 0;
+  margin-top: 8px;
+  border-top: 1px solid var(--su-line);
+  background: transparent;
+}
+.setup-wizard .setup-counter {
+  margin-left: auto;
+  font-family: var(--su-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--su-mute);
+}
+.setup-wizard.setup-wizard .setup-btn {
+  border-radius: 2px;
+  padding: 9px 16px;
+  font-family: var(--su-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+.setup-wizard .setup-btn::after {
+  display: none;
+}
+.setup-wizard.setup-wizard .setup-btn-primary {
+  background: var(--brand);
+  color: var(--text-on-brand, #fff);
+  border: 1px solid var(--brand);
+}
+.setup-wizard.setup-wizard .setup-btn-primary:hover {
+  filter: none;
+  background: var(--brand-hover, var(--brand));
+}
+.setup-wizard.setup-wizard .setup-btn-secondary {
+  background: transparent;
+  color: var(--su-ink);
+  border: 1px solid var(--su-line);
+}
+.setup-wizard.setup-wizard .setup-btn-secondary:hover {
+  background: #17181c;
+  border-color: var(--brand);
+}
+.setup-wizard.setup-wizard .setup-btn-ghost {
+  background: transparent;
+  border: 0;
+  color: var(--su-mute);
+  padding-left: 0;
+}
+.setup-wizard.setup-wizard .setup-btn-ghost:hover {
+  color: var(--su-ink);
+  background: transparent;
+}
+.setup-wizard .setup-btn:focus-visible,
+.setup-wizard button:focus-visible,
+.setup-wizard input:focus-visible,
+.setup-wizard .progress-step:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.setup-wizard ::-webkit-scrollbar-thumb {
+  background: var(--su-line);
+  border-radius: 0;
+}
+.setup-wizard ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* narrow windows: rail collapses to a top strip */
+@media (max-width: 760px), (max-height: 520px) {
+  .setup-wizard.setup-wizard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .setup-wizard.setup-wizard .setup-progress {
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--su-line);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .setup-wizard .setup-brand {
+    display: none;
+  }
+  .setup-wizard .setup-rail {
+    flex-direction: row;
+  }
+  .setup-wizard.setup-wizard .progress-step {
+    grid-template-columns: auto auto;
+    gap: 6px;
+    padding: 10px 12px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .setup-wizard.setup-wizard .progress-step.active {
+    border-bottom-color: var(--brand);
+  }
+  .setup-wizard .progress-label,
+  .setup-wizard .progress-check {
+    display: none;
+  }
+  .setup-wizard.setup-wizard .progress-step.active .progress-label {
+    display: inline;
+  }
+  .setup-wizard .setup-main {
+    padding: 14px 14px 10px;
+  }
+  .setup-wizard.setup-wizard .hero-title,
+  .setup-wizard.setup-wizard .value-prop-title,
+  .setup-wizard.setup-wizard .complete-title {
+    font-size: 24px;
+  }
+  .setup-wizard.setup-wizard .settings-row {
+    flex-direction: column;
+  }
+  .setup-wizard.setup-wizard .setup-footer {
+    flex-wrap: wrap;
+  }
+}
+
+/* ===== Refinement: centered column, quieter type ===== */
+.setup-wizard.setup-wizard .setup-main {
+  align-items: center;
+  padding: 0 32px 20px;
+}
+.setup-wizard .setup-column {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  flex: 1;
+  min-height: 0;
+}
+.setup-wizard.setup-wizard .setup-step {
+  padding-top: clamp(24px, 9vh, 88px);
+}
+.setup-wizard.setup-wizard .setup-step::before {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+.setup-wizard.setup-wizard .step-hero {
+  margin-top: 0 !important;
+}
+.setup-wizard.setup-wizard .hero-title,
+.setup-wizard.setup-wizard .value-prop-title,
+.setup-wizard.setup-wizard .complete-title,
+.setup-wizard.setup-wizard .step-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--su-ink);
+}
+.setup-wizard.setup-wizard .step-title {
+  margin-bottom: 18px;
+}
+.setup-wizard.setup-wizard .step-title i,
+.setup-wizard.setup-wizard .step-title svg,
+.setup-wizard.setup-wizard .step-title .icon {
+  display: none;
+}
+
+/* rail: Barlow, normal case */
+.setup-wizard.setup-wizard .setup-brand {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.setup-wizard.setup-wizard .progress-step {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  grid-template-columns: 28px 1fr 14px;
+}
+.setup-wizard.setup-wizard .progress-number {
+  font-family: var(--su-mono);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+}
+.setup-wizard.setup-wizard .section-label,
+.setup-wizard.setup-wizard .summary-item,
+.setup-wizard.setup-wizard .setup-guide-btn,
+.setup-wizard.setup-wizard .gui-scale-btn,
+.setup-wizard.setup-wizard .anim-speed-btn,
+.setup-wizard.setup-wizard [class*="icon-size"],
+.setup-wizard.setup-wizard input[type="text"],
+.setup-wizard.setup-wizard input:not([type]),
+.setup-wizard.setup-wizard select,
+.setup-wizard.setup-wizard textarea {
+  font-family: "Barlow", system-ui, sans-serif !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.setup-wizard.setup-wizard .section-label,
+.setup-wizard.setup-wizard .summary-item,
+.setup-wizard.setup-wizard .setup-guide-btn {
+  font-size: 0.9rem;
+}
+.setup-wizard.setup-wizard .feature-card::before {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* footer */
+.setup-wizard.setup-wizard .setup-footer {
+  margin-top: 0;
+  padding: 14px 0 0;
+}
+.setup-wizard.setup-wizard .setup-counter {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+.setup-wizard.setup-wizard .setup-btn {
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.setup-wizard.setup-wizard .setup-btn-primary {
+  font-weight: 700;
+  padding: 9px 20px;
+}
+.setup-wizard.setup-wizard .setup-btn-secondary {
+  border-color: transparent;
+  color: var(--su-mute);
+}
+.setup-wizard.setup-wizard .setup-btn-secondary:hover {
+  color: var(--su-ink);
+  background: transparent;
+  border-color: var(--su-line);
+}
+.setup-wizard.setup-wizard .setup-btn-link {
+  background: transparent;
+  border: 1px solid var(--su-line);
+  color: var(--su-ink);
+}
+.setup-wizard.setup-wizard .setup-btn-link:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+  background: transparent;
+}
+.setup-wizard.setup-wizard .setup-upload-button {
+  background: transparent;
+}
+
+/* shortcuts list */
+.setup-wizard .setup-shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 640px;
+  border: 1px solid var(--su-line);
+  border-radius: 2px;
+  background: var(--su-bg);
+}
+.setup-wizard .setup-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 14px;
+  border-top: 1px solid var(--su-line);
+}
+.setup-wizard .setup-shortcut-row:first-child {
+  border-top: 0;
+}
+.setup-wizard .setup-shortcut-label {
+  font-size: 0.95rem;
+  color: var(--su-ink);
+}
+.setup-wizard .setup-shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.setup-wizard .setup-key-or {
+  font-size: 0.8rem;
+  color: var(--su-mute);
+  margin: 0 4px;
+}
+.setup-wizard.setup-wizard .setup-keycap {
+  display: inline-block;
+  font-family: var(--su-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 4px 7px;
+  min-width: 0;
+  background: var(--su-panel);
+  border: 1px solid var(--su-line);
+  border-radius: 2px;
+  color: var(--su-ink);
+}
+
+@media (max-width: 760px), (max-height: 520px) {
+  .setup-wizard.setup-wizard .setup-main {
+    padding: 0 14px 10px;
+  }
+  .setup-wizard.setup-wizard .setup-step {
+    padding-top: 16px;
+  }
+  .setup-wizard.setup-wizard .hero-title,
+  .setup-wizard.setup-wizard .value-prop-title,
+  .setup-wizard.setup-wizard .complete-title,
+  .setup-wizard.setup-wizard .step-title {
+    font-size: 26px;
+  }
+}

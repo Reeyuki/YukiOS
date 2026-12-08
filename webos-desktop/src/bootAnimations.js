@@ -415,7 +415,7 @@ const digitalScan = {
     const g = gsap;
     const { scanline } = els.extEls;
     g.set(els.overlay, { opacity: 0 });
-    g.set(scanline, { top: "-3px", opacity: 1 });
+    g.set(scanline, { y: -3, opacity: 1 });
     g.set(els.logo, { opacity: 0, y: -8, scale: 0.5 });
     g.set(els.letters, { opacity: 0 });
     g.set(els.version, { opacity: 0 });
@@ -425,7 +425,7 @@ const digitalScan = {
     tl.to(els.overlay, { opacity: 1, duration: 0.2, ease: "power2.out" })
       .to(
         scanline,
-        { top: "100%", duration: 0.9, ease: "power2.inOut" },
+        { y: () => window.innerHeight, duration: 0.9, ease: "power2.inOut" },
         "-=0.1",
       )
       .to(
@@ -442,8 +442,12 @@ const digitalScan = {
   },
   hide: (tl, els) => {
     const { scanline } = els.extEls;
-    gsap.set(scanline, { top: "100%", opacity: 1 });
-    tl.to(scanline, { top: "110%", duration: 0.15, ease: "power2.in" })
+    gsap.set(scanline, { y: () => window.innerHeight, opacity: 1 });
+    tl.to(scanline, {
+      y: () => window.innerHeight * 1.1,
+      duration: 0.15,
+      ease: "power2.in",
+    })
       .to(
         els.letters,
         { opacity: 0, duration: 0.1, stagger: 0.02, ease: "power2.in" },
@@ -572,7 +576,7 @@ const lightBeam = {
     const g = gsap;
     const { beam } = els.extEls;
     g.set(els.overlay, { opacity: 0 });
-    g.set(beam, { left: "-80px", opacity: 1 });
+    g.set(beam, { x: -80, opacity: 1 });
     g.set(els.logo, { opacity: 0, scale: 0.5 });
     g.set(els.letters, { opacity: 0 });
     g.set(els.version, { opacity: 0 });
@@ -580,7 +584,11 @@ const lightBeam = {
   show: (tl, els) => {
     const { beam } = els.extEls;
     tl.to(els.overlay, { opacity: 1, duration: 0.3, ease: "power2.out" })
-      .to(beam, { left: "100vw", duration: 0.7, ease: "power2.inOut" }, "-=0.1")
+      .to(
+        beam,
+        { x: () => window.innerWidth, duration: 0.7, ease: "power2.inOut" },
+        "-=0.1",
+      )
       .to(els.logo, { opacity: 1, scale: 1, duration: 0.3 }, "-=0.4")
       .to(els.letters, { opacity: 1, duration: 0.25, stagger: 0.05 }, "-=0.25")
       .to(els.version, { opacity: 1, duration: 0.25 }, "-=0.1")
@@ -589,7 +597,7 @@ const lightBeam = {
   hide: (tl, els) => {
     const { beam } = els.extEls;
     tl.to(beam, { opacity: 1, duration: 0.05 })
-      .to(beam, { left: "-80px", duration: 0.4, ease: "power2.in" })
+      .to(beam, { x: -80, duration: 0.4, ease: "power2.in" })
       .to(els.letters, { opacity: 0, duration: 0.1, stagger: 0.02 }, "-=0.2")
       .to(els.logo, { opacity: 0, duration: 0.1 }, "-=0.1")
       .to(els.overlay, { opacity: 0, duration: 0.3 }, "-=0.15");

@@ -19,6 +19,7 @@ import { PREDEFINED_AVATARS } from "../utils/avatarData.js";
 import { playSfx, SystemSfx } from "../sfx/systemSfx.js";
 import {
   applyFontFamily,
+  ensureFontPreviewFaces,
   applyTheme,
   applyGuiScale,
   applyDesktopIconSize,
@@ -275,6 +276,18 @@ const FONT_LABELS = {
   monocraft: "Monocraft",
 };
 
+const STEP_LABELS = [
+  "Welcome",
+  "Overview",
+  "Features",
+  "More",
+  "Look",
+  "Essentials",
+  "Shortcuts",
+  "Profile",
+  "Summary",
+];
+
 export class SetupApp extends BaseApp {
   singletonWindowIds = ["setup-wizard"];
 
@@ -327,8 +340,37 @@ export class SetupApp extends BaseApp {
     });
     win.innerHTML = this.buildUI();
     this.trackWindow(winId, win);
+    $$(".setup-step", win).forEach((el, i) => {
+      el.dataset.eyebrow = `Step ${String(i + 1).padStart(2, "0")} / ${String(this.totalSetupSteps).padStart(2, "0")} · ${STEP_LABELS[i]}`;
+    });
     this.bindEvents(win);
+    this.bindKeys(win);
     this.animateStepIn(win);
+  }
+
+  bindKeys(win) {
+    const root = $(".setup-wizard", win);
+    if (!root) return;
+    root.addEventListener("keydown", (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      const tag = t && t.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (t && t.isContentEditable) return;
+      if (this.isTransitioning) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        this.nextStep(win);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        this.prevStep(win);
+      } else if (e.key === "Enter" && tag !== "BUTTON") {
+        e.preventDefault();
+        this.nextStep(win);
+      }
+    });
+    root.tabIndex = -1;
+    root.focus({ preventScroll: true });
   }
 
   onClose(winId) {
@@ -346,25 +388,22 @@ export class SetupApp extends BaseApp {
     return `
       ${headerHtml}
       <div class="window-content setup-wizard">
-        <div class="setup-progress">
-          ${Array.from(
-            { length: this.totalSetupSteps - 1 },
-            (_, idx) => idx + 1,
-          )
-            .map(
-              (i) => `
-            <div class="progress-step ${i === 1 ? "active" : ""}" data-step="${i}">
-              <div class="progress-circle">
-                <span class="progress-number">${i}</span>
-                <i class="fas fa-check progress-check"></i>
-              </div>
-              ${i < this.totalSetupSteps - 1 ? '<div class="progress-line"></div>' : ""}
-            </div>
-          `,
-            )
-            .join("")}
-        </div>
+        <nav class="setup-progress" aria-label="Setup steps">
+          <div class="setup-brand">YukiOS<span> Setup</span></div>
+          <ol class="setup-rail">
+          ${STEP_LABELS.map(
+            (label, idx) => `
+            <li class="progress-step ${idx === 0 ? "active" : ""}" data-step="${idx + 1}" ${idx === 0 ? 'aria-current="step"' : ""}>
+              <span class="progress-number">${String(idx + 1).padStart(2, "0")}</span>
+              <span class="progress-label">${label}</span>
+              <i class="fas fa-check progress-check"></i>
+            </li>`,
+          ).join("")}
+          </ol>
+        </nav>
 
+        <main class="setup-main">
+        <div class="setup-column">
         <div class="setup-content">
           ${this.buildStep1()}
           ${this.buildStep2()}
@@ -378,9 +417,10 @@ export class SetupApp extends BaseApp {
         </div>
 
         <div class="setup-footer">
-          <button class="setup-btn setup-btn-secondary" id="setup-skip">
-            Skip Setup
+          <button class="setup-btn setup-btn-ghost" id="setup-skip">
+            Skip setup
           </button>
+          <span class="setup-counter" id="setup-counter" aria-live="polite">01 / ${String(this.totalSetupSteps).padStart(2, "0")}</span>
           <div class="setup-nav">
             <button class="setup-btn setup-btn-secondary" id="setup-back" style="display: none;">
               <i class="fas fa-arrow-left"></i> Back
@@ -390,6 +430,9 @@ export class SetupApp extends BaseApp {
             </button>
           </div>
         </div>
+        </div>
+        </div>
+        </main>
       </div>
     `;
   }
@@ -486,6 +529,7 @@ export class SetupApp extends BaseApp {
   buildStep4() {
     const themes = getAllThemes();
 
+    ensureFontPreviewFaces();
     const themeButtons = themes
       .map(
         (theme) => `
@@ -513,22 +557,22 @@ export class SetupApp extends BaseApp {
           <label class="section-label">Font Family</label>
           <div class="font-selector font-selector-grid">
             <button class="font-btn ${this.userChoices.fontFamily === "opensans" ? "active" : ""}" data-font="opensans">
-              <span>Open Sans</span>
+              <span style="font-family:'YukiPrev-opensans',sans-serif !important">Open Sans</span>
             </button>
             <button class="font-btn ${this.userChoices.fontFamily === "inter" ? "active" : ""}" data-font="inter">
-              <span>Inter</span>
+              <span style="font-family:'YukiPrev-inter',sans-serif !important">Inter</span>
             </button>
             <button class="font-btn ${this.userChoices.fontFamily === "rubik" ? "active" : ""}" data-font="rubik">
-              <span>Rubik</span>
+              <span style="font-family:'YukiPrev-rubik',sans-serif !important">Rubik</span>
             </button>
             <button class="font-btn ${this.userChoices.fontFamily === "sora" ? "active" : ""}" data-font="sora">
-              <span>Sora</span>
+              <span style="font-family:'YukiPrev-sora',sans-serif !important">Sora</span>
             </button>
             <button class="font-btn ${this.userChoices.fontFamily === "jetbrainsmono" ? "active" : ""}" data-font="jetbrainsmono">
-              <span>JetBrains Mono</span>
+              <span style="font-family:'YukiPrev-jetbrainsmono',sans-serif !important">JetBrains Mono</span>
             </button>
             <button class="font-btn ${this.userChoices.fontFamily === "monocraft" ? "active" : ""}" data-font="monocraft">
-              <span>Monocraft</span>
+              <span style="font-family:'YukiPrev-monocraft',sans-serif !important">Monocraft</span>
             </button>
           </div>
         </div>
@@ -793,20 +837,28 @@ export class SetupApp extends BaseApp {
         <p style="font-size:13px;color:var(--text-secondary);margin:0 0 12px;">YukiOS stays fast with the keyboard. Start with these four, then explore the rest.</p>
         <div class="personalize-section">
           <label class="section-label">Essential Shortcuts</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <ul class="setup-shortcut-list">
             ${preview
               .map(
                 (s) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--glass-border);border-radius:8px;background:var(--glass);">
-                <span style="font-size:12px;color:var(--text-secondary);">${s.desc}</span>
-                <span style="font-size:11px;font-weight:700;padding:4px 6px;border-radius:4px;background:var(--brand);color:var(--text-on-brand);white-space:nowrap;">${s.keys}</span>
-              </div>
+              <li class="setup-shortcut-row">
+                <span class="setup-shortcut-label">${s.desc}</span>
+                <span class="setup-shortcut-keys">${s.keys
+                  .split(/\s*\/\s*/)
+                  .map((alt) =>
+                    alt
+                      .split(/\s*\+\s*/)
+                      .map((k) => `<kbd class="setup-keycap">${k}</kbd>`)
+                      .join(""),
+                  )
+                  .join('<span class="setup-key-or">or</span>')}</span>
+              </li>
             `,
               )
               .join("")}
-          </div>
+          </ul>
           <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 12px;">Open the full list to remap any shortcut. Hover the desktop or Start menu for extra tips.</p>
-          <button class="setup-btn setup-btn-primary" id="setup-launch-shortcuts">
+          <button class="setup-btn setup-btn-link" id="setup-launch-shortcuts">
             <i class="fas fa-keyboard"></i> Open Keyboard Shortcuts
           </button>
         </div>
@@ -1214,10 +1266,12 @@ export class SetupApp extends BaseApp {
     const steps = $$(".progress-step", win);
     steps.forEach((step, index) => {
       step.classList.remove("active", "completed");
+      step.removeAttribute("aria-current");
       if (index < this.currentStep) {
         step.classList.add("completed");
       } else if (index === this.currentStep) {
         step.classList.add("active");
+        step.setAttribute("aria-current", "step");
       }
     });
 
@@ -1225,9 +1279,13 @@ export class SetupApp extends BaseApp {
     const nextBtn = $("#setup-next", win);
 
     backBtn.style.display = this.currentStep > 0 ? "flex" : "none";
+    const counter = $("#setup-counter", win);
+    if (counter) {
+      counter.textContent = `${String(this.currentStep + 1).padStart(2, "0")} / ${String(this.totalSetupSteps).padStart(2, "0")}`;
+    }
 
     if (this.currentStep === this.totalSetupSteps - 1) {
-      setHTML(nextBtn, "Open desktop");
+      setHTML(nextBtn, 'Open desktop <i class="fas fa-arrow-right"></i>');
     } else {
       setHTML(nextBtn, 'Continue <i class="fas fa-arrow-right"></i>');
     }

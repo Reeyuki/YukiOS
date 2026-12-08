@@ -2116,3 +2116,24 @@ html[data-theme] .window-header.steam-popup-header,
   color: var(--text-secondary);
   font-size: 13px;
 }
+
+/* Reserve ad slot sizes so late-loading ads do not shift the page (CLS). */
+#ad-library-top,
+#store-ad-top {
+  min-height: 90px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+#store-ad-side,
+#overview-ad-slot,
+#archive-overview-ad-slot,
+#ad-library-bottom,
+#deck-detail-ad {
+  min-height: 250px;
+  min-width: 300px;
+}
+#store-ad-tall {
+  min-height: 600px;
+  min-width: 160px;
+}

@@ -31,6 +31,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       has_changes: ${{ steps.detect_changes.outputs.has_changes }}
+      publish: ${{ steps.detect_changes.outputs.publish }}
 
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +41,13 @@ jobs:
       - name: Detect webos-desktop changes
         id: detect_changes
         run: |
+          echo "publish=false" >> $GITHUB_OUTPUT
+          # A version.txt bump on main publishes a new release (installers + dist.zip).
+          if [ "${{ github.event_name }}" = "push" ] && git diff --name-only HEAD~1 HEAD | grep -qx 'webos-desktop/version.txt'; then
+            echo "publish=true" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "publish=true" >> $GITHUB_OUTPUT
+          fi
           if [ "${{ github.event_name }}" = "push" ] && git diff --name-only HEAD~1 HEAD | grep -q '^webos-desktop/'; then
             echo "has_changes=true" >> $GITHUB_OUTPUT
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
@@ -51,7 +59,9 @@ jobs:
       - name: Get next version
         id: version
         run: |
-          DATE_TAG="v$(date +'%Y.%-m.%-d')-${{ github.run_number }}"
+          # Tag = webos-desktop/version.txt so the in-app update check (same file)
+          # and the latest release always agree.
+          DATE_TAG="$(tr -d '[:space:]' < webos-desktop/version.txt)"
           echo "tag=$DATE_TAG" >> $GITHUB_OUTPUT
           echo "Using version: $DATE_TAG"
 
@@ -297,7 +307,7 @@ jobs:
 
   electron:
     needs: notify
-    if: needs.notify.outputs.has_changes == 'true' && github.event_name == 'workflow_dispatch'
+    if: needs.notify.outputs.has_changes == 'true' && needs.notify.outputs.publish == 'true'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -332,6 +342,11 @@ jobs:
         working-directory: webos-desktop
         run: pnpm install --frozen-lockfile
 
+      - name: Stamp package version from version.txt
+        working-directory: webos-desktop
+        shell: bash
+        run: node -e "const fs=require('fs');const v=fs.readFileSync('version.txt','utf8').trim().replace(/^v/i,'');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=v;fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"
+
       - name: Build web app for Electron
         working-directory: webos-desktop
         run: pnpm build:electron
@@ -349,7 +364,7 @@ jobs:
 
   release:
     needs: [notify, electron]
-    if: needs.notify.outputs.has_changes == 'true' && github.event_name == 'workflow_dispatch'
+    if: needs.notify.outputs.has_changes == 'true' && needs.notify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

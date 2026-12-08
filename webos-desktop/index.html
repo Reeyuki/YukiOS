@@ -175,6 +175,45 @@
   </head>
 
   <body>
+    <div
+      id="static-splash"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 9999999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0b0d12;
+      "
+    >
+      <img
+        src="src/assets/logo.png"
+        alt="YukiOS"
+        width="140"
+        height="140"
+        fetchpriority="high"
+        style="width: 140px; height: 140px; object-fit: contain"
+      />
+    </div>
+    <script>
+      (function () {
+        var s = document.getElementById("static-splash");
+        if (!s) return;
+        function done() {
+          if (s.parentNode) s.parentNode.removeChild(s);
+          mo.disconnect();
+        }
+        var mo = new MutationObserver(function () {
+          if (document.querySelector(".boot-overlay, #desktop")) {
+            mo.disconnect();
+            setTimeout(done, 600);
+          }
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+        setTimeout(done, 8000);
+      })();
+    </script>
     <h1
       style="
         position: absolute;

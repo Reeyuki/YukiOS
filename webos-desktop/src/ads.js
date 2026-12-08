@@ -36,8 +36,8 @@ const EDGEONE_KEYS = {
 };
 
 const HOST = window.location.hostname;
-const IS_PAGES_DEV = /(^|\.)pages\.dev$/.test(HOST);
-const IS_EDGEONE = /(^|\.)edgeone\.app$/.test(HOST);
+const IS_PAGES_DEV = /(^|\.)yukios\.pages\.dev$/.test(HOST);
+const IS_EDGEONE = /(^|\.)yukios\.edgeone\.app$/.test(HOST);
 const IS_NETLIFY = /(^|[.-])yukios\.netlify\.app$/.test(HOST);
 const IS_LOCAL = HOST === "localhost" || HOST === "127.0.0.1";
 
@@ -81,8 +81,82 @@ export function hardenAdEnvironment() {
 
 hardenAdEnvironment();
 
+const CONSENT_KEY = "yukiOS_ad_consent";
+
+// EU/UK-style regions (by browser time zone) must opt in before ads load.
+function needsAdConsent() {
+  let tz = "";
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {}
+  return /^(Europe\/(?!Istanbul$)|Atlantic\/(Canary|Madeira|Azores|Faroe))/.test(
+    tz,
+  );
+}
+
+function readConsent() {
+  try {
+    return localStorage.getItem(CONSENT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function resetAdConsent() {
+  try {
+    localStorage.removeItem(CONSENT_KEY);
+  } catch {}
+  showAdConsentBanner();
+}
+
+export function showAdConsentBanner() {
+  if (!ADS_HOST_ALLOWED || !needsAdConsent() || readConsent()) return;
+  const build = () => {
+    const bar = document.createElement("div");
+    bar.setAttribute(
+      "style",
+      "position:fixed;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));z-index:2147483000;background:rgba(18,19,22,.94);color:#e6e3dc;border:1px solid #26272b;border-radius:2px;padding:12px 14px;font:13px/1.45 sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4)",
+    );
+    const msg = document.createElement("span");
+    msg.textContent =
+      "YukiOS shows ads from a third party that may use cookies. ";
+    const link = document.createElement("a");
+    link.href = "/privacy.html";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Privacy";
+    link.style.color = "#d97706";
+    msg.appendChild(link);
+    bar.appendChild(msg);
+    for (const [label, value] of [
+      ["Accept", "granted"],
+      ["Decline", "denied"],
+    ]) {
+      const btn = document.createElement("button");
+      btn.textContent = label;
+      btn.setAttribute(
+        "style",
+        `padding:5px 12px;border-radius:2px;border:1px solid #555;color:#fff;cursor:pointer;background:${value === "granted" ? "#d97706" : "#222"}`,
+      );
+      btn.addEventListener("click", () => {
+        try {
+          localStorage.setItem(CONSENT_KEY, value);
+        } catch {}
+        bar.remove();
+      });
+      bar.appendChild(btn);
+    }
+    document.body.appendChild(bar);
+  };
+  if (document.body) build();
+  else document.addEventListener("DOMContentLoaded", build);
+}
+
+showAdConsentBanner();
+
 export function shouldEnableAds() {
   if (!ADS_HOST_ALLOWED) return false;
+  if (needsAdConsent() && readConsent() !== "granted") return false;
   const hostname = window.location.hostname;
   if (hostname.includes("vercel")) {
     return false;

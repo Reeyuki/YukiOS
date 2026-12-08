@@ -899,6 +899,9 @@ function buildSitemap(apps, games, gameDescs, featurePages) {
   lines.push(
     entry(`${BASE}/features.html`, `${GH}/yuki-deck.png`, 0.8, "weekly"),
   );
+  for (const legalPage of ["privacy", "terms", "dmca"]) {
+    lines.push(entry(`${BASE}/${legalPage}.html`, null, 0.3, "yearly"));
+  }
   const sitemapGenreMap = {};
   for (const g of games) {
     for (const gn of g.genre) {
@@ -940,79 +943,134 @@ function buildSitemap(apps, games, gameDescs, featurePages) {
   return lines.join("\n") + "\n";
 }
 
+const themeOverride = `
+:root{--bg:#0d0e10;--bg2:#121316;--ink:#e6e3dc;--mut:#8d8a82;--dim:#5c5a55;--line:#26272b;--amber:#e0a030;--mono:'Share Tech Mono',ui-monospace,Menlo,monospace;--sans:'Barlow',-apple-system,'Segoe UI',Roboto,sans-serif}
+body,#seo-content{background:var(--bg)!important;color:var(--ink);font-family:var(--sans)}
+.seo-header,.gc-header{background:var(--bg)!important;border-bottom:1px solid var(--line)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.seo-brand,.gc-brand{font-family:var(--mono);font-weight:400;font-size:1rem;color:var(--ink);letter-spacing:.02em}
+.seo-brand em,.gc-brand em{color:var(--amber)}
+.seo-nav-links a,.gc-nav a{font-family:var(--mono);font-size:.78rem;color:var(--mut);text-transform:lowercase}
+.seo-nav-links a:hover,.gc-nav a:hover{color:var(--amber)}
+h1,h2,h3{font-family:var(--sans);letter-spacing:-.01em}
+.seo-hero,.gc-hero{text-align:left;max-width:1100px;padding:56px 24px 20px}
+.seo-hero h1,.gc-hero h1,.game-main h1{font-weight:700;color:var(--ink);line-height:1.05;letter-spacing:-.02em}
+.seo-hero p,.gc-hero p,.game-main p{color:var(--mut)}
+.seo-hero .count,.gc-count{font-family:var(--mono);font-size:.8rem;color:var(--amber);font-weight:400;text-transform:uppercase;letter-spacing:.08em}
+.game-hero{background:linear-gradient(180deg,rgba(13,14,16,.55),var(--bg))!important;border-bottom:1px solid var(--line)}
+.game-main .play-btn{background:var(--amber);color:#0d0e10;border-radius:2px;font-family:var(--mono);font-weight:400;text-transform:uppercase;letter-spacing:.06em;font-size:1rem;padding:14px 36px}
+.game-main .play-btn:hover{background:#f0b440;transform:none;box-shadow:none}
+.game-card,.game-info-card,.you-may-like-card,.gc-card,.cat-card,.cat-ad{background:var(--bg2)!important;border:1px solid var(--line)!important;border-radius:2px!important}
+.gc-card:hover,.you-may-like-card:hover,.cat-card:hover{background:#17181c!important;border-color:var(--amber)!important;transform:none!important}
+.game-icon-large,.game-screenshot,.game-iframe-container,.gc-icon,.gc-icon-placeholder,.you-may-like-icon{border-radius:2px!important;box-shadow:none!important}
+.game-card h3,.game-info-card h3,.recently-played h3,.cat-sidebar h3{font-family:var(--mono);font-weight:400;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+.game-info-label{font-family:var(--mono);font-size:.78rem;color:var(--dim)}
+.game-content-section h2,.you-may-like h2{font-size:1.4rem;font-weight:700;color:var(--ink)}
+.game-content-section h2::before,.you-may-like h2::before{width:10px;height:2px;border-radius:0;background:var(--amber)}
+.game-content-section p,.game-content-section ul{color:var(--mut)}
+.game-tag,.gc-tag{background:none!important;border:1px solid var(--line);color:var(--amber)!important;border-radius:2px!important;font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+.cat-label,.gc-label,.you-may-like-title{color:var(--ink);font-weight:600}
+.you-may-like-genre{font-family:var(--mono);color:var(--dim)}
+.search-bar input{background:var(--bg2)!important;border:1px solid var(--line)!important;border-radius:2px!important;font-family:var(--mono);color:var(--ink)}
+.search-bar input:focus{border-color:var(--amber)!important}
+.flt-btn{background:none!important;border:1px solid transparent!important;border-radius:2px!important;font-family:var(--mono);font-size:.8rem}
+.flt-btn:hover{border-color:var(--line)!important;color:var(--ink)}
+.flt-btn.active{border-color:var(--amber)!important;color:var(--amber)!important;background:none!important}
+.cat-sidebar{background:var(--bg)!important;border-right:1px solid var(--line)!important}
+.sidebar-toggle{background:var(--bg2)!important;border:1px solid var(--line)!important;border-radius:2px!important;color:var(--amber)}
+.gl-links a{border:1px solid var(--line)!important;border-radius:2px!important;font-family:var(--mono);font-size:.78rem;color:var(--amber)}
+.gl-links a:hover{border-color:var(--amber)!important;background:none!important}
+.gl-section{text-align:left;border-top:1px solid var(--line)}
+.gl-section h3{font-family:var(--mono);font-weight:400;font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+.seo-footer,.gc-footer{background:var(--bg)!important;border-top:1px solid var(--line)!important}
+.seo-footer p,.gc-footer p{font-family:var(--mono);font-size:.75rem;color:var(--dim)}
+.seo-footer a,.gc-footer a{font-family:var(--mono);font-size:.75rem;color:var(--mut)}
+.seo-footer a:hover,.gc-footer a:hover{color:var(--amber)}
+`;
+
 const landingStyle = `<style>
+:root{--bg:#0d0e10;--bg2:#121316;--ink:#e6e3dc;--mut:#8d8a82;--dim:#5c5a55;--line:#26272b;--amber:#e0a030;--mono:'Share Tech Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;--sans:'Barlow',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 *{margin:0;padding:0;box-sizing:border-box}
-.seo-overlay{position:fixed;inset:0;z-index:999999;background:#0a0a14;overflow-y:auto;display:flex;flex-direction:column;transition:opacity .5s ease,visibility .5s ease;-webkit-font-smoothing:antialiased}
+.seo-overlay{position:fixed;inset:0;z-index:999999;background:var(--bg);color:var(--ink);overflow-y:auto;display:flex;flex-direction:column;transition:opacity .5s ease,visibility .5s ease;-webkit-font-smoothing:antialiased;font-family:var(--sans)}
 .seo-overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
-.seo-header{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(10,10,20,0.95);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);flex-shrink:0;position:sticky;top:0;z-index:10}
-.seo-brand{color:#fff;font-size:1.15rem;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;letter-spacing:-.01em;text-decoration:none}
-.seo-brand em{font-style:normal;color:#d97706}
-.seo-nav-links{display:flex;gap:20px}
-.seo-nav-links a{color:#888;font-size:.9rem;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;transition:color .15s}
-.seo-nav-links a:hover{color:#fff}
-.seo-main{flex:1;display:flex;flex-direction:column;align-items:center;padding:60px 24px 80px;width:100%}
-.seo-hero{text-align:center;max-width:800px;margin-bottom:48px;width:100%}
-.seo-hero h1{color:#fff;font-size:clamp(2rem,5vw,3rem);margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:800;line-height:1.15;letter-spacing:-.02em}
-.seo-hero p{color:#999;font-size:clamp(1rem,2vw,1.2rem);line-height:1.7;margin:0 0 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-hero .launch-btn{padding:14px 44px;background:#d97706;color:#fff;border:none;border-radius:10px;font-size:1.1rem;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;transition:background .2s,transform .15s;font-weight:600;display:inline-block;user-select:none}
-.seo-hero .launch-btn:hover{background:#b45309;transform:scale(1.03)}
-.seo-hero .launch-btn:active{transform:scale(.97)}
-.seo-screenshot{width:100%;max-width:900px;margin-bottom:48px;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);box-shadow:0 24px 64px rgba(0,0,0,0.5)}
+.seo-header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:44px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0;position:sticky;top:0;z-index:10;font-family:var(--mono);font-size:.82rem}
+.seo-brand{color:var(--ink);text-decoration:none;letter-spacing:.04em}
+.seo-brand em{font-style:normal;color:var(--amber)}
+.seo-nav-links{display:flex;gap:0}
+.seo-nav-links a{color:var(--mut);text-decoration:none;padding:0 14px;height:44px;display:flex;align-items:center;border-left:1px solid var(--line);transition:color .12s,background .12s}
+.seo-nav-links a:last-child{border-right:1px solid var(--line)}
+.seo-nav-links a:hover{color:var(--ink);background:var(--bg2)}
+.seo-main{flex:1;display:flex;flex-direction:column;align-items:stretch;padding:0;width:100%}
+.seo-hero{max-width:1120px;width:100%;margin:0 auto;padding:72px 28px 40px;text-align:left}
+.seo-kicker{font-family:var(--mono);font-size:.8rem;color:var(--amber);letter-spacing:.06em;margin-bottom:18px;text-transform:lowercase}
+.seo-kicker::before{content:"~/";color:var(--dim);margin-right:2px}
+.seo-hero h1{color:var(--ink);font-size:clamp(2.1rem,5.2vw,3.6rem);margin:0 0 20px;font-weight:600;line-height:1.04;letter-spacing:-.025em;max-width:16em;text-wrap:balance}
+.seo-hero p{color:var(--mut);font-size:clamp(1rem,1.6vw,1.15rem);line-height:1.65;margin:0 0 30px;max-width:42em}
+.seo-hero .launch-btn{display:inline-flex;align-items:center;gap:14px;padding:11px 18px;background:var(--amber);color:#14110a;border:1px solid var(--amber);border-radius:2px;font-family:var(--mono);font-size:.92rem;text-decoration:none;cursor:pointer;transition:background .12s,color .12s;user-select:none}
+.seo-hero .launch-btn::after{content:"\\21B5";opacity:.6}
+.seo-hero .launch-btn:hover{background:transparent;color:var(--amber)}
+.seo-screenshot{width:calc(100% - 56px);max-width:1120px;margin:0 auto 56px;border:1px solid var(--line);background:#000;position:relative}
 .slideshow-container{position:relative;width:100%;aspect-ratio:16/9;background:#000}
 .slideshow-wrapper{position:relative;width:100%;height:100%}
-.slideshow-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity 0.5s ease}
+.slideshow-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s ease}
 .slideshow-img-front{z-index:1;opacity:1}
 .slideshow-img-back{z-index:0;opacity:0}
-@keyframes slideshow-pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,0.3)}50%{box-shadow:0 0 0 8px rgba(217,119,6,0)}}
-.slideshow-btn{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:48px;background:rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.2);border-radius:50%;color:#fff;font-size:1.2rem;cursor:pointer;transition:background .2s,border-color .2s,transform .2s;z-index:2;display:flex;align-items:center;justify-content:center;animation:slideshow-pulse 2.5s ease-in-out infinite}
-.slideshow-btn:hover{background:rgba(217,119,6,0.8);border-color:#d97706;transform:translateY(-50%) scale(1.12);animation:none}
-.slideshow-btn:active{transform:translateY(-50%) scale(0.95)}
-.slideshow-btn-prev{left:12px}
-.slideshow-btn-next{right:12px}
-.slideshow-dots{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:2}
-.slideshow-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.4);cursor:pointer;transition:background .2s}
-.slideshow-dot:hover{background:rgba(255,255,255,0.7)}
-.slideshow-dot.active{background:#d97706}
-.seo-content{width:100%;max-width:800px}
-.seo-content h2{color:#ddd;font-size:1.3rem;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:600}
-.seo-content ul{text-align:left;margin:0 0 24px;padding:0 0 0 20px;list-style:disc;color:#bbb;line-height:1.8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:1rem}
-.seo-content ul li{margin-bottom:4px}
-.seo-content .seo-cta{color:#aaa;font-size:1rem;margin:0 0 16px;line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-content .seo-more{color:#999;font-size:.95rem;margin:24px 0 0;line-height:1.8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-content .seo-more a{color:#d97706;text-decoration:none}
-.seo-content .seo-more a:hover{text-decoration:underline}
-.seo-footer{flex-shrink:0;border-top:1px solid rgba(255,255,255,0.06);padding:24px;text-align:center;background:rgba(10,10,20,0.8)}
-.seo-footer p{color:#666;font-size:.9rem;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-footer a{color:#888;font-size:.9rem;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;transition:color .15s}
-.seo-footer a:hover{color:#d97706}
-.seo-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1100px;width:100%;margin:0 auto}
-.seo-gallery .feature-card{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);transition:transform .2s,border-color .2s;aspect-ratio:16/11;text-decoration:none;display:block}
-.seo-gallery .feature-card:hover{transform:scale(1.05);border-color:rgba(217,119,6,0.5);z-index:1}
-.seo-gallery .feature-card img{width:100%;height:100%;object-fit:cover;display:block}
-.seo-gallery .feature-card-label{position:absolute;bottom:0;left:0;right:0;padding:10px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:.9rem;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:500;text-align:center;line-height:1.3}
-.seo-stats{display:flex;justify-content:center;gap:48px;flex-wrap:wrap;margin:40px auto;max-width:900px;padding:0 24px}
-.seo-stat{text-align:center}
-.seo-stat-num{color:#d97706;font-size:2rem;font-weight:800;display:block;line-height:1.2}
-.seo-stat-label{color:#888;font-size:.85rem;margin-top:4px;display:block}
-.seo-features{max-width:1200px;margin:40px auto;padding:0 24px;width:100%}
-.seo-feature-category{margin-bottom:48px}
-.seo-category-title{color:#fff;font-size:1.8rem;font-weight:700;margin-bottom:24px;display:flex;align-items:center;gap:12px}
-.seo-category-title i{color:#d97706}
-.seo-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
-.seo-feature{display:flex;gap:16px;padding:20px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:12px;transition:background .2s,border-color .2s}
-.seo-feature:hover{background:rgba(255,255,255,0.04);border-color:rgba(217,119,6,0.2)}
-.seo-feature-icon{width:40px;height:40px;flex-shrink:0;background:rgba(217,119,6,0.12);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#d97706}
+.slideshow-btn{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:56px;background:rgba(13,14,16,.78);border:1px solid var(--line);border-radius:0;color:var(--ink);font-size:.9rem;cursor:pointer;transition:background .12s,color .12s;display:flex;align-items:center;justify-content:center;z-index:3}
+.slideshow-btn:hover{background:var(--amber);color:#14110a;border-color:var(--amber)}
+.slideshow-btn-prev{left:0;border-left:0}
+.slideshow-btn-next{right:0;border-right:0}
+.slideshow-dots{position:absolute;bottom:0;left:0;right:0;display:flex;gap:0;z-index:2}
+.slideshow-dot{flex:1;height:3px;background:rgba(255,255,255,.18);cursor:pointer;transition:background .15s}
+.slideshow-dot:hover{background:rgba(255,255,255,.4)}
+.slideshow-dot.active{background:var(--amber)}
+.seo-content{width:100%;max-width:1120px;margin:0 auto;padding:0 28px}
+.seo-content h2{color:var(--ink);font-size:1.25rem;margin:0 0 14px;font-weight:600;letter-spacing:-.01em}
+.seo-content ul{margin:0 0 28px;padding:0;list-style:none;color:var(--mut);line-height:1.7;font-size:1rem;max-width:46em}
+.seo-content ul li{margin-bottom:6px;padding-left:22px;position:relative}
+.seo-content ul li::before{content:">";position:absolute;left:0;color:var(--amber);font-family:var(--mono)}
+.seo-content .seo-cta{color:var(--mut);font-size:1rem;margin:0 0 16px;line-height:1.7;max-width:46em}
+.seo-content .seo-more{color:var(--mut);font-size:.95rem;margin:24px 0 0;line-height:1.8;max-width:46em}
+.seo-content .seo-more a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.seo-content .seo-more a:hover{text-decoration-color:var(--amber);color:var(--amber)}
+.seo-footer{flex-shrink:0;border-top:1px solid var(--line);padding:22px 28px;text-align:left;background:var(--bg);margin-top:48px;font-family:var(--mono);font-size:.78rem;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center;justify-content:space-between}
+.seo-footer p{margin:0;color:var(--dim);font-size:.78rem}
+.seo-footer div,.seo-footer p+p{display:flex;gap:6px}
+.seo-footer a{color:var(--mut);text-decoration:none;transition:color .12s}
+.seo-footer a:hover{color:var(--amber)}
+.seo-gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);max-width:1064px;width:calc(100% - 56px);margin:0 auto}
+.seo-gallery .feature-card{position:relative;overflow:hidden;aspect-ratio:16/11;text-decoration:none;display:block;background:#000}
+.seo-gallery .feature-card img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.85) brightness(.8);transition:filter .2s,transform .3s}
+.seo-gallery .feature-card:hover img{filter:none;transform:scale(1.03)}
+.seo-gallery .feature-card-label{position:absolute;bottom:0;left:0;right:0;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.9));color:var(--ink);font-family:var(--mono);font-size:.78rem;font-weight:400}
+.seo-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin:0 auto 56px;max-width:1064px;width:calc(100% - 56px);border:1px solid var(--line)}
+.seo-stat{text-align:left;padding:20px 22px;border-right:1px solid var(--line)}
+.seo-stat:last-child{border-right:0}
+.seo-stat-num{color:var(--ink);font-family:var(--mono);font-size:2rem;font-weight:400;display:block;line-height:1.1}
+.seo-stat-label{color:var(--mut);font-size:.82rem;margin-top:6px;display:block;font-family:var(--mono);text-transform:lowercase}
+.seo-features{max-width:1120px;margin:0 auto 24px;padding:0 28px;width:100%;counter-reset:cat}
+.seo-feature-category{margin-bottom:56px;counter-increment:cat}
+.seo-category-title{color:var(--ink);font-size:1.5rem;font-weight:600;letter-spacing:-.015em;margin-bottom:18px;display:flex;align-items:baseline;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.seo-category-title::before{content:counter(cat,decimal-leading-zero);font-family:var(--mono);font-size:.82rem;color:var(--amber);font-weight:400}
+.seo-category-title i{display:none}
+.seo-feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+.seo-feature{display:block;padding:20px 22px 22px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transition:background .12s}
+.seo-feature:hover{background:var(--bg2)}
+.seo-feature-icon{display:none}
 .seo-feature-body{flex:1}
-.seo-feature-body h3{color:#ddd;font-size:1rem;margin:0 0 6px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-feature-body p{color:#999;font-size:.9rem;line-height:1.5;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-feature-body a{color:#d97706;text-decoration:none}
-.seo-feature-body a:hover{text-decoration:underline}
-.seo-cta-row{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:48px auto;max-width:800px;padding:0 24px}
-.seo-cta-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:28px 32px;text-align:center;text-decoration:none;flex:1;min-width:200px;transition:background .2s,border-color .2s}
-.seo-cta-card:hover{background:rgba(255,255,255,0.06);border-color:rgba(217,119,6,0.3)}
-.seo-cta-card h3{color:#fff;font-size:1.1rem;margin:0 0 6px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-cta-card p{color:#999;font-size:.9rem;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.seo-cta-card .cta-count{color:#d97706;font-size:1.6rem;font-weight:800;display:block;margin-bottom:4px}
+.seo-feature-body h3{color:var(--ink);font-size:1.02rem;margin:0 0 6px;font-weight:600}
+.seo-feature-body p{color:var(--mut);font-size:.93rem;line-height:1.55;margin:0}
+.seo-feature-body a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:3px}
+.seo-feature-body a:hover{color:var(--amber);text-decoration-color:var(--amber)}
+.seo-cta-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;margin:0 auto 56px;max-width:1064px;width:calc(100% - 56px);border:1px solid var(--line)}
+.seo-cta-card{padding:22px 24px;text-align:left;text-decoration:none;border-right:1px solid var(--line);transition:background .12s;position:relative}
+.seo-cta-card:last-child{border-right:0}
+.seo-cta-card::after{content:"\\2192";position:absolute;right:20px;top:22px;color:var(--dim);font-family:var(--sans);transition:color .12s,transform .12s}
+.seo-cta-card:hover{background:var(--bg2)}
+.seo-cta-card:hover::after{color:var(--amber);transform:translateX(3px)}
+.seo-cta-card h3{color:var(--ink);font-size:1.05rem;margin:0 0 4px;font-weight:600}
+.seo-cta-card p{color:var(--mut);font-size:.9rem;margin:0;line-height:1.5}
+.seo-cta-card .cta-count{color:var(--amber);font-family:var(--mono);font-size:1.5rem;font-weight:400;display:block;margin-bottom:8px}
+@media (max-width:760px){.seo-hero{padding:48px 20px 28px}.seo-gallery{grid-template-columns:repeat(2,1fr)}.seo-nav-links a{padding:0 10px}.seo-header{padding:0 16px}.seo-content,.seo-features{padding:0 20px}.seo-stat{border-bottom:1px solid var(--line)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>`;
 
 function makeStandalonePage(
@@ -1128,6 +1186,7 @@ ${landingStyle}
   </header>
   <main class="seo-main">
     <section class="seo-hero">
+      <div class="seo-kicker">yukios</div>
       <h1>${title}</h1>
       <p>${desc}</p>
       <a class="launch-btn" href="${launchUrl}">Launch YukiOS</a>
@@ -1141,6 +1200,7 @@ ${landingStyle}
   </main>
   <footer class="seo-footer">
     <p>YukiOS - Free Browser-Based Desktop Environment</p>
+  <p><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/dmca.html">DMCA</a><span class="ck-reset" style="display:none"> &middot; <a href="#" onclick="try{localStorage.removeItem('yukiOS_ad_consent')}catch(e){}location.reload();return false">Cookie settings</a></span></p>
     <div><a href="/features.html">Features</a> &middot; <a href="https://github.com/NaoTomori1/yukios">GitHub</a> &middot; <a href="/">About</a></div>
   </footer>
 </div>
@@ -1226,6 +1286,7 @@ function startSlideshow() {
   </header>
   <main class="seo-main">
     <section class="seo-hero">
+      <div class="seo-kicker">yukios</div>
       <h1>${title}</h1>
       <p>${desc}</p>
       <button class="launch-btn" onclick="document.getElementById('seo-overlay').classList.add('hidden')">Launch YukiOS</button>
@@ -1239,6 +1300,7 @@ function startSlideshow() {
   </main>
   <footer class="seo-footer">
     <p>YukiOS - Free Browser-Based Desktop Environment</p>
+  <p><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/dmca.html">DMCA</a><span class="ck-reset" style="display:none"> &middot; <a href="#" onclick="try{localStorage.removeItem('yukiOS_ad_consent')}catch(e){}location.reload();return false">Cookie settings</a></span></p>
     <div><a href="/features.html">Features</a> &middot; <a href="https://github.com/NaoTomori1/yukios">GitHub</a> &middot; <a href="/">About</a></div>
   </footer>
 </div>
@@ -1283,8 +1345,27 @@ const AD_ENGINE_SCRIPT = `function hardenAdEnv(){
 }
 var __adQ=Promise.resolve();
 var __h=location.hostname;
-var __pg=/(^|\\.)pages\\.dev$/.test(__h),__eo=/(^|\\.)edgeone\\.app$/.test(__h),__nl=/(^|[.-])yukios\\.netlify\\.app$/.test(__h);
-var __AD_OK=__pg||__eo||__nl||__h==="localhost"||__h==="127.0.0.1";
+var __pg=/(^|\\.)yukios\\.pages\\.dev$/.test(__h),__eo=/(^|\\.)yukios\\.edgeone\\.app$/.test(__h),__nl=/(^|[.-])yukios\\.netlify\\.app$/.test(__h);
+var __AD_HOST_OK=__pg||__eo||__nl||__h==="localhost"||__h==="127.0.0.1";
+var __tz="";try{__tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){}
+var __EU=/^(Europe\\/(?!Istanbul$)|Atlantic\\/(Canary|Madeira|Azores|Faroe))/.test(__tz);
+var __CK="yukiOS_ad_consent";
+function __consent(){try{return localStorage.getItem(__CK);}catch(e){return null;}}
+var __AD_OK=__AD_HOST_OK&&(!__EU||__consent()==="granted");
+function __consentBar(){
+  if(!__AD_HOST_OK||!__EU||__consent())return;
+  function build(){
+    var b=document.createElement("div");
+    b.setAttribute("style","position:fixed;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));z-index:99999;background:rgba(18,19,22,.94);color:#e6e3dc;border:1px solid #26272b;border-radius:2px;padding:12px 14px;font:13px/1.45 sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4)");
+    b.innerHTML='<span>We use ads from a third party that may use cookies. <a href="/privacy.html" style="color:#d97706">Privacy</a></span>';
+    function btn(t,v){var x=document.createElement("button");x.textContent=t;x.setAttribute("style","padding:5px 12px;border-radius:2px;border:1px solid #555;background:"+(v==="granted"?"#d97706":"#222")+";color:#fff;cursor:pointer");x.onclick=function(){try{localStorage.setItem(__CK,v);}catch(e){}b.remove();};b.appendChild(x);}
+    btn("Accept","granted");btn("Decline","denied");
+    document.body.appendChild(b);
+  }
+  if(document.body)build();else document.addEventListener("DOMContentLoaded",build);
+}
+__consentBar();
+if(__EU){document.addEventListener("DOMContentLoaded",function(){var r=document.querySelectorAll(".ck-reset");for(var i=0;i<r.length;i++)r[i].style.display="inline";});}
 var __AD_KEYS=__pg?{r:"842eed8b34b3ccb7970a69f1ef5ffdca",l:"31738b57f6ba9c047d97752226658f95"}:__eo?{r:"dbd6f5bed17a00c05903fea29f33e8a1",l:"376d2b5e5e1597e826fb3c0e0cd56728"}:{r:"914131b4a8e7414d1576d6d7c5a6c87f",l:"28c33f91ee21bcf1063e489aae3024f8"};
 var __AD_HOST=(__pg||__eo)?"https://bauval.org/22/":"https://bicea.org/22/";
 function injectAdsterraAd(id,key,w,h,delay){
@@ -1417,6 +1498,7 @@ function makeMinimalGamePage(
 <meta name="twitter:image" content="${escHtml(seoImage)}">
 <link rel="canonical" href="${escHtml(canonicalUrl)}">
 <script type="application/ld+json">${jsonld}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden;height:100vh}
@@ -1497,6 +1579,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
 .gp-frame{flex:1;position:relative}
 .gp-frame iframe{width:100%;height:100%;border:none;display:block}
 @media(max-width:900px){.game-hero-content{grid-template-columns:1fr}.game-sidebar{display:none}.game-layout{grid-template-columns:1fr}.game-sidebar-sticky{position:static}.game-iframe-container iframe{height:600px}}
+${themeOverride}
 </style>
 </head>
 <body>
@@ -1564,6 +1647,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
   </div>
   <footer class="seo-footer">
     <p>YukiOS - Free Browser-Based Desktop Environment</p>
+  <p><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/dmca.html">DMCA</a><span class="ck-reset" style="display:none"> &middot; <a href="#" onclick="try{localStorage.removeItem('yukiOS_ad_consent')}catch(e){}location.reload();return false">Cookie settings</a></span></p>
     <div>
       <a href="/features.html">Features</a>
       <a href="/games.html">Games</a>
@@ -1813,6 +1897,7 @@ function makeCatalogPage(title, description, items, itemType, imageSize) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://yukios.netlify.app/${itemType}s.html">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
@@ -1858,6 +1943,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
 .seo-footer a{color:#888;font-size:.9rem;text-decoration:none}
 .seo-footer a:hover{color:#d97706}
 @media(max-width:900px){.cat-layout{flex-direction:column;padding:0 12px 32px;gap:12px}.cat-sidebar{width:100%;position:static;max-height:none;display:flex;flex-wrap:wrap;gap:6px;overflow-y:visible}.cat-sidebar h3{width:100%;margin-bottom:4px}.flt-btn{width:auto;padding:6px 12px;font-size:.8rem;margin-bottom:0}.cat-grid{grid-template-columns:repeat(${wideGrid ? 2 : 3},1fr);gap:8px}.cat-card{padding:${wideGrid ? 16 : 12}px 6px}.cat-label{font-size:.85rem}}
+${themeOverride}
 </style>
 </head>
 <body>
@@ -1888,6 +1974,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
 </main>
 <footer class="seo-footer">
   <p>YukiOS - Free Browser-Based Desktop Environment</p>
+  <p><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/dmca.html">DMCA</a><span class="ck-reset" style="display:none"> &middot; <a href="#" onclick="try{localStorage.removeItem('yukiOS_ad_consent')}catch(e){}location.reload();return false">Cookie settings</a></span></p>
   <div><a href="/features.html">Features</a> &middot; <a href="/">Home</a></div>
 </footer>
 ${
@@ -2017,6 +2104,7 @@ function makeGenrePage(genre, genreGames, allGenreConfigs) {
 <link rel="canonical" href="${BASE}/games/${config.slug}.html">
 <script type="application/ld+json">${jsonld}</script>
 <script type="application/ld+json">${breadcrumb}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
@@ -2047,6 +2135,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
 .gc-footer p{color:#666;font-size:.9rem;margin-bottom:6px}
 .gc-footer a{color:#888;font-size:.9rem;text-decoration:none;transition:color .15s}
 .gc-footer a:hover{color:#d97706}
+${themeOverride}
 </style>
 </head>
 <body>
@@ -2071,6 +2160,7 @@ body{background:#0a0a14;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,
 </main>
 <footer class="gc-footer">
   <p>YukiOS - Free Browser-Based Desktop Environment</p>
+  <p><a href="/privacy.html">Privacy</a> &middot; <a href="/terms.html">Terms</a> &middot; <a href="/dmca.html">DMCA</a><span class="ck-reset" style="display:none"> &middot; <a href="#" onclick="try{localStorage.removeItem('yukiOS_ad_consent')}catch(e){}location.reload();return false">Cookie settings</a></span></p>
   <div><a href="/features.html">Features</a> &middot; <a href="/games.html">All Games</a> &middot; <a href="https://github.com/NaoTomori1/yukios">GitHub</a></div>
 </footer>
 ${adSlotScript("genre-ad")}
@@ -2551,6 +2641,7 @@ function buildPages(apps, games, gameDescs, featurePages, indexHtml) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Page Not Found - YukiOS</title>
 <meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#0f0f1a;color:#ccc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;padding:2rem}

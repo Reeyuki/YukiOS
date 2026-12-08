@@ -3,6 +3,7 @@ import { resolveIconUrl, resolveGhUrl } from "../shared/assetResolver.js";
 import { BaseApp, os, StorageKeys } from "../framework.js";
 import { bindEvent, $ } from "../shared/domUtils.js";
 import { renderCreditsSettings } from "../settings/settingRenderer.js";
+import { resetAdConsent } from "../ads.js";
 import versionTxt from "../../version.txt?raw";
 export const YUKIOS_VERSION = versionTxt.trim();
 
@@ -40,27 +41,23 @@ const capabilities = [
 ];
 
 const privacyText = `
-  YukiOS collects limited anonymous analytics to help improve stability and usage insights.
+  YukiOS keeps your files, settings and saves in your own browser. We do not receive them.
 
-  Analytics providers:
-  • Anonymous usage analytics
-  • Cloudflare Web Analytics for privacy-first traffic and performance insights
+  Analytics:
+  • Cloudflare Web Analytics for privacy-focused traffic statistics
+  • Anonymous feature usage (can be turned off in Settings)
 
-  Collected data:
-  • App launches and feature usage
-  • Session activity and timestamps
-  • Anonymous analytics identifiers
+  Advertising:
+  • Ads are served by Adsterra, a third-party ad network, which may use cookies and device information to show and measure ads
+  • Ads can be turned off in Settings. In Europe we ask for your consent before loading any ads
 
   Not collected:
-  • Files, documents, or personal content
+  • Files, documents or personal content
   • Passwords or account credentials
 
-  Data use:
-  • Improving performance and reliability
-  • Understanding feature usage
-  • Diagnosing issues and errors
+  YukiOS is not directed at children under 13.
 
-  YukiOS does not sell user data or share it with advertisers.
+  <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> · <a href="#" data-reset-consent>Change ad choice</a>
 `;
 
 const copyrightText = `
@@ -72,7 +69,7 @@ const copyrightText = `
 
   <a href="mailto:yukios-os@proton.me">yukios-os@proton.me</a>
 
-  Include enough information to identify the content and your connection to it. Requests will be reviewed and processed.
+  Include enough information to identify the content and your connection to it. Requests will be reviewed and processed. <a href="/dmca.html" target="_blank" rel="noopener">Full DMCA policy</a>
 `;
 export class AboutApp extends BaseApp {
   constructor(services) {
@@ -193,6 +190,14 @@ export class AboutApp extends BaseApp {
         </div>
       </div>
     `;
+
+    const resetConsentLink = win.querySelector("[data-reset-consent]");
+    if (resetConsentLink) {
+      bindEvent(resetConsentLink, "click", (e) => {
+        e.preventDefault();
+        resetAdConsent();
+      });
+    }
 
     const moneroBtn = $("#about-monero-btn", win);
     if (moneroBtn) {

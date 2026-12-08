@@ -1,3 +1,8 @@
+// TEMPORARY SAFETY SWITCH: while true, the worker never touches D1 (no reads,
+// no writes, no schema DDL). Set to false after the backup, backfill, index
+// drop and worker update are done.
+const DB_PAUSED = true;
+
 let parsedBlacklist = null;
 let lastBlacklistRaw = null;
 let cachedKey = null;
@@ -339,10 +344,7 @@ function checkAuth(env, req) {
 function ensureAnalyticsIndexes(env) {
   if (analyticsIndexInitPromise) return analyticsIndexInitPromise;
   const statements = [
-    "CREATE INDEX IF NOT EXISTS idx_analytics_timestamp ON analytics (timestamp)",
     "CREATE INDEX IF NOT EXISTS idx_analytics_daily_id ON analytics (daily_id)",
-    "CREATE INDEX IF NOT EXISTS idx_analytics_event ON analytics (json_extract(data, '$.event'))",
-    "CREATE INDEX IF NOT EXISTS idx_analytics_app ON analytics (json_extract(data, '$.app'))",
     "CREATE INDEX IF NOT EXISTS idx_analytics_ts_event ON analytics (timestamp, json_extract(data, '$.event'))",
     "CREATE INDEX IF NOT EXISTS idx_analytics_event_app_ts ON analytics (json_extract(data, '$.event'), json_extract(data, '$.app'), timestamp)",
   ];
@@ -355,15 +357,14 @@ function ensureAnalyticsIndexes(env) {
   return analyticsIndexInitPromise;
 }
 
+// Launch counts live in a small table (game_counts), updated on every launch
+// insert. Never aggregate `analytics` for this: even with the json_extract
+// indexes, counting every 'launch' row reads one index entry per launch ever
+// stored, which burns the D1 daily row-read quota.
 async function fetchGameCounts(env) {
+  await ensureSocialSchema(env);
   const result = await env.DB.prepare(
-    `SELECT
-       lower(trim(json_extract(data, '$.app'))) AS app,
-       COUNT(*)                                  AS count
-     FROM analytics
-     WHERE json_extract(data, '$.event') = 'launch'
-     GROUP BY app
-     ORDER BY count DESC`,
+    `SELECT app, count FROM game_counts ORDER BY count DESC`,
   ).all();
   return result.results;
 }
@@ -443,6 +444,8 @@ function ensureSocialSchema(env) {
   const statements = [
     "CREATE TABLE IF NOT EXISTS live_users (user_id TEXT PRIMARY KEY, username TEXT NOT NULL DEFAULT 'Anonymous', avatar_index INTEGER NOT NULL DEFAULT -1, bio TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, last_seen TEXT)",
     "CREATE TABLE IF NOT EXISTS user_achievements (user_id TEXT NOT NULL, achievement_id TEXT NOT NULL, unlocked_at TEXT NOT NULL, PRIMARY KEY (user_id, achievement_id))",
+    "CREATE TABLE IF NOT EXISTS daily_plays (user_id TEXT NOT NULL, day TEXT NOT NULL, plays INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))",
+    "CREATE TABLE IF NOT EXISTS game_counts (app TEXT PRIMARY KEY, count INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS user_playtime (user_id TEXT NOT NULL, app TEXT NOT NULL, minutes REAL NOT NULL DEFAULT 0, last_played TEXT, PRIMARY KEY (user_id, app))",
     "CREATE TABLE IF NOT EXISTS accounts (user_id TEXT PRIMARY KEY, nickname TEXT NOT NULL UNIQUE, pass_hash TEXT NOT NULL, salt TEXT NOT NULL, created_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS friendships (user_id TEXT NOT NULL, friend_id TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (user_id, friend_id))",
@@ -1555,8 +1558,10 @@ async function fetchCoinsForUser(env, userId) {
 async function computeQuestProgress(env, userId, questId) {
   const day = todayIso();
   if (questId === "play_game") {
+    // Per-user daily counter (one primary-key row) instead of scanning every
+    // activity_start event of the day.
     const row = await env.DB.prepare(
-      "SELECT COUNT(*) AS c FROM analytics WHERE json_extract(data, '$.event') = 'activity_start' AND json_extract(data, '$.userId') = ? AND timestamp >= ?",
+      "SELECT plays AS c FROM daily_plays WHERE user_id = ? AND day = ?",
     )
       .bind(userId, day)
       .first();
@@ -2008,6 +2013,23 @@ async function handleYukiRequest(request, env) {
     return new Response(adminHTML(), { headers: corsHeaders("text/html") });
   }
 
+  if (
+    DB_PAUSED &&
+    request.method !== "OPTIONS" &&
+    url.pathname !== "/api/report-broken"
+  ) {
+    return new Response(
+      JSON.stringify({
+        error: "Temporarily paused for database maintenance",
+        paused: true,
+      }),
+      {
+        status: 503,
+        headers: { ...corsHeaders("application/json"), "Retry-After": "3600" },
+      },
+    );
+  }
+
   if (url.pathname.startsWith("/admin/")) {
     if (!checkAuth(env, request)) {
       return jsonResponse({ error: "Unauthorized" }, 401);
@@ -2223,6 +2245,12 @@ async function handleYukiRequest(request, env) {
         profileUpsertStatement(env, event.userId, username, avatarIndex, now),
       );
       if (event.event !== "stop") {
+        socialStatements.push(
+          env.DB.prepare(
+            `INSERT INTO daily_plays (user_id, day, plays) VALUES (?, ?, 1)
+               ON CONFLICT(user_id, day) DO UPDATE SET plays = plays + 1`,
+          ).bind(event.userId, todayIso()),
+        );
         feedWrites.push(
           insertFeedEvent(env, event.userId, event.userId, "playing", {
             appId: event.appId ? normalizeApp(event.appId) : "unknown",
@@ -3141,7 +3169,7 @@ async function handleYukiRequest(request, env) {
         }));
         return { week, sort, board };
       },
-      30 * 1000,
+      10 * 60 * 1000,
     );
 
     return publicJsonResponse(request, result);
@@ -3682,6 +3710,16 @@ async function handleYukiRequest(request, env) {
 
     const socialStatements = [];
     for (const event of launchEvents) {
+      const countApp =
+        typeof event.app === "string" ? event.app.trim().toLowerCase() : "";
+      if (countApp) {
+        socialStatements.push(
+          env.DB.prepare(
+            `INSERT INTO game_counts (app, count) VALUES (?, 1)
+               ON CONFLICT(app) DO UPDATE SET count = count + 1`,
+          ).bind(countApp),
+        );
+      }
       if (!validUserId(event.userId)) continue;
       socialStatements.push(
         profileUpsertStatement(env, event.userId, "", -1, now),
@@ -4433,7 +4471,7 @@ export default {
   async fetch(request, env) {
     try {
       try {
-        if (env.DB) ensureAnalyticsIndexes(env).catch(() => {});
+        if (env.DB && !DB_PAUSED) ensureAnalyticsIndexes(env).catch(() => {});
       } catch {}
       return withCors(await handleYukiRequest(request, env));
     } catch (error) {
