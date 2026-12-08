@@ -1,0 +1,21 @@
+{
+  "date": "May 5, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-keyboard",
+          "Start Menu Keybinds",
+          "Open the start menu faster with Space, Tab, or Ctrl."
+        ],
+        [
+          "fa-trophy",
+          "Achievements Toggle",
+          "Quickly enable or disable achievements from settings."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "June 23, 2026",
+  "sections": [
+    {
+      "icon": "fa-snowflake",
+      "title": "Anonymous Browsing",
+      "items": [
+        [
+          "fa-shield-halved",
+          "Tor via Snowflake",
+          "Browse anonymously through a WASM Tor client (Arti) with Snowflake bridge .Per-tab isolated circuits, auto-reconnect, and a dedicated Tor Connection Manager app."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "July 31, 2026",
+  "sections": [
+    {
+      "icon": "fa-bell",
+      "title": "Yuki Steam Notifications",
+      "items": [
+        [
+          "fa-bell",
+          "Now Playing Popup Toggle",
+          "Disable currently playing popups in Yuki Steam settings, or click one to open Yuki Steam Settings."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,22 +1,26 @@
-import { readFileSync } from "fs";
-import { fileURLToPath } from "url";
+import { readdirSync } from "fs";
+import { fileURLToPath, pathToFileURL } from "url";
 import { dirname, join } from "path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-const manifestPath = join(__dirname, "../src/registry/AppManifest.js");
-const manifestContent = readFileSync(manifestPath, "utf-8");
+const appsDir = join(__dirname, "../src/registry/apps");
 
-const manifestMatch = manifestContent.match(
-  /export const APP_MANIFESTS = (\[[\s\S]*\]);/,
-);
-if (!manifestMatch) {
-  console.error("Could not find APP_MANIFESTS in AppManifest.js");
-  process.exit(1);
+async function loadManifests() {
+  const files = readdirSync(appsDir)
+    .filter((file) => file.endsWith(".js"))
+    .sort();
+
+  const manifests = [];
+  for (const file of files) {
+    const module = await import(pathToFileURL(join(appsDir, file)).href);
+    if (module.default) manifests.push(module.default);
+  }
+  return manifests;
 }
 
-const manifestString = manifestMatch[1];
+const manifests = await loadManifests();
 
 const requiredFields = [
   "serviceKey",
@@ -30,17 +34,20 @@ let hasErrors = false;
 let hasWarnings = false;
 
 const simpleValidation =
-  manifestString.includes("serviceKey") &&
-  manifestString.includes("type") &&
-  manifestString.includes("title");
+  manifests.length > 0 &&
+  manifests.every(
+    (manifest) => manifest && manifest.type && manifest.title,
+  );
 
 if (!simpleValidation) {
   console.error("APP_MANIFESTS appears to be malformed");
   hasErrors = true;
 }
 
-const descriptionCount = (manifestString.match(/description:/g) || []).length;
-const manifestCount = (manifestString.match(/serviceKey:/g) || []).length;
+const descriptionCount = manifests.filter((manifest) =>
+  Object.prototype.hasOwnProperty.call(manifest, "description"),
+).length;
+const manifestCount = manifests.filter((manifest) => manifest.serviceKey).length;
 
 if (descriptionCount < manifestCount) {
   console.error(

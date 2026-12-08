@@ -1,0 +1,37 @@
+{
+  "date": "July 29, 2026",
+  "sections": [
+    {
+      "icon": "fa-laptop",
+      "title": "Chrome OS Mode",
+      "items": [
+        [
+          "fa-desktop",
+          "Chrome OS Desktop Mode",
+          "Switch to a Chromebook-style desktop with shelf, app launcher, and transparent glass effects."
+        ],
+        [
+          "fa-image",
+          "17 Chrome OS Wallpapers",
+          "A full set of Chromebook-inspired wallpapers to complete the Chrome OS look."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-volume-high",
+      "title": "Audio Indicators",
+      "items": [
+        [
+          "fa-volume-high",
+          "Speaker Icons on Taskbar",
+          "Apps playing audio now show a dynamic speaker icon on their taskbar item for quick muting."
+        ],
+        [
+          "fa-circle",
+          "Active App Indicators",
+          "Currently active apps glow with a subtle indicator so you always know which window is focused."
+        ]
+      ]
+    }
+  ]
+}

@@ -369,3 +369,12 @@ export const StorageKeys = {
   boxedWineLastApp: "yukiOS_boxedwine_last_app",
   webAppMusicMuted: "yukiOS_webapp_music_muted",
 };
+
+// Per-feature keys: src/storageKeys/*.js (default export = { name: "key" }).
+const featureKeyModules = import.meta.glob("./storageKeys/*.js", {
+  eager: true,
+  import: "default",
+});
+for (const keys of Object.values(featureKeyModules)) {
+  Object.assign(StorageKeys, keys);
+}

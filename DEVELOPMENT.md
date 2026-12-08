@@ -844,7 +844,7 @@ pnpm electron:build
   (`{ BaseApp, PersistenceTypes, os, StorageKeys, ServiceKeys, MODES, APP_MANIFESTS, BusEvents }`).
 - Whenever you define a new app in the manifest, define a `description` for it in the `APP_MANIFESTS` entry in
   `src/registry/AppManifest.js`.
-- When making significant changes, new features, or new apps: add a news entry to the top of `src/news.json` with a
+- When making significant changes, new features, or new apps: add a news entry as a new file `src/news/<YYYY-MM-DD>-<slug>.json` (one entry object per file, newest sorts first) with a
   `date`, optional `label`, and `sections` array. Each section has an `icon`, `title`, and `items` (array of
   `[icon, title, description]` triples). Descriptions must be under 15 words, active-voice, and punchy.
 - Always use StorageKeys from `src/StorageKeys.js` for localStorage access.

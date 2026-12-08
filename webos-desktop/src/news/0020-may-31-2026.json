@@ -1,0 +1,27 @@
+{
+  "date": "May 31, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-face-smile",
+          "Emoji Selector",
+          "Browse and copy every emoji with category organization and search."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-sliders-h",
+          "Display & Performance Merged",
+          "Power mode and brightness controls unified into single tray app."
+        ]
+      ]
+    }
+  ]
+}

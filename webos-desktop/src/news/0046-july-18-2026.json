@@ -1,0 +1,26 @@
+{
+  "date": "July 18, 2026",
+  "sections": [
+    {
+      "icon": "fa-apple-whole",
+      "title": "Mac Mode",
+      "items": [
+        [
+          "fa-apple-whole",
+          "Mac Desktop Mode",
+          "Switch to a macOS-style desktop with a top menu bar, animated fisheye dock, and Control Center tray."
+        ],
+        [
+          "fa-sliders-h",
+          "Control Center",
+          "Replace cluttered tray icons with a single popup for brightness, volume, battery, power mode, dark mode, DND, and 6 accent colors."
+        ],
+        [
+          "fa-star",
+          "Mac Dock Improvements",
+          "Fisheye hover animation with smooth scale and push, right-click context menus, drag-to-reorder pinned items, and Audio Mixer dock item."
+        ]
+      ]
+    }
+  ]
+}

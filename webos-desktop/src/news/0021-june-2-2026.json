@@ -1,0 +1,27 @@
+{
+  "date": "June 2, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-code",
+          "Yuki Dev Tools",
+          "Run IT Tools that look nice with yukios themes."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-palette",
+      "title": "Theming System",
+      "items": [
+        [
+          "fa-font",
+          "New Font Options",
+          "Added many new fonts including Monocraft (Minecraft theme), Inter, Rubik, Sora, and JetBrains Mono."
+        ]
+      ]
+    }
+  ]
+}

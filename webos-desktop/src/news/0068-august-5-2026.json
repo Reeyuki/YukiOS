@@ -1,0 +1,74 @@
+{
+  "date": "August 5, 2026",
+  "sections": [
+    {
+      "icon": "fa-user-friends",
+      "title": "Friends & Community",
+      "items": [
+        [
+          "fa-user-plus",
+          "Add Friends",
+          "Add friends from profiles and community, then accept requests in the Friends window."
+        ],
+        [
+          "fa-heart",
+          "Profile Reactions",
+          "React to profiles with hearts, fire, GG, stars, and thumbs up."
+        ],
+        [
+          "fa-trophy",
+          "Weekly Leaderboards",
+          "Climb weekly leaderboards for playtime, level, reactions, and achievements."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-users",
+      "title": "Yuki Steam Community Profiles",
+      "items": [
+        [
+          "fa-users",
+          "Yuki Steam Community Profiles",
+          "Yuki Steam Community profiles now show every player's achievements, playtime, current activity, and editable bios publicly."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-eye-slash",
+      "title": "Appear Offline",
+      "items": [
+        [
+          "fa-eye-slash",
+          "Appear Offline",
+          "Pick your status as online, invisible, or offline and mute friend activity popups."
+        ],
+        [
+          "fa-pen",
+          "Profile Edit Page",
+          "Edit your profile on its own dedicated page with quick notifications toggles."
+        ],
+        [
+          "fa-user-lock",
+          "Accounts & Sign In",
+          "Create an account with nickname and password to keep your profile across devices."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-user-shield",
+      "title": "Accounts & Privacy",
+      "items": [
+        [
+          "fa-user-gear",
+          "Account Hub",
+          "Turn your local profile into a registered account on a dedicated Yuki Steam login page."
+        ],
+        [
+          "fa-user-slash",
+          "Disable Social",
+          "Turn off friends, community, and activity completely from Yuki Steam Settings."
+        ]
+      ]
+    }
+  ]
+}

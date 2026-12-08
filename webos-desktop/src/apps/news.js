@@ -1,4 +1,4 @@
-import newsUpdates from "../news.json";
+import newsUpdates from "../newsData.js";
 import "../styles/news.css";
 import {
   $,

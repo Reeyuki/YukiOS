@@ -1,0 +1,37 @@
+{
+  "date": "July 19, 2026",
+  "sections": [
+    {
+      "icon": "fab fa-apple",
+      "title": "Dock Customization",
+      "items": [
+        [
+          "fab fa-apple",
+          "Dock Settings Panel",
+          "Customize your Mac dock with position, auto-hide, magnification amount and range, icon size, scale, and animation speed, all from Settings."
+        ],
+        [
+          "fa-arrows-alt",
+          "Dock Position & Auto-Hide",
+          "Move the dock to bottom, left, or right edge, and enable auto-hide for a cleaner desktop."
+        ],
+        [
+          "fa-search-plus",
+          "Adjustable Magnification",
+          "Control how much icons scale up on hover and how many adjacent icons are affected."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-th",
+      "title": "Launchpad",
+      "items": [
+        [
+          "fa-th",
+          "macOS Launchpad in Mac Mode",
+          "Browse every installed app in a fullscreen glass grid with instant search pinned to the Dock in Mac Mode."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "date": "May 29, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New Audio System",
+      "items": [
+        [
+          "fa-volume-high",
+          "System Sounds",
+          "New audio system with dedicated system audio controls and interaction noises."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-bolt",
+          "Power Indicator",
+          "New tray app for power management. Switch between Performance, Balanced, and Quality modes with a single click."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-sun",
+          "Brightness App",
+          "Quick controls for brightness and temperature, advanced toggle for contrast and night mode."
+        ],
+        [
+          "fa-arrows-alt",
+          "Notification Position",
+          "Choose where notifications appear: Bottom Right (default), Bottom Left, Top Right, or Top Left. Smart notification suppression for default position."
+        ],
+        [
+          "fa-mouse-pointer",
+          "Tray Context Menus",
+          "Right-click tray icons for quick actions. Power modes, brightness presets,network settings, clipboard app, Yuki Steam library/store, and recent games."
+        ],
+        [
+          "fa-user-friends",
+          "Live Friends Stats",
+          "Track active users and trending OS apps inside your Yuki Steam Friends List."
+        ],
+        [
+          "fa-mask",
+          "Incognito mode",
+          "Add incognito mode in browser"
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "New App",
+      "items": [
+        [
+          "fa-bolt",
+          "Power Indicator",
+          "New tray app for power management. Switch between Performance, Balanced, and Quality modes with a single click."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-arrows-alt",
+          "Notification Position",
+          "Choose where notifications appear: Bottom Right (default), Bottom Left, Top Right, or Top Left. Smart notification suppression for default position."
+        ]
+      ]
+    }
+  ]
+}

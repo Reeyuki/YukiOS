@@ -1,0 +1,16 @@
+{
+  "date": "May 18, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-star",
+          "Angry Birds 2",
+          "Added angry birds 2 / Lobotomy Corp."
+        ]
+      ]
+    }
+  ]
+}

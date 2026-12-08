@@ -1,0 +1,31 @@
+{
+  "date": "May 4, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-right-left",
+          "Import / Export",
+          "Back up or migrate your setup with the new data import/export system."
+        ],
+        [
+          "fa-trophy",
+          "Achievements UI Refresh",
+          "Reworked the achievements interface for a cleaner experience."
+        ],
+        [
+          "fa-house",
+          "Yuki Steam Home Button",
+          "Added a add to home button in the Yuki Steam app."
+        ],
+        [
+          "fa-ellipsis",
+          "Menus & Explorer Polish",
+          "Improved context menus and refined explorer styling."
+        ]
+      ]
+    }
+  ]
+}

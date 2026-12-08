@@ -1,0 +1,26 @@
+{
+  "date": "July 23, 2026",
+  "sections": [
+    {
+      "icon": "fa-magnifying-glass",
+      "title": "Rofi Launcher Overhaul",
+      "items": [
+        [
+          "fa-th-large",
+          "Four Modes",
+          "Switch between Apps, Run, Windows, and Calc modes with Tab. Each mode has its own search and behavior."
+        ],
+        [
+          "fa-terminal",
+          "Run Commands",
+          "Execute terminal commands, launch apps, or open URLs directly from the rofi overlay with persistent history."
+        ],
+        [
+          "fa-window-restore",
+          "Window Switcher",
+          "Browse and focus any open window with fuzzy search, including minimized windows."
+        ]
+      ]
+    }
+  ]
+}

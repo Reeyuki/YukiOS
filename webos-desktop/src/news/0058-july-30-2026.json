@@ -1,0 +1,27 @@
+{
+  "date": "July 30, 2026",
+  "sections": [
+    {
+      "icon": "fa-desktop",
+      "title": "Electron Desktop App",
+      "items": [
+        [
+          "fa-window-restore",
+          "Native Game Windows",
+          "Games launch in their own native OS window with menu bar hidden and dark background."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-display",
+      "title": "Browser Screen Sharing/Control",
+      "items": [
+        [
+          "fa-share",
+          "Share Your Desktop from Any Browser with controlling",
+          "Share your screen directly from the browser or electron app with high resolution, and control it"
+        ]
+      ]
+    }
+  ]
+}

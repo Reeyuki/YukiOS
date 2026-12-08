@@ -1,0 +1,16 @@
+{
+  "date": "July 31, 2026",
+  "sections": [
+    {
+      "icon": "fa-gamepad",
+      "title": "Login Live Activity",
+      "items": [
+        [
+          "fa-gamepad",
+          "Trending Games on Login",
+          "See who's online and what's trending right on the login screen, collapse it anytime."
+        ]
+      ]
+    }
+  ]
+}

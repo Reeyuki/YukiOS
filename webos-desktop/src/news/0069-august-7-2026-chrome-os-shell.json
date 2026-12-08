@@ -1,0 +1,125 @@
+{
+  "date": "August 7, 2026",
+  "label": "Chrome OS Shell",
+  "sections": [
+    {
+      "icon": "fa-window-maximize",
+      "title": "Chrome OS Quick Settings",
+      "items": [
+        [
+          "fa-bolt",
+          "Quick Settings panel",
+          "Tap the status pill (network, battery, clock) to open a unified panel with brightness, volume, power mode, dark mode, DND and more."
+        ],
+        [
+          "fa-power-off",
+          "Power menu in Chrome OS",
+          "Boot actions now live on the shelf: lock, sign out, sleep, restart and shut down straight from the status panel."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-window-restore",
+      "title": "Restore From Taskbar",
+      "items": [
+        [
+          "fa-wand-magic-sparkles",
+          "Restore Animation",
+          "Unminimize windows now fly out of the taskbar into place, with a new Restore Animation setting."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-user-lock",
+      "title": "Media Player Tray App",
+      "items": [
+        [
+          "fa-circle-play",
+          "Media Player Tray App",
+          "When videos or music play, a tray player offers seek, speed, and playback controls."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-user-lock",
+      "title": "YukiOS Account & Cloud Sync",
+      "items": [
+        [
+          "fa-user-lock",
+          "YukiOS Account",
+          "Sign in to a YukiOS Account to carry your identity (nickname, avatar, bio) across every device."
+        ],
+        [
+          "fa-cloud-arrow-up",
+          "Cloud Sync",
+          "Sync OS settings, browser data and desktop layout to the cloud when you want, with per-component toggles."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-comment-dots",
+      "title": "Yuki Steam-style Friends panel",
+      "items": [
+        [
+          "fa-unlock",
+          "Friends page",
+          "Open yukisteam://profiles/{you}/friends from the Friends window to see your list, pending requests and a Friend Code someone can use to add you."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-map-signs",
+      "title": "Live Tour for Yuki Steam",
+      "items": [
+        [
+          "fa-map-signs",
+          "Yuki Steam Tour",
+          "Yuki Steam greets you with a quick walkthrough of the store, library, quests, and community on first open."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-gamepad",
+      "title": "Profile Games Tracking",
+      "items": [
+        [
+          "fa-gamepad",
+          "Profile Games Tracking",
+          "Profiles now track and display played games, playtime, and milestones."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-store",
+      "title": "Profile Store",
+      "items": [
+        [
+          "fa-store",
+          "Profile Store",
+          "Spend YukiCoins on profile banners, frames, name tags, and badges."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-clipboard-list",
+      "title": "Daily Quests",
+      "items": [
+        [
+          "fa-clipboard-list",
+          "Daily Quests",
+          "Complete quests each day to earn YukiCoins and keep your streak alive."
+        ],
+        [
+          "fa-fire",
+          "Day Streaks",
+          "Return daily to grow your streak and track it right on your profile."
+        ],
+        [
+          "fa-coins",
+          "YukiCoins",
+          "Earn YukiCoins from quests and watch your balance on your profile."
+        ]
+      ]
+    }
+  ]
+}

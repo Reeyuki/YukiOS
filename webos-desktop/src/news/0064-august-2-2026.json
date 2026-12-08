@@ -1,0 +1,16 @@
+{
+  "date": "August 2, 2026",
+  "sections": [
+    {
+      "icon": "fa-trophy",
+      "title": "Achievements",
+      "items": [
+        [
+          "fa-trophy",
+          "7 New Achievements",
+          "Place widgets, save themes, pin apps, and more to earn brand-new badges."
+        ]
+      ]
+    }
+  ]
+}

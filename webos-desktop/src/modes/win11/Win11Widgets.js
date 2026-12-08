@@ -8,7 +8,7 @@ import {
 } from "../../framework.js";
 import { getWeatherInfo } from "../../shared/weatherCodes.js";
 import { detectUserLocation } from "../../apps/weather.js";
-import yukiUpdates from "../../news.json";
+import yukiUpdates from "../../newsData.js";
 import { playSfx, SystemSfx } from "../../sfx/systemSfx.js";
 
 let boardRoot = null;

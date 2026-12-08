@@ -1,0 +1,138 @@
+{
+  "date": "March 2026",
+  "sections": [
+    {
+      "icon": "fa-rocket",
+      "title": "New Apps",
+      "items": [
+        [
+          "fa-code",
+          "Yuki Code",
+          "A full code editor powered by VS Code, built right into your desktop."
+        ],
+        [
+          "fa-file-lines",
+          "Markdown Viewer",
+          "Open and read Markdown files directly in the system."
+        ],
+        [
+          "fa-file-word",
+          "Full Office Suite",
+          "Create and edit office documents right in your workspace."
+        ],
+        [
+          "fa-calendar-days",
+          "Events in Clock",
+          "Track dates and events from the Clock app's Events tab."
+        ],
+        [
+          "fa-note-sticky",
+          "Notepad Enhancements",
+          "Notepad now handles large files gracefully with a prompt before opening heavy content."
+        ],
+        [
+          "fa-paintbrush",
+          "LibreSprite",
+          "Pixel art editor is now included."
+        ],
+        [
+          "fa-comments",
+          "Kivi IRC",
+          "IRC client added for real-time chat."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-gamepad",
+      "title": "New Games",
+      "items": [
+        [
+          "fa-car",
+          "New Titles",
+          "Added gnmath game category and several new games including Earn to Die, Rotate, Slither/Yorg io, Angry Birds Series,Solar Smash, Trollface Quest, and more."
+        ],
+        [
+          "fa-floppy-disk",
+          "Classic DOS Games",
+          "Classic DOS games are now playable through jsdos integration."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-bell",
+          "Notification Center",
+          "A centralized place to view system notifications."
+        ],
+        [
+          "fa-music",
+          "Audio Playback",
+          "You can now play audio files directly."
+        ],
+        [
+          "fa-globe",
+          "HTML File Support",
+          "HTML files can now be opened and rendered."
+        ],
+        [
+          "fa-file-zipper",
+          "Archive Support",
+          "Extract 7z and .tar.xz archives, in addition to zip files now available via right-click context menu."
+        ],
+        [
+          "fa-bolt",
+          "File Download",
+          "You can now download files from explorer right clicking to files."
+        ],
+        [
+          "fa-image",
+          "Dynamic Favicon",
+          "The browser tab icon now updates to reflect what you're doing."
+        ],
+        [
+          "fa-video",
+          "Yuki Convert",
+          "Convert any file to other formats fuly locally without uploading to a server."
+        ],
+        [
+          "fa-window-restore",
+          "Window Icons",
+          "App windows now display their respective icons in the title bar."
+        ],
+        [
+          "fa-bars",
+          "Window Header Menu",
+          "Right-click on a window header for quick actions."
+        ],
+        [
+          "fa-i-cursor",
+          "F2 Rename in Explorer",
+          "Press F2 to rename files quickly, just like a native OS."
+        ],
+        [
+          "fa-hand",
+          "Drag to Desktop",
+          "Drag files from apps directly to the desktop to save them."
+        ],
+        [
+          "fa-arrows-rotate",
+          "Desktop Auto-Refresh",
+          "The desktop now automatically reflects file changes without a manual refresh."
+        ],
+        [
+          "fa-film",
+          "Video Performance",
+          "Smoother video playback across the system."
+        ],
+        [
+          "fa-star",
+          "Custom Shortcuts",
+          "Create your own keyboard shortcuts with custom actions like launching apps or running code."
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "June 26, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Accounts",
+      "items": [
+        [
+          "fa-users",
+          "Accounts in Settings",
+          "Accounts moved into Settings with inline editing, no more modal popups."
+        ]
+      ]
+    }
+  ]
+}

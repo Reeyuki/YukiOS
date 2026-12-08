@@ -1,0 +1,91 @@
+{
+  "date": "May 9, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-steam-symbol",
+          "Yuki Steam Improvement",
+          "Improved Yuki Steam UI and settings, with a data pack install option and faster loading."
+        ],
+        [
+          "fa-film",
+          "Ruffle App",
+          "Added ruffle."
+        ],
+        [
+          "fa-mobile-screen",
+          "PWA Support",
+          "Added progressive web app support for YukiOS."
+        ],
+        [
+          "fa-sliders",
+          "Taskbar Customization support",
+          "Added taskbar alignment options."
+        ],
+        [
+          "fa-user",
+          "Profile Customization support",
+          "Added Customize Profile app."
+        ],
+        [
+          "fa-arrow-pointer",
+          "Cursor Support",
+          "Added custom cursor support"
+        ],
+        [
+          "fa-route",
+          "Add proxy support for custom apps",
+          "Added proxy support for created web apps"
+        ],
+        [
+          "fa-wrench",
+          "App Creator Improvements",
+          "Improved the App Creator workflow and usability."
+        ],
+        [
+          "fa-gamepad",
+          "New Games: Happy Room, Fez, TABS, Slime Rancher",
+          "Added Happy Room, Fez,TABS,Slime Rancher to the games collection."
+        ],
+        [
+          "fa-gamepad",
+          "New Games: My Rusty Submarine, Upstream",
+          "Added My Rusty Submarine and Upstream to the games collection."
+        ],
+        [
+          "fa-rectangle-ad",
+          "Ads",
+          "Added ads integration."
+        ],
+        [
+          "fa-chart-line",
+          "Analytics Toggle",
+          "Added a settings toggle to enable or disable analytics."
+        ],
+        [
+          "fa-brands fa-youtube",
+          "YouTube Utility App",
+          "Added a YouTube utility app."
+        ],
+        [
+          "fa-brands fa-spotify",
+          "Spotify Utility App",
+          "Added a Spotify utility app."
+        ],
+        [
+          "fa-id-card",
+          "Properties Page Improvements",
+          "Improved the file/app properties page."
+        ],
+        [
+          "fa-up-down-left-right",
+          "Desktop Stretch Scroll",
+          "Added a Settings toggle to prevent desktop page stretch/scroll when dragging windows out of bounds"
+        ]
+      ]
+    }
+  ]
+}

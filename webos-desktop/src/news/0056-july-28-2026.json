@@ -1,0 +1,37 @@
+{
+  "date": "July 28, 2026",
+  "sections": [
+    {
+      "icon": "fa-terminal",
+      "title": "Terminal Expansion",
+      "items": [
+        [
+          "fa-terminal",
+          "New Commands",
+          "lolcat, cowsay, fortune, pipes, snow, watch, banner, rev, and more added to the terminal."
+        ],
+        [
+          "fa-bars",
+          "Tab Context Menus",
+          "Right-click terminal tabs for quick actions like close, duplicate, and rename."
+        ]
+      ]
+    },
+    {
+      "icon": "fa-mouse-pointer",
+      "title": "Desktop & Performance",
+      "items": [
+        [
+          "fa-bars",
+          "Expanded Context Menu",
+          "Desktop right-click menu now has more options for quick access to system actions."
+        ],
+        [
+          "fa-bolt",
+          "Performance Optimizations",
+          "Faster loading, CSS streamlining, runtime optimizations, and start menu search caching."
+        ]
+      ]
+    }
+  ]
+}

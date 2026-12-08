@@ -1,0 +1,21 @@
+{
+  "date": "May 15, 2026",
+  "sections": [
+    {
+      "icon": "fa-wand-magic-sparkles",
+      "title": "Features & Improvements",
+      "items": [
+        [
+          "fa-wifi",
+          "CDN Mirror Selection",
+          "Added CDN Mirror Selection option."
+        ],
+        [
+          "fa-gear",
+          "Settings & UI Improvement",
+          "Added setting categories and Theme Selection"
+        ]
+      ]
+    }
+  ]
+}
