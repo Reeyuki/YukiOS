@@ -835,20 +835,12 @@ export class SteamDeckLayout {
       <div class="deck-library">
         <div class="deck-search"><i class="fas fa-magnifying-glass"></i><input placeholder="Search games..."></div>
         <div class="deck-grid"></div>
-        <div class="deck-ad-block"><div class="deck-ad-label">Advertisement</div><div id="deck-library-ad"></div></div>
       </div>
     `,
     );
     const wrap = this.view?.lastElementChild;
     const input = $(".deck-search input", wrap);
     const grid = $(".deck-grid", wrap);
-    injectAdsterraAd(
-      "deck-library-ad",
-      ADSTERRA_KEYS.leaderboard,
-      728,
-      90,
-      400,
-    );
     this.view?.addEventListener("click", (e) => this.handleViewClick(e));
     let stopLoad = null;
     const fillGrid = (list, cacheResult, preserveScroll = 0) => {

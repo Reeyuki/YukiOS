@@ -23,6 +23,7 @@ import {
   splitFilePath,
 } from "./mediaPlayerStore.js";
 import { VIEWS, VIEW_LABELS, renderMediaPlayerUI } from "./mediaPlayerUI.js";
+import { showAboutDialog } from "../shared/aboutDialog.js";
 import { MediaVisualizer } from "./mediaPlayerVisualizer.js";
 
 const APP_ID = "mediaPlayerApp";
@@ -2946,11 +2947,15 @@ export class MediaPlayerApp extends BaseApp {
     await os.dialog.alert("Properties", message);
   }
 
-  async showAbout() {
-    await os.dialog.alert(
-      "Windows Media Player",
-      "YukiOS Media Player 12. Play music, video and pictures, build a library and manage playlists.",
-    );
+  showAbout() {
+    showAboutDialog({
+      title: "Windows Media Player",
+      version: "12.0",
+      description:
+        "YukiOS Media Player. Play music, video and pictures, build a library and manage playlists.",
+      icon: "fas fa-play-circle",
+      iconType: "fontawesome",
+    });
   }
 
   showContextMenu(items, x, y) {

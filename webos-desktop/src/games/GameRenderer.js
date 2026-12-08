@@ -19,8 +19,9 @@ import {
 } from "../shared/selectMenu.js";
 import {
   injectAdsterraAd,
-  injectNativeAd,
+  injectBannerAd,
   suppressAdBlocks,
+  shouldEnableAds,
   ADSTERRA_KEYS,
 } from "../ads.js";
 import { formatGameActivityTime, escapeHtml as esc } from "../utils/utils.js";
@@ -318,7 +319,6 @@ export class GameRenderer {
             <div data-overview-recent><span class="steam-overview-note">Loading...</span></div>
           </div>
           <div class="store-ad-block" style="margin-top:20px;"><div class="store-ad-label">Advertisement</div><div id="overview-ad-slot"></div></div>
-          <div id="container-5f797791a9771b6940fb9385a69ce168" style="margin-top:20px;"></div>
         </div>
       </div>
     </div>
@@ -333,7 +333,6 @@ export class GameRenderer {
       250,
       200,
     );
-    injectNativeAd("container-5f797791a9771b6940fb9385a69ce168");
     suppressAdBlocks(target);
 
     const achFill = target.querySelector(".steam-overview-ach-fill");
@@ -534,7 +533,6 @@ export class GameRenderer {
                <div data-overview-recent><span class="steam-overview-note">Loading...</span></div>
              </div>
              <div class="store-ad-block" style="margin-top:20px;"><div class="store-ad-label">Advertisement</div><div id="archive-overview-ad-slot"></div></div>
-             <div id="container-5f797791a9771b6940fb9385a69ce168" style="margin-top:20px;"></div>
           </div>
         </div>
       </div>
@@ -547,7 +545,6 @@ export class GameRenderer {
       250,
       200,
     );
-    injectNativeAd("container-5f797791a9771b6940fb9385a69ce168");
     suppressAdBlocks(target);
 
     const achFill = target.querySelector(".steam-overview-ach-fill");
@@ -670,7 +667,7 @@ export class GameRenderer {
         <button class="steam-tag-chip${this.activeTag === "" ? " active" : ""}" data-tag=""><i class="fas fa-gamepad"></i>All games</button>
         ${GAME_TAGS.map((t) => `<button class="steam-tag-chip${this.activeTag === t.id ? " active" : ""}" data-tag="${t.id}"><i class="${t.icon}"></i>${t.label}</button>`).join("")}
       </div>
-      <div class="store-ad-block"><div class="store-ad-label">Advertisement</div><div id="ad-library-top"></div></div>
+      ${shouldEnableAds() ? '<div class="store-ad-block"><div class="store-ad-label">Advertisement</div><div id="ad-library-top"></div></div>' : ""}
       <div class="steam-yukios-content">
         <div class="steam-whats-new">
           <div class="steam-whats-new-header steam-section-header" data-title="What's New" style="cursor: pointer; display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
@@ -763,7 +760,15 @@ export class GameRenderer {
     this.renderer.loadArchiveSection(container, onLaunch, collapsed);
     this.renderer.loadLuminSDKSection(container, collapsed);
 
-    injectAdsterraAd("ad-library-top", ADSTERRA_KEYS.leaderboard, 728, 90, 0);
+    injectBannerAd("ad-library-top", 0);
+    // Put the rectangle after the first section so more people see it.
+    const libAd = target
+      .querySelector("#ad-library-bottom")
+      ?.closest(".store-ad-block");
+    const firstSection = sectionsHost.firstElementChild;
+    if (libAd && firstSection && sectionsHost.children.length > 1) {
+      firstSection.after(libAd);
+    }
     injectAdsterraAd(
       "ad-library-bottom",
       ADSTERRA_KEYS.rectangle,

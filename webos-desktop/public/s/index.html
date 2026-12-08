@@ -3867,8 +3867,7 @@
       if (data.type === "scram:init") {
         isEmbedded = true;
         if (data.vars) applyTheme(data.vars);
-        if (data.adsEnabled) enableBrowserAds();
-        else disableBrowserAds();
+        disableBrowserAds();
         if (typeof data.windowOpenInterceptEnabled === "boolean") {
           windowOpenInterceptEnabled = data.windowOpenInterceptEnabled;
           try { localStorage.setItem(STORAGE_KEYS.WINDOW_OPEN_NEWTAB, windowOpenInterceptEnabled ? "true" : "false"); } catch (e) { }

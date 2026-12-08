@@ -1,6 +1,11 @@
 import { CDN_CONFIG } from "../shared/cdnConfig.js";
 import { descriptionMap } from "./gameDescriptions.js";
-import { injectAdsterraAd, suppressAdBlocks, ADSTERRA_KEYS } from "../ads.js";
+import {
+  suppressAdBlocks,
+  injectAdsterraAd,
+  injectBannerAd,
+  ADSTERRA_KEYS,
+} from "../ads.js";
 import { steamAudio } from "./steamAudio.js";
 import { resolveIconUrl } from "../shared/assetResolver.js";
 import { parseBool } from "../utils/utils.js";
@@ -341,19 +346,14 @@ export function buildSteamShell(
                   </div>
                   <div class="store-hero-thumbs" id="store-hero-thumbs"></div>
                 </div>
+                <div class="store-ad-block" style="margin:12px 0;"><div class="store-ad-label">Advertisement</div><div id="store-ad-top"></div></div>
                 <div class="store-section-divider"></div>
                 <h2 class="store-section-title">All WebPorts</h2>
                 <div class="store-games-grid" id="store-games-grid"></div>
               </div>
               <div class="store-side-col">
-                <div class="store-ad-block">
-                  <div class="store-ad-label">Advertisement</div>
-                  <div id="store-ad-slot-1"></div>
-                </div>
-                <div class="store-ad-block">
-                  <div class="store-ad-label">Advertisement</div>
-                  <div id="store-ad-slot-2"></div>
-                </div>
+                <div class="store-ad-block"><div class="store-ad-label">Advertisement</div><div id="store-ad-side"></div></div>
+                <div class="store-ad-block store-ad-tall" style="margin-top:16px;"><div class="store-ad-label">Advertisement</div><div id="store-ad-tall"></div></div>
               </div>
             </div>
           </div>
@@ -743,8 +743,23 @@ export function initStorePage(
   }
 
   suppressAdBlocks(storePage);
-  injectAdsterraAd("store-ad-slot-1", ADSTERRA_KEYS.storeWide, 300, 160, 0);
-  injectAdsterraAd("store-ad-slot-2", ADSTERRA_KEYS.storeRect, 600, 160, 1000);
+  // Wide screens: tall 160x600 in the side column instead of the top banner.
+  // Narrower windows: banner on top, no tall unit.
+  const wide = window.innerWidth >= 1400;
+  if (wide) {
+    document
+      .getElementById("store-ad-top")
+      ?.closest(".store-ad-block")
+      ?.remove();
+    injectAdsterraAd("store-ad-tall", ADSTERRA_KEYS.skyscraper, 160, 600, 300);
+  } else {
+    document
+      .getElementById("store-ad-tall")
+      ?.closest(".store-ad-block")
+      ?.remove();
+    injectBannerAd("store-ad-top", 0);
+  }
+  injectAdsterraAd("store-ad-side", ADSTERRA_KEYS.rectangle, 300, 250, 300);
 }
 
 window.addEventListener("steam-settings-changed", (e) => {

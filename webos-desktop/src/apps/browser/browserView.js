@@ -1186,8 +1186,14 @@ export function buildBrowserView(rootContainer, opts = {}) {
     void collapsedInitErr;
   }
   try {
-    if (shouldEnableAds()) enableBrowserAds(els.adBar, els.adClose, els.adSlot);
-    else disableBrowserAds(els.adBar, els.adSlot);
+    // Never show an ad on open: arm it only after the first real navigation.
+    disableBrowserAds(els.adBar, els.adSlot);
+    let adsArmed = false;
+    rootContainer.addEventListener("yuki-browser-navigated", () => {
+      if (adsArmed || !shouldEnableAds()) return;
+      adsArmed = true;
+      enableBrowserAds(els.adBar, els.adClose, els.adSlot);
+    });
   } catch (adsInitErr) {
     void adsInitErr;
   }

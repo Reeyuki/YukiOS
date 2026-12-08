@@ -1271,11 +1271,6 @@ function escHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
-const AD_LDR_KEY = "28c33f91ee21bcf1063e489aae3024f8";
-const AD_RECT_KEY = "914131b4a8e7414d1576d6d7c5a6c87f";
-const STORE_AD_KEY_1 = "f88fd46583493c3820f283948e5e5391";
-const STORE_AD_KEY_2 = "ee9dc67de90729e2804aa8aba6454ec8";
-
 const AD_ENGINE_SCRIPT = `function hardenAdEnv(){
   if(window.__yukiAdHardened)return;
   window.__yukiAdHardened=true;
@@ -1286,37 +1281,68 @@ const AD_ENGINE_SCRIPT = `function hardenAdEnv(){
     return o?o(u,n,f):null;
   };
 }
-function injectAdsterraAd(id,key,w,h,delay,fmt){
+var __adQ=Promise.resolve();
+var __h=location.hostname;
+var __pg=/(^|\\.)pages\\.dev$/.test(__h),__eo=/(^|\\.)edgeone\\.app$/.test(__h),__nl=/(^|[.-])yukios\\.netlify\\.app$/.test(__h);
+var __AD_OK=__pg||__eo||__nl||__h==="localhost"||__h==="127.0.0.1";
+var __AD_KEYS=__pg?{r:"842eed8b34b3ccb7970a69f1ef5ffdca",l:"31738b57f6ba9c047d97752226658f95"}:__eo?{r:"dbd6f5bed17a00c05903fea29f33e8a1",l:"376d2b5e5e1597e826fb3c0e0cd56728"}:{r:"914131b4a8e7414d1576d6d7c5a6c87f",l:"28c33f91ee21bcf1063e489aae3024f8"};
+var __AD_HOST=(__pg||__eo)?"https://bauval.org/22/":"https://bicea.org/22/";
+function injectAdsterraAd(id,key,w,h,delay){
+  if(!key||!__AD_OK)return;
   function doIt(){
     var slot=document.getElementById(id);
-    if(!slot)return;
-    hardenAdEnv();
-    var cfg=document.createElement('script');
-    cfg.text="atOptions={'key':'"+key+"','format':'"+(fmt||'iframe')+"','height':"+h+",'width':"+w+",'params':{}};";
-    slot.appendChild(cfg);
-    var inv=document.createElement('script');
-    inv.src=(key==="914131b4a8e7414d1576d6d7c5a6c87f"||key==="28c33f91ee21bcf1063e489aae3024f8")?"https://bicea.org/22/"+key:"https://www.highperformanceformat.com/"+key+"/invoke.js";
-    inv.setAttribute("data-cfasync","false");
-    inv.async=true;
-    slot.appendChild(inv);
+    if(!slot||slot.getAttribute("data-ad-loaded")==="1")return;
+    if(!slot.offsetParent)return;
+    slot.setAttribute("data-ad-loaded","1");
+    __adQ=__adQ.then(function(){return new Promise(function(done){
+      hardenAdEnv();
+      var cfg=document.createElement('script');
+      cfg.text="atOptions={'key':'"+key+"','format':'iframe','height':"+h+",'width':"+w+",'params':{}};";
+      slot.appendChild(cfg);
+      var inv=document.createElement('script');
+      inv.src=__AD_HOST+key;
+      inv.setAttribute("data-cfasync","false");
+      inv.async=true;
+      inv.onload=inv.onerror=function(){done();};
+      slot.appendChild(inv);
+      setTimeout(done,4000);
+    });});
   }
-  if(delay>0)setTimeout(doIt,delay);else doIt();
+  function whenVisible(){
+    var slot=document.getElementById(id);
+    if(!slot)return;
+    if(!("IntersectionObserver" in window)){doIt();return;}
+    var io=new IntersectionObserver(function(es){
+      if(es.some(function(e){return e.isIntersecting;})){io.disconnect();doIt();}
+    },{threshold:0.25});
+    io.observe(slot);
+  }
+  if(delay>0)setTimeout(whenVisible,delay);else whenVisible();
 }`;
 
 const AD_SLOT_STYLE = `.yuki-ad-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin:32px auto;width:100%}
 .yuki-ad-slot span{color:#555;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-.yuki-ad-unit{min-height:160px;display:flex;align-items:center;justify-content:center;width:100%;max-width:600px;overflow:hidden}`;
+.yuki-ad-unit{display:flex;align-items:center;justify-content:center;width:100%;overflow:hidden}
+.yuki-ad-rect{min-height:250px;max-width:300px}
+.yuki-ad-leader{min-height:90px;max-width:728px}
+@media (max-width:780px){.yuki-ad-wide{display:none}}`;
 
 function adSlotHtml(prefix) {
-  return `<div class="yuki-ad-slot"><span>Advertisement</span><div class="yuki-ad-unit" id="${prefix}-1"></div></div>
-<div class="yuki-ad-slot"><span>Advertisement</span><div class="yuki-ad-unit" id="${prefix}-2"></div></div>`;
+  const rect = `<div class="yuki-ad-slot"><span>Advertisement</span><div class="yuki-ad-unit yuki-ad-rect" id="${prefix}-1"></div></div>`;
+  if (prefix === "sidebar-ad") return rect;
+  return `${rect}
+<div class="yuki-ad-slot yuki-ad-wide"><span>Advertisement</span><div class="yuki-ad-unit yuki-ad-leader" id="${prefix}-2"></div></div>`;
 }
 
 function adSlotScript(prefix) {
+  const wide =
+    prefix === "sidebar-ad"
+      ? ""
+      : `
+injectAdsterraAd("${prefix}-2",__AD_KEYS.l,728,90,600);`;
   return `<script>
 ${AD_ENGINE_SCRIPT}
-injectAdsterraAd("${prefix}-1","${STORE_AD_KEY_1}",300,160,0);
-injectAdsterraAd("${prefix}-2","${STORE_AD_KEY_2}",600,160,1000);
+injectAdsterraAd("${prefix}-1",__AD_KEYS.r,300,250,0);${wide}
 </script>`;
 }
 

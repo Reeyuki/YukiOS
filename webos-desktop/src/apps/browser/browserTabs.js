@@ -792,6 +792,11 @@ export function createTabsStore(viewportContainer, opts = {}) {
     if (!tab) return null;
     const normalized = normalizeUrl(rawUrl);
     applyDarkModeForUrl(normalized);
+    if (!normalized.startsWith("yuki://") && rootNode) {
+      rootNode.dispatchEvent(
+        new CustomEvent("yuki-browser-navigated", { bubbles: true }),
+      );
+    }
     if (normalized === "yuki://home" || normalized === "yuki://newtab") {
       if (yukiState.active && tab.id === state.activeId) closeYukiPage();
       pushNavEntry(tab, normalized);

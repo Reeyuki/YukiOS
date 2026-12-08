@@ -2,7 +2,28 @@ import "../styles/markdown.css";
 import { decodeDataURLContent } from "../fileDisplay.js";
 
 import { $, createElement } from "../framework.js";
-import { BaseApp, os } from "../framework.js";
+import { BaseApp, os, ServiceKeys } from "../framework.js";
+import { showAboutDialog } from "../shared/aboutDialog.js";
+
+const MENUBAR_HTML = `
+  <div class="app-menubar">
+    <div class="app-menubar-item" data-menu="file">
+      <span>File</span>
+      <div class="markdown-dropdown">
+        <div class="md-dropdown-item" data-action="open">Open from YukiOS</div>
+        <div class="md-dropdown-item" data-action="openFromComputer">Open from Computer</div>
+        <div class="md-dropdown-separator"></div>
+        <div class="md-dropdown-item" data-action="exit">Exit</div>
+      </div>
+    </div>
+    <div class="app-menubar-item" data-menu="help">
+      <span>Help</span>
+      <div class="markdown-dropdown">
+        <div class="md-dropdown-item" data-action="about">About Markdown Viewer</div>
+      </div>
+    </div>
+  </div>`;
+
 export class MarkdownApp extends BaseApp {
   constructor(services) {
     super(services);
@@ -57,6 +78,105 @@ export class MarkdownApp extends BaseApp {
     if (el) el.innerHTML = rendered;
   }
 
+  get explorerApp() {
+    return os.app.getInstance(ServiceKeys.EXPLORER);
+  }
+
+  mountWindow(win, winId) {
+    win.classList.add("markdown-window");
+    win.innerHTML = `${MENUBAR_HTML}
+      <div class="window-content markdown-container">
+        <article class="markdown-body" id="${winId}-content"></article>
+      </div>`;
+    this.setupMenus(win, winId);
+  }
+
+  setupMenus(win, winId) {
+    const menus = [...win.querySelectorAll(".app-menubar-item")];
+    const closeAll = () => menus.forEach((m) => m.classList.remove("active"));
+    menus.forEach((menu) => {
+      menu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const wasActive = menu.classList.contains("active");
+        closeAll();
+        if (!wasActive) menu.classList.add("active");
+      });
+      menu.addEventListener("mouseenter", () => {
+        if (menus.some((m) => m.classList.contains("active"))) {
+          closeAll();
+          menu.classList.add("active");
+        }
+      });
+    });
+    win.querySelectorAll(".md-dropdown-item[data-action]").forEach((item) => {
+      item.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeAll();
+        this.handleAction(win, winId, item.dataset.action);
+      });
+    });
+    const outside = (e) => {
+      if (!document.contains(win)) {
+        document.removeEventListener("click", outside);
+      } else if (!win.contains(e.target)) {
+        closeAll();
+      }
+    };
+    document.addEventListener("click", outside);
+  }
+
+  handleAction(win, winId, action) {
+    const actions = {
+      open: () => this.openFromYukiOS(winId),
+      openFromComputer: () => this.openFromComputer(winId),
+      exit: () => os.window.close(win),
+      about: () =>
+        showAboutDialog({
+          title: "Markdown Viewer",
+          version: "1.0.0",
+          description: "A simple Markdown viewer for YukiOS.",
+          icon: "fab fa-markdown",
+          iconType: "fontawesome",
+        }),
+    };
+    actions[action]?.();
+  }
+
+  async loadIntoWindow(winId, fileName, content, filePath) {
+    try {
+      await this.renderContent(winId, content);
+      this.windowStates.set(winId, { fileName, content, filePath });
+      this.setWindowTitle(winId, fileName);
+    } catch (e) {
+      os.notify.send("Markdown renderer unavailable.", "", {
+        icon: "fab fa-markdown",
+      });
+    }
+  }
+
+  openFromYukiOS(winId) {
+    this.explorerApp.open(async (path, fileName) => {
+      const filePath = [...path, fileName];
+      const content = await os.fs.read(filePath);
+      await this.loadIntoWindow(winId, fileName, content, filePath);
+    }, this);
+  }
+
+  openFromComputer(winId) {
+    const input = createElement("input");
+    input.type = "file";
+    input.accept = ".md,.markdown,.txt,text/markdown,text/plain";
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) =>
+        this.loadIntoWindow(winId, file.name, ev.target.result, null);
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
   setWindowTitle(winId, title) {
     os.window.setTitle(winId, title);
   }
@@ -71,10 +191,7 @@ export class MarkdownApp extends BaseApp {
       });
       const win = $(`#${winId}`);
       if (win) {
-        win.innerHTML = `
-          <div class="window-content markdown-container">
-            <article class="markdown-body" id="${winId}-content"></article>
-          </div>`;
+        this.mountWindow(win, winId);
       }
       this.windowStates.set(winId, {
         fileName: "Markdown",
@@ -89,10 +206,7 @@ export class MarkdownApp extends BaseApp {
       icon: "fab fa-markdown",
       iconColor: "#519aba",
     });
-    win.innerHTML = `
-      <div class="window-content markdown-container">
-        <article class="markdown-body" id="${winId}-content"></article>
-      </div>`;
+    this.mountWindow(win, winId);
 
     try {
       await this.renderContent(winId, content);

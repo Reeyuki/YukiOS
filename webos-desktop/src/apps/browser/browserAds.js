@@ -1,9 +1,9 @@
-import { ADSTERRA_KEYS, adScriptUrl } from "../../ads.js";
+import { pickBanner, adScriptUrl } from "../../ads.js";
 
 const closeTimers = new WeakMap();
 const showTimers = new WeakMap();
 const DISMISS_KEY = "yukiBrowserAdDismissedAt";
-const INITIAL_DELAY_MS = 12000;
+const INITIAL_DELAY_MS = 90000;
 const RESHOW_COOLDOWN_MS = 8 * 60 * 1000;
 const CLOSE_LOCK_MS = 2000;
 
@@ -45,18 +45,20 @@ function clearShowTimer(adBar) {
 }
 
 function injectAdScripts(adSlot) {
+  const pick = pickBanner(
+    Math.min(adSlot.parentElement?.clientWidth || 600, 600),
+  );
+  if (!pick) return false;
   adSlot.setAttribute("data-ads-loaded", "1");
   const cfg = document.createElement("script");
-  cfg.text =
-    "atOptions = { 'key': '" +
-    ADSTERRA_KEYS.leaderboard +
-    "', 'format': 'iframe', 'height': 90, 'width': 728, 'params': {} };";
+  cfg.text = `atOptions = { 'key': '${pick.key}', 'format': 'iframe', 'height': ${pick.height}, 'width': ${pick.width}, 'params': {} };`;
   adSlot.appendChild(cfg);
   const invoke = document.createElement("script");
   invoke.async = true;
-  invoke.src = adScriptUrl(ADSTERRA_KEYS.leaderboard);
+  invoke.src = adScriptUrl(pick.key);
   invoke.setAttribute("data-cfasync", "false");
   adSlot.appendChild(invoke);
+  return true;
 }
 
 function renderAd(adBar, adClose, adSlot) {
@@ -68,7 +70,7 @@ function renderAd(adBar, adClose, adSlot) {
   if (adSlot.getAttribute("data-ads-loaded") === "1") {
     adBar.style.display = "flex";
   } else {
-    injectAdScripts(adSlot);
+    if (!injectAdScripts(adSlot)) return;
     adBar.style.display = "flex";
   }
   bindBrowserAdClose(adBar, adClose, adSlot);
