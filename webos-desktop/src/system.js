@@ -17,6 +17,8 @@ import { getVantaPresetById } from "./vantaPresets.js";
 import { vantaPresets } from "./vantaPresets.js";
 import { loadVantaEffect } from "./vanta/vantaLoader.js";
 import { videos, videos2 } from "./wallpaperList.js";
+import { PROXIES, buildProxyUrl } from "./proxies.js";
+import { CDN_BASE } from "./registry/shared.js";
 import { parseBool, isBlobLike } from "./utils/utils.js";
 import { isFunction } from "./shared/functionUtils.js";
 import {
@@ -132,6 +134,19 @@ class WallpaperStore {
 class WallpaperManager {
   static normalizeWallpaperUrl(url) {
     return resolveWallpaperUrl(url);
+  }
+
+  static pickJsdelivrFallbackWallpaper() {
+    const names = [
+      "wallpaper1.webp",
+      "wallpaper2.webp",
+      "wallpaper3.webp",
+      "wallpaper4.webp",
+      "wallpaper5.webp",
+      "wallpaper6.webp",
+    ];
+    const pick = names[Math.floor(Math.random() * names.length)];
+    return `${CDN_BASE}/static/wallpapers/${pick}`;
   }
 
   static pickStaticFallbackWallpaper() {
@@ -652,19 +667,71 @@ class WallpaperManager {
     document.body.appendChild(el);
 
     if (isVideo) {
-      let didFallback = false;
-      const fallbackToStatic = () => {
-        if (didFallback) return;
-        didFallback = true;
-        const fallback = this.pickStaticFallbackWallpaper();
+      // Stage 1: load directly. Stage 2 (remote only): retry through the OS proxy list.
+      // Stage 3: if nothing plays within the budget, show a jsDelivr static wallpaper.
+      const isRemote =
+        /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
+      const BUDGET_MS = isRemote ? 20000 : 30000;
+      const DIRECT_MS = isRemote ? 7000 : 30000;
+      const PROXY_MS = 5000;
+      const deadline = Date.now() + BUDGET_MS;
+      let finished = false;
+      let proxyQueue = null;
+      let attemptTimer = null;
+
+      const done = () => {
+        finished = true;
+        clearTimeout(attemptTimer);
+        clearTimeout(budgetTimer);
+      };
+      const finalFallback = (reason) => {
+        if (finished) return;
+        done();
+        if (!el.isConnected) return;
         console.warn(
-          "Wallpaper video failed to load; falling back to static wallpaper:",
+          `Wallpaper video failed (${reason}); using jsDelivr fallback:`,
           src,
         );
-        this.renderElement("img", fallback);
+        this.renderElement("img", this.pickJsdelivrFallbackWallpaper());
+      };
+      const buildProxyQueue = () => {
+        const preferred = Number(os.storage.get(StorageKeys.browserProxyIndex));
+        const order = [];
+        if (
+          Number.isInteger(preferred) &&
+          preferred >= 0 &&
+          preferred < PROXIES.length
+        )
+          order.push(preferred);
+        PROXIES.forEach((_, i) => {
+          if (!order.includes(i)) order.push(i);
+        });
+        return order.map((i) => buildProxyUrl(src, i, PROXIES)).filter(Boolean);
+      };
+      const nextAttempt = (reason) => {
+        if (finished || !el.isConnected) return;
+        clearTimeout(attemptTimer);
+        if (isRemote) {
+          if (!proxyQueue) proxyQueue = buildProxyQueue();
+          const left = deadline - Date.now();
+          if (proxyQueue.length && left > 1500) {
+            console.warn(`Wallpaper video ${reason}; trying proxy:`, src);
+            el.src = proxyQueue.shift();
+            el.load?.();
+            tryPlay();
+            attemptTimer = setTimeout(
+              () => {
+                if (el.readyState < 2) nextAttempt("proxy timeout");
+              },
+              Math.min(PROXY_MS, left),
+            );
+            return;
+          }
+        }
+        finalFallback(reason);
       };
 
-      el.addEventListener("error", fallbackToStatic, { once: true });
+      el.addEventListener("error", () => nextAttempt("load error"));
       el.addEventListener("ended", () => {
         try {
           el.currentTime = 0;
@@ -693,11 +760,12 @@ class WallpaperManager {
           const p = el.play?.();
           if (p && isFunction(p.catch))
             p.catch(() => {
+              if (finished) return;
               if (retryCount < 3) {
                 retryCount++;
                 setTimeout(tryPlay, 2000 * retryCount);
               } else {
-                fallbackToStatic();
+                finalFallback("play blocked");
               }
             });
         } catch {
@@ -705,18 +773,20 @@ class WallpaperManager {
             retryCount++;
             setTimeout(tryPlay, 2000 * retryCount);
           } else {
-            fallbackToStatic();
+            finalFallback("play error");
           }
         }
       };
 
-      const loadTimeoutMs = 30000;
-      const timeoutId = setTimeout(() => {
-        if (el.readyState < 2) fallbackToStatic();
-      }, loadTimeoutMs);
-      const clear = () => clearTimeout(timeoutId);
-      el.addEventListener("playing", clear, { once: true });
-      el.addEventListener("loadeddata", clear, { once: true });
+      // Hard cap: whatever stage we are in, never leave the desktop without a wallpaper.
+      const budgetTimer = setTimeout(() => {
+        if (el.readyState < 2) finalFallback("timeout");
+      }, BUDGET_MS);
+      attemptTimer = setTimeout(() => {
+        if (el.readyState < 2) nextAttempt("direct timeout");
+      }, DIRECT_MS);
+      el.addEventListener("loadeddata", done, { once: true });
+      el.addEventListener("playing", done, { once: true });
       el.addEventListener("canplay", tryPlay, { once: true });
       setTimeout(tryPlay, 0);
     }
