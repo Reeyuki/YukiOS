@@ -1118,6 +1118,15 @@ export class DesktopContextMenuManager {
           win11Icon("personalize") || "fa-paint-brush",
         ),
       );
+      menu.appendChild(
+        item(
+          "Share my desktop",
+          () => {
+            os.app.launch("settingsApp", { section: "share-desktop" });
+          },
+          "fa-share-nodes",
+        ),
+      );
       menu.appendChild(hr());
 
       menu.appendChild(
@@ -1249,6 +1258,15 @@ export class DesktopContextMenuManager {
             os.app.launch("settingsApp", { section: "pane-appearance" });
           },
           "fa-paint-brush",
+        ),
+      );
+      menu.appendChild(
+        item(
+          "Share my desktop",
+          () => {
+            os.app.launch("settingsApp", { section: "share-desktop" });
+          },
+          "fa-share-nodes",
         ),
       );
       menu.appendChild(

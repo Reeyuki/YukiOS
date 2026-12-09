@@ -791,6 +791,13 @@ export class CommandPalette {
         execute: () => launchSettingsPane(cat.pane),
       }),
     );
+    entries.push({
+      title: "Share my desktop",
+      subtitle: "Copy a link to your theme and wallpaper for friends",
+      tag: "settings",
+      icon: "fas fa-share-nodes",
+      execute: () => launchSettingsPane("share-desktop"),
+    });
     entries.push(
       {
         title: "Settings: Performance Mode",
