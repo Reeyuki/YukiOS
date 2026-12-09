@@ -1,3 +1,4 @@
+import "./share/applySharedDesktop.js";
 import "./styles/papirusIcons.css";
 import { ExplorerApp } from "./apps/explorer.js";
 import { WindowManager } from "./windowManager.js";
