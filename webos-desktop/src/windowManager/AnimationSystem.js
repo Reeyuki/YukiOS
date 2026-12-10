@@ -4,6 +4,7 @@ import { playFallApartAnimation } from "./FallApartAnimation.js";
 import { playSfx, SystemSfx } from "../sfx/systemSfx.js";
 
 let animToken = 0;
+
 export const OPEN_ANIMATIONS = {
   fade: "fade",
   scaleCenter: "scaleCenter",
@@ -18,6 +19,15 @@ export const OPEN_ANIMATIONS = {
   perspective3D: "perspective3D",
   cornerUnfold: "cornerUnfold",
   slideInGrowth: "slideInGrowth",
+  springPop: "springPop",
+  dropIn: "dropIn",
+  flipIn: "flipIn",
+  doorSwing: "doorSwing",
+  irisReveal: "irisReveal",
+  wipeReveal: "wipeReveal",
+  crtOn: "crtOn",
+  riseBlur: "riseBlur",
+  zoomThrough: "zoomThrough",
 };
 
 export const CLOSE_ANIMATIONS = {
@@ -31,6 +41,15 @@ export const CLOSE_ANIMATIONS = {
   dissolveBlur: "dissolveBlur",
   zoomToDock: "zoomToDock",
   fallApart: "fallApart",
+  liftAway: "liftAway",
+  popOut: "popOut",
+  flipOut: "flipOut",
+  irisClose: "irisClose",
+  wipeOut: "wipeOut",
+  crtOff: "crtOff",
+  dropOut: "dropOut",
+  zoomThroughOut: "zoomThroughOut",
+  swingShut: "swingShut",
 };
 
 export const MINIMIZE_ANIMATIONS = {
@@ -41,6 +60,10 @@ export const MINIMIZE_ANIMATIONS = {
   instant: "instant",
   elasticStretch: "elasticStretch",
   spiralDown: "spiralDown",
+  arcToTaskbar: "arcToTaskbar",
+  foldAway: "foldAway",
+  swooshBlur: "swooshBlur",
+  blurToTaskbar: "blurToTaskbar",
 };
 
 export const RESTORE_ANIMATIONS = {
@@ -50,7 +73,79 @@ export const RESTORE_ANIMATIONS = {
   slideUp: "slideUp",
   instant: "instant",
   genieFromDock: "genieFromDock",
+  springFromTaskbar: "springFromTaskbar",
+  arcFromTaskbar: "arcFromTaskbar",
+  unfold: "unfold",
+  swooshIn: "swooshIn",
+  blurIn: "blurIn",
 };
+
+const EASE = {
+  out: "cubic-bezier(0.16,1,0.3,1)",
+  outSoft: "cubic-bezier(0.33,1,0.68,1)",
+  in: "cubic-bezier(0.32,0,0.67,0)",
+  inOut: "cubic-bezier(0.65,0,0.35,1)",
+  inOutSoft: "cubic-bezier(0.45,0,0.15,1)",
+  inBack: "cubic-bezier(0.6,-0.28,0.74,0.05)",
+  linear: "linear",
+};
+
+const PERSPECTIVE = 1400;
+const IDENTITY_FILTER = "blur(0px) saturate(1)";
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, f) => a + (b - a) * f;
+const smooth = (t) => t * t * (3 - 2 * t);
+const fmt = (n) => Number(n.toFixed(3));
+
+function tf({
+  x = 0,
+  y = 0,
+  rx = 0,
+  ry = 0,
+  r = 0,
+  s = 1,
+  sx = s,
+  sy = s,
+} = {}) {
+  return `perspective(${PERSPECTIVE}px) translate(${fmt(x)}px, ${fmt(y)}px) rotateX(${fmt(rx)}deg) rotateY(${fmt(ry)}deg) rotate(${fmt(r)}deg) scale(${fmt(sx)}, ${fmt(sy)})`;
+}
+
+const supportsLinearEasing = (() => {
+  try {
+    return (
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timing-function", "linear(0, 1)")
+    );
+  } catch {
+    return false;
+  }
+})();
+
+const springCache = new Map();
+
+function spring(bounce = 0.25, fallback = EASE.out) {
+  if (!supportsLinearEasing) return fallback;
+  const cached = springCache.get(bounce);
+  if (cached) return cached;
+  const zeta = clamp(1 - bounce, 0.05, 0.99);
+  const omega = 6.5 / zeta;
+  const omegaD = omega * Math.sqrt(1 - zeta * zeta);
+  const samples = 64;
+  const points = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const v =
+      1 -
+      Math.exp(-zeta * omega * t) *
+        (Math.cos(omegaD * t) +
+          ((zeta * omega) / omegaD) * Math.sin(omegaD * t));
+    points.push(i === samples ? 1 : Number(v.toFixed(4)));
+  }
+  const easing = `linear(${points.join(", ")})`;
+  springCache.set(bounce, easing);
+  return easing;
+}
 
 function getOpenAnim() {
   return getRawSetting(
@@ -82,20 +177,31 @@ function getRestoreAnim() {
 
 function getAnimationSpeed() {
   const speed = getRawSetting(StorageKeys.windowAnimationSpeed, 1.0);
-  if (typeof speed === "number") return speed;
-  const num = Number(speed);
-  if (!isNaN(num)) return num;
-  switch (speed) {
-    case "slow":
-      return 2.0;
-    case "fast":
-      return 0.65;
-    case "very_fast":
-      return 0.35;
-    case "normal":
-    default:
-      return 1.0;
+  let value;
+  if (typeof speed === "number") {
+    value = speed;
+  } else {
+    const num = Number(speed);
+    if (!isNaN(num)) {
+      value = num;
+    } else {
+      switch (speed) {
+        case "slow":
+          value = 2.0;
+          break;
+        case "fast":
+          value = 0.65;
+          break;
+        case "very_fast":
+          value = 0.35;
+          break;
+        case "normal":
+        default:
+          value = 1.0;
+      }
+    }
   }
+  return value > 0 ? clamp(value, 0.15, 4) : 1;
 }
 
 function isClickBubbleEnabled() {
@@ -105,6 +211,14 @@ function isClickBubbleEnabled() {
 function isPerformanceMode() {
   const mode = getRawSetting(StorageKeys.performanceMode, "high");
   return mode === "performance";
+}
+
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
 }
 
 function getTaskbarPosition() {
@@ -140,46 +254,98 @@ function getDockItemRect(win) {
   return null;
 }
 
+function getWinRadius(win) {
+  const value = parseFloat(getComputedStyle(win).borderTopLeftRadius);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function getTarget(win, scaleOverride = null) {
+  const winRect = win.getBoundingClientRect();
+  if (!winRect.width || !winRect.height) return null;
+  const dockRect = getDockItemRect(win);
+  const tbItem = dockRect ? null : $(`#taskbar-${win.id}`);
+  const rect = dockRect || (tbItem ? tbItem.getBoundingClientRect() : null);
+  if (!rect || (!rect.width && !rect.height)) return null;
+
+  const pos = getTaskbarPosition();
+  const vertical = pos === "bottom" || pos === "top";
+  const dx = rect.left + rect.width / 2 - (winRect.left + winRect.width / 2);
+  const dy = rect.top + rect.height / 2 - (winRect.top + winRect.height / 2);
+  const dist = Math.hypot(dx, dy) || 1;
+  const ts =
+    scaleOverride ??
+    clamp(
+      Math.sqrt((rect.width * rect.height) / (winRect.width * winRect.height)),
+      0.04,
+      0.22,
+    );
+  const lift = { bottom: [0, -1], top: [0, 1], left: [1, 0], right: [-1, 0] }[
+    pos
+  ] || [0, -1];
+
+  return {
+    winRect,
+    rect,
+    pos,
+    vertical,
+    dx,
+    dy,
+    dist,
+    ts,
+    ux: dx / dist,
+    uy: dy / dist,
+    px: -dy / dist,
+    py: dx / dist,
+    lx: lift[0],
+    ly: lift[1],
+    arcH: clamp(dist * 0.16, 24, 110),
+    tilt: dx >= 0 ? 5 : -5,
+    foldSign: pos === "bottom" || pos === "right" ? 1 : -1,
+  };
+}
+
 function genieClipPath(winRect, targetRect, pos, t) {
   const W = winRect.width || 1;
   const H = winRect.height || 1;
-  const M = 9;
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
-  const lerp = (a, b, f) => a + (b - a) * f;
-  const dockX = clamp01(
+  const M = 13;
+  const dockX = clamp(
     (targetRect.left + targetRect.width / 2 - winRect.left) / W,
+    0,
+    1,
   );
-  const dockY = clamp01(
+  const dockY = clamp(
     (targetRect.top + targetRect.height / 2 - winRect.top) / H,
+    0,
+    1,
   );
   const pts = [];
   if (pos === "left" || pos === "right") {
-    const right = [],
-      left = [];
+    const leadLeft = pos === "left";
+    const right = [];
+    const left = [];
     for (let i = 0; i < M; i++) {
       const yf = i / (M - 1);
       const d = Math.abs(yf - dockY);
       const shape = 1 - 0.35 * d;
+      const lag = Math.min(1, t * shape);
       const y = lerp(yf * 100, 50, t);
-      const xRight = lerp(100, 50, Math.min(1, t * shape));
-      const xLeft = lerp(0, 50, t);
-      right.push([xRight, y]);
-      left.push([xLeft, y]);
+      left.push([lerp(0, 50, leadLeft ? t : lag), y]);
+      right.push([lerp(100, 50, leadLeft ? lag : t), y]);
     }
     for (let i = 0; i < M; i++) pts.push(right[i]);
     for (let i = M - 1; i >= 0; i--) pts.push(left[i]);
   } else {
-    const top = [],
-      bot = [];
+    const leadTop = pos === "top";
+    const top = [];
+    const bot = [];
     for (let i = 0; i < M; i++) {
       const xf = i / (M - 1);
       const d = Math.abs(xf - dockX);
       const shape = 1 - 0.35 * d;
+      const lag = Math.min(1, t * shape);
       const x = lerp(xf * 100, 50, t);
-      const yTop = lerp(0, 50, Math.min(1, t * shape));
-      const yBot = lerp(100, 50, t);
-      top.push([x, yTop]);
-      bot.push([x, yBot]);
+      top.push([x, lerp(0, 50, leadTop ? t : lag)]);
+      bot.push([x, lerp(100, 50, leadTop ? lag : t)]);
     }
     for (let i = 0; i < M; i++) pts.push(top[i]);
     for (let i = M - 1; i >= 0; i--) pts.push(bot[i]);
@@ -187,85 +353,808 @@ function genieClipPath(winRect, targetRect, pos, t) {
   return `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(", ")})`;
 }
 
-function getSmartShrinkTarget(taskbarItem, winRect, taskbarPosition) {
-  const tbRect = taskbarItem.getBoundingClientRect();
+function dockState(shape, k, c) {
+  const x = c.dx * k;
+  const y = c.dy * k;
+  const s = lerp(1, c.ts, k);
+  const bell = Math.sin(Math.PI * k);
+  const fade = 1 - smooth(clamp((k - 0.45) / 0.55, 0, 1));
 
-  const winCenterX = winRect.left + winRect.width / 2;
-  const winCenterY = winRect.top + winRect.height / 2;
-
-  let targetX, targetY;
-
-  switch (taskbarPosition) {
-    case "left":
-      targetX = tbRect.right;
-      targetY = tbRect.top + tbRect.height / 2;
-      break;
-    case "right":
-      targetX = tbRect.left;
-      targetY = tbRect.top + tbRect.height / 2;
-      break;
-    case "top":
-      targetX = tbRect.left + tbRect.width / 2;
-      targetY = tbRect.bottom;
-      break;
-    case "bottom":
+  switch (shape) {
+    case "arc": {
+      const lift = c.arcH * bell;
+      return {
+        opacity: fade,
+        transform: tf({
+          x: x + c.lx * lift,
+          y: y + c.ly * lift,
+          r: c.tilt * bell,
+          s,
+        }),
+      };
+    }
+    case "elastic": {
+      const pre = k < 0.2 ? Math.sin((Math.PI * k) / 0.2) * 0.07 : 0;
+      const base = s * (1 + pre);
+      const stretch = bell * 0.24;
+      const along = base * (1 + stretch);
+      const across = base * (1 - stretch * 0.5);
+      return {
+        opacity: fade,
+        transform: tf({
+          x,
+          y,
+          sx: c.vertical ? across : along,
+          sy: c.vertical ? along : across,
+        }),
+      };
+    }
+    case "spiral": {
+      const lat = c.dist * 0.1 * bell;
+      return {
+        opacity: fade,
+        transform: tf({
+          x: x + c.px * lat,
+          y: y + c.py * lat,
+          r: 300 * k,
+          s,
+        }),
+      };
+    }
+    case "swoosh": {
+      const along = s * (1 + 0.2 * bell);
+      const across = s * (1 - 0.1 * bell);
+      return {
+        opacity: fade,
+        filter: `blur(${fmt(7 * bell)}px)`,
+        transform: tf({
+          x,
+          y,
+          sx: c.vertical ? across : along,
+          sy: c.vertical ? along : across,
+        }),
+      };
+    }
+    case "blur":
+      return {
+        opacity: 1 - smooth(clamp((k - 0.25) / 0.75, 0, 1)),
+        filter: `blur(${fmt(14 * k)}px)`,
+        transform: tf({ x, y, s }),
+      };
+    case "fold": {
+      const angle = 64 * k * c.foldSign;
+      return {
+        opacity: fade,
+        filter: `brightness(${fmt(1 - 0.35 * k)})`,
+        transform: tf({
+          x,
+          y,
+          rx: c.vertical ? angle : 0,
+          ry: c.vertical ? 0 : -angle,
+          s,
+        }),
+      };
+    }
+    case "genie": {
+      const t = 1 - Math.pow(1 - k, 2.2);
+      const sx = Math.max(0.002, 1 - Math.pow(k, 1.6));
+      const sy = Math.max(0.002, 1 - Math.pow(k, 1.15));
+      return {
+        opacity: 1 - smooth(clamp((k - 0.8) / 0.2, 0, 1)),
+        transform: tf({ x, y, sx, sy }),
+        clipPath: genieClipPath(c.winRect, c.rect, c.pos, t),
+      };
+    }
     default:
-      targetX = tbRect.left + tbRect.width / 2;
-      targetY = tbRect.top;
-      break;
+      return { opacity: fade, transform: tf({ x, y, s }) };
   }
+}
 
-  const dx = targetX - winCenterX;
-  const dy = targetY - winCenterY;
+function dockFrames(shape, c, reverse) {
+  const N = shape === "genie" ? 18 : 14;
+  const frames = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const k = reverse ? 1 - u : u;
+    frames.push({ offset: u, ...dockState(shape, k, c) });
+  }
+  return frames;
+}
 
-  return { dx, dy };
+function reveal(from, to, fadeAt = 0.3) {
+  return [
+    { offset: 0, opacity: 0, ...from },
+    { offset: fadeAt, opacity: 1 },
+    { offset: 1, opacity: 1, ...to },
+  ];
+}
+
+function conceal(from, to, fadeFrom = 0.4) {
+  return [
+    { offset: 0, opacity: 1, ...from },
+    { offset: fadeFrom, opacity: 1 },
+    { offset: 1, opacity: 0, ...to },
+  ];
+}
+
+const fadeInFrames = () => [{ opacity: 0 }, { opacity: 1 }];
+const fadeOutFrames = () => [{ opacity: 1 }, { opacity: 0 }];
+
+const S = (frames, duration, easing, origin = null) => ({
+  frames,
+  duration,
+  easing,
+  origin,
+});
+
+const fullClip = (r) => `inset(-120px round ${r}px)`;
+
+function dockOr(shape, win, reverse, fallback, duration, easing, scale = null) {
+  const c = getTarget(win, scale);
+  if (!c) return fallback();
+  return S(dockFrames(shape, c, reverse), duration, easing);
+}
+
+function openSpec(anim, win) {
+  const R = getWinRadius(win);
+  const rest = { transform: tf() };
+
+  switch (anim) {
+    case OPEN_ANIMATIONS.instant:
+      return null;
+    case OPEN_ANIMATIONS.fade:
+      return S(fadeInFrames(), 220, EASE.outSoft);
+    case OPEN_ANIMATIONS.scaleCenter:
+      return S(
+        reveal({ transform: tf({ s: 0.9 }) }, rest, 0.35),
+        300,
+        spring(0.18),
+      );
+    case OPEN_ANIMATIONS.scaleFromSource:
+      return dockOr(
+        "shrink",
+        win,
+        true,
+        () =>
+          S(
+            reveal({ transform: tf({ s: 0.9 }) }, rest, 0.35),
+            300,
+            spring(0.18),
+          ),
+        400,
+        spring(0.12),
+      );
+    case OPEN_ANIMATIONS.slideUp:
+      return S(reveal({ transform: tf({ y: 36 }) }, rest, 0.4), 340, EASE.out);
+    case OPEN_ANIMATIONS.slideLeft:
+      return S(reveal({ transform: tf({ x: 36 }) }, rest, 0.4), 340, EASE.out);
+    case OPEN_ANIMATIONS.slideRight:
+      return S(
+        reveal({ transform: tf({ x: -36 }) }, rest, 0.4),
+        340,
+        EASE.out,
+      );
+    case OPEN_ANIMATIONS.glassBlurin:
+      return S(
+        reveal(
+          {
+            transform: tf({ s: 0.96 }),
+            filter: "blur(16px) saturate(1.4)",
+          },
+          { transform: tf(), filter: IDENTITY_FILTER },
+          0.5,
+        ),
+        400,
+        EASE.out,
+      );
+    case OPEN_ANIMATIONS.elasticBounce:
+      return S(
+        reveal({ transform: tf({ s: 0.55 }) }, rest, 0.2),
+        640,
+        spring(0.55),
+      );
+    case OPEN_ANIMATIONS.blurReveal:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 0,
+            filter: "blur(28px)",
+            transform: tf({ s: 0.7 }),
+          },
+          { offset: 0.4, opacity: 1 },
+          { offset: 0.8, filter: "blur(0px)" },
+          { offset: 1, opacity: 1, filter: "blur(0px)", transform: tf() },
+        ],
+        500,
+        EASE.out,
+      );
+    case OPEN_ANIMATIONS.perspective3D:
+      return S(
+        reveal(
+          { transform: tf({ rx: -24, ry: -14, y: 30, s: 0.84 }) },
+          rest,
+          0.3,
+        ),
+        580,
+        spring(0.2),
+      );
+    case OPEN_ANIMATIONS.cornerUnfold:
+      return S(
+        reveal({ transform: tf({ r: -16, s: 0.2 }) }, rest, 0.35),
+        500,
+        spring(0.25),
+        "0% 0%",
+      );
+    case OPEN_ANIMATIONS.slideInGrowth:
+      return S(
+        reveal({ transform: tf({ ry: -22, sx: 0.25, sy: 0.94 }) }, rest, 0.3),
+        520,
+        spring(0.2),
+        "0% 50%",
+      );
+    case OPEN_ANIMATIONS.springPop:
+      return S(
+        reveal({ transform: tf({ s: 0.78 }) }, rest, 0.2),
+        540,
+        spring(0.4),
+      );
+    case OPEN_ANIMATIONS.dropIn:
+      return S(
+        reveal({ transform: tf({ y: -72, rx: -5, s: 1.04 }) }, rest, 0.22),
+        660,
+        spring(0.38),
+      );
+    case OPEN_ANIMATIONS.flipIn:
+      return S(
+        reveal({ transform: tf({ rx: 72, y: 18, s: 0.92 }) }, rest, 0.3),
+        580,
+        spring(0.26),
+        "50% 100%",
+      );
+    case OPEN_ANIMATIONS.doorSwing:
+      return S(
+        reveal({ transform: tf({ ry: -82, s: 0.96 }) }, rest, 0.25),
+        640,
+        spring(0.3),
+        "0% 50%",
+      );
+    case OPEN_ANIMATIONS.irisReveal:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 0,
+            clipPath: "circle(0% at 50% 50%)",
+            transform: tf({ s: 0.94 }),
+          },
+          { offset: 0.08, opacity: 1 },
+          { offset: 0.75, clipPath: "circle(78% at 50% 50%)" },
+          {
+            offset: 1,
+            opacity: 1,
+            clipPath: "circle(160% at 50% 50%)",
+            transform: tf(),
+          },
+        ],
+        620,
+        "cubic-bezier(0.22,1,0.36,1)",
+      );
+    case OPEN_ANIMATIONS.wipeReveal:
+      return S(
+        reveal(
+          {
+            transform: tf({ x: -18 }),
+            clipPath: `inset(0px 100% 0px 0px round ${R}px)`,
+          },
+          { transform: tf(), clipPath: fullClip(R) },
+          0.12,
+        ),
+        540,
+        EASE.out,
+      );
+    case OPEN_ANIMATIONS.crtOn:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 0,
+            transform: tf({ sx: 0.35, sy: 0.004 }),
+            filter: "brightness(4)",
+            easing: EASE.out,
+          },
+          {
+            offset: 0.3,
+            opacity: 1,
+            transform: tf({ sx: 1, sy: 0.004 }),
+            filter: "brightness(3)",
+            easing: EASE.out,
+          },
+          {
+            offset: 1,
+            opacity: 1,
+            transform: tf(),
+            filter: "brightness(1)",
+          },
+        ],
+        540,
+        EASE.linear,
+      );
+    case OPEN_ANIMATIONS.riseBlur:
+      return S(
+        reveal(
+          { transform: tf({ y: 44, s: 0.97 }), filter: "blur(10px)" },
+          { transform: tf(), filter: "blur(0px)" },
+          0.4,
+        ),
+        480,
+        EASE.out,
+      );
+    case OPEN_ANIMATIONS.zoomThrough:
+      return S(
+        reveal(
+          { transform: tf({ s: 1.32 }), filter: "blur(14px)" },
+          { transform: tf(), filter: "blur(0px)" },
+          0.35,
+        ),
+        500,
+        EASE.out,
+      );
+    default:
+      return S(fadeInFrames(), 220, EASE.outSoft);
+  }
+}
+
+function restoreSpec(anim, win) {
+  const rest = { transform: tf() };
+  const centered = () =>
+    S(reveal({ transform: tf({ s: 0.9 }) }, rest, 0.35), 300, spring(0.18));
+
+  switch (anim) {
+    case RESTORE_ANIMATIONS.instant:
+      return null;
+    case RESTORE_ANIMATIONS.fromTaskbar:
+      return dockOr("shrink", win, true, centered, 380, EASE.out);
+    case RESTORE_ANIMATIONS.scaleCenter:
+      return S(
+        reveal({ transform: tf({ s: 0.88 }) }, rest, 0.35),
+        300,
+        spring(0.15),
+      );
+    case RESTORE_ANIMATIONS.fade:
+      return S(fadeInFrames(), 200, EASE.outSoft);
+    case RESTORE_ANIMATIONS.slideUp:
+      return S(reveal({ transform: tf({ y: 36 }) }, rest, 0.4), 340, EASE.out);
+    case RESTORE_ANIMATIONS.genieFromDock:
+      return dockOr(
+        "genie",
+        win,
+        true,
+        centered,
+        520,
+        "cubic-bezier(0.2,0,0.1,1)",
+      );
+    case RESTORE_ANIMATIONS.springFromTaskbar:
+      return dockOr("shrink", win, true, centered, 580, spring(0.32));
+    case RESTORE_ANIMATIONS.arcFromTaskbar:
+      return dockOr("arc", win, true, centered, 500, EASE.out);
+    case RESTORE_ANIMATIONS.unfold:
+      return dockOr("fold", win, true, centered, 460, EASE.out);
+    case RESTORE_ANIMATIONS.swooshIn:
+      return dockOr("swoosh", win, true, centered, 420, EASE.out);
+    case RESTORE_ANIMATIONS.blurIn:
+      return dockOr("blur", win, true, centered, 440, EASE.out);
+    default:
+      return S(fadeInFrames(), 200, EASE.outSoft);
+  }
+}
+
+function minimizeSpec(anim, win) {
+  const rest = { transform: tf() };
+  const fallback = () =>
+    S(
+      conceal(rest, { transform: tf({ y: 28, s: 0.94 }) }, 0.3),
+      260,
+      EASE.in,
+    );
+
+  switch (anim) {
+    case MINIMIZE_ANIMATIONS.instant:
+      return null;
+    case MINIMIZE_ANIMATIONS.taskbarShrink:
+      return dockOr("shrink", win, false, fallback, 340, EASE.inOutSoft);
+    case MINIMIZE_ANIMATIONS.dockZoomShrink:
+      return dockOr("shrink", win, false, fallback, 320, EASE.inOut, 0.05);
+    case MINIMIZE_ANIMATIONS.magicLamp:
+      return dockOr(
+        "genie",
+        win,
+        false,
+        fallback,
+        500,
+        "cubic-bezier(0.5,0,0.25,1)",
+      );
+    case MINIMIZE_ANIMATIONS.fadeToTaskbar: {
+      const c = getTarget(win);
+      const ox = c ? c.ux * 28 : 0;
+      const oy = c ? c.uy * 28 : 20;
+      return S(
+        [
+          { opacity: 1, transform: tf() },
+          { opacity: 0, transform: tf({ x: ox, y: oy, s: 0.96 }) },
+        ],
+        240,
+        EASE.in,
+      );
+    }
+    case MINIMIZE_ANIMATIONS.elasticStretch:
+      return dockOr("elastic", win, false, fallback, 540, EASE.inBack);
+    case MINIMIZE_ANIMATIONS.spiralDown:
+      return dockOr("spiral", win, false, fallback, 580, EASE.inOut);
+    case MINIMIZE_ANIMATIONS.arcToTaskbar:
+      return dockOr(
+        "arc",
+        win,
+        false,
+        fallback,
+        480,
+        "cubic-bezier(0.4,0,0.2,1)",
+      );
+    case MINIMIZE_ANIMATIONS.foldAway:
+      return dockOr("fold", win, false, fallback, 420, EASE.inOut);
+    case MINIMIZE_ANIMATIONS.swooshBlur:
+      return dockOr("swoosh", win, false, fallback, 380, EASE.inOut);
+    case MINIMIZE_ANIMATIONS.blurToTaskbar:
+      return dockOr("blur", win, false, fallback, 360, EASE.inOut);
+    default:
+      return S(fadeOutFrames(), 200, EASE.in);
+  }
+}
+
+function closeSpec(anim, win) {
+  const R = getWinRadius(win);
+  const rest = { transform: tf() };
+  const centered = () =>
+    S(conceal(rest, { transform: tf({ s: 0.9 }) }, 0.2), 200, EASE.in);
+
+  switch (anim) {
+    case CLOSE_ANIMATIONS.instant:
+      return null;
+    case CLOSE_ANIMATIONS.scaleDownCenter:
+      return centered();
+    case CLOSE_ANIMATIONS.scaleToOrigin:
+      return dockOr("shrink", win, false, centered, 300, EASE.inOutSoft);
+    case CLOSE_ANIMATIONS.zoomToDock:
+      return dockOr("shrink", win, false, centered, 320, EASE.inOut, 0.05);
+    case CLOSE_ANIMATIONS.fadeOut:
+      return S(fadeOutFrames(), 180, "cubic-bezier(0.4,0,0.6,1)");
+    case CLOSE_ANIMATIONS.slideDown:
+      return S(
+        conceal(rest, { transform: tf({ y: 40 }) }, 0.3),
+        240,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.burn:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 1,
+            filter:
+              "brightness(1) contrast(1) saturate(1) hue-rotate(0deg) blur(0px)",
+            clipPath: `inset(0px 0px 0px 0px round ${R}px)`,
+          },
+          {
+            offset: 0.35,
+            opacity: 0.95,
+            filter:
+              "brightness(2.2) contrast(1.3) saturate(1.8) hue-rotate(12deg) blur(1px)",
+            clipPath: `inset(0px 0px 8% 0px round ${R}px)`,
+          },
+          {
+            offset: 1,
+            opacity: 0,
+            filter:
+              "brightness(5) contrast(2) saturate(3) hue-rotate(28deg) blur(6px)",
+            clipPath: `inset(0px 0px 100% 0px round ${R}px)`,
+          },
+        ],
+        560,
+        "cubic-bezier(0.4,0,0.7,1)",
+      );
+    case CLOSE_ANIMATIONS.shrinkToPoint:
+      return S(
+        conceal(rest, { transform: tf({ s: 0.001 }) }, 0.5),
+        320,
+        EASE.inBack,
+      );
+    case CLOSE_ANIMATIONS.dissolveBlur:
+      return S(
+        conceal(
+          { transform: tf(), filter: "blur(0px)" },
+          { transform: tf({ s: 1.04 }), filter: "blur(22px)" },
+          0.3,
+        ),
+        340,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.liftAway:
+      return S(
+        conceal(
+          { transform: tf(), filter: "blur(0px)" },
+          { transform: tf({ s: 1.07 }), filter: "blur(6px)" },
+          0.25,
+        ),
+        280,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.popOut:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 1,
+            transform: tf(),
+            easing: EASE.out,
+          },
+          {
+            offset: 0.3,
+            opacity: 1,
+            transform: tf({ s: 1.045 }),
+            easing: EASE.in,
+          },
+          { offset: 1, opacity: 0, transform: tf({ s: 0.8 }) },
+        ],
+        320,
+        EASE.linear,
+      );
+    case CLOSE_ANIMATIONS.flipOut:
+      return S(
+        conceal(rest, { transform: tf({ rx: 68, y: 14, s: 0.92 }) }, 0.5),
+        360,
+        EASE.in,
+        "50% 100%",
+      );
+    case CLOSE_ANIMATIONS.irisClose:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 1,
+            clipPath: "circle(160% at 50% 50%)",
+            transform: tf(),
+          },
+          { offset: 0.25, clipPath: "circle(78% at 50% 50%)" },
+          { offset: 0.96, opacity: 1 },
+          {
+            offset: 1,
+            opacity: 0,
+            clipPath: "circle(0% at 50% 50%)",
+            transform: tf({ s: 0.94 }),
+          },
+        ],
+        460,
+        EASE.inOut,
+      );
+    case CLOSE_ANIMATIONS.wipeOut:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 1,
+            clipPath: fullClip(R),
+            transform: tf(),
+          },
+          { offset: 0.9, opacity: 1 },
+          {
+            offset: 1,
+            opacity: 0,
+            clipPath: `inset(0px 0px 0px 100% round ${R}px)`,
+            transform: tf({ x: 18 }),
+          },
+        ],
+        400,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.crtOff:
+      return S(
+        [
+          {
+            offset: 0,
+            opacity: 1,
+            transform: tf(),
+            filter: "brightness(1)",
+            easing: EASE.in,
+          },
+          {
+            offset: 0.4,
+            opacity: 1,
+            transform: tf({ sx: 1, sy: 0.004 }),
+            filter: "brightness(3)",
+            easing: EASE.in,
+          },
+          {
+            offset: 0.85,
+            opacity: 1,
+            transform: tf({ sx: 0.25, sy: 0.004 }),
+            filter: "brightness(4)",
+            easing: EASE.in,
+          },
+          {
+            offset: 1,
+            opacity: 0,
+            transform: tf({ sx: 0.002, sy: 0.004 }),
+            filter: "brightness(4)",
+          },
+        ],
+        440,
+        EASE.linear,
+      );
+    case CLOSE_ANIMATIONS.dropOut:
+      return S(
+        conceal(rest, { transform: tf({ y: 140, r: 5, s: 0.94 }) }, 0.4),
+        360,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.zoomThroughOut:
+      return S(
+        conceal(
+          { transform: tf(), filter: "blur(0px)" },
+          { transform: tf({ s: 0.72 }), filter: "blur(12px)" },
+          0.25,
+        ),
+        340,
+        EASE.in,
+      );
+    case CLOSE_ANIMATIONS.swingShut:
+      return S(
+        conceal(rest, { transform: tf({ ry: -80, s: 0.95 }) }, 0.45),
+        400,
+        EASE.in,
+        "0% 50%",
+      );
+    default:
+      return S(fadeOutFrames(), 180, "cubic-bezier(0.4,0,0.6,1)");
+  }
+}
+
+function buildSpec(mode, win, isRestoring) {
+  if (prefersReducedMotion()) {
+    const instantName =
+      mode === "open"
+        ? isRestoring
+          ? getRestoreAnim()
+          : getOpenAnim()
+        : mode === "minimize"
+          ? getMinimizeAnim()
+          : getCloseAnim();
+    if (instantName === "instant") return null;
+    return mode === "open"
+      ? S(fadeInFrames(), 140, EASE.outSoft)
+      : S(fadeOutFrames(), 120, EASE.in);
+  }
+  if (mode === "open") {
+    return isRestoring
+      ? restoreSpec(getRestoreAnim(), win)
+      : openSpec(getOpenAnim(), win);
+  }
+  if (mode === "minimize") return minimizeSpec(getMinimizeAnim(), win);
+  return closeSpec(getCloseAnim(), win);
 }
 
 function captureCurrentVisual(win) {
   const cs = getComputedStyle(win);
   return {
-    transform:
-      cs.transform !== "none" ? cs.transform : "translate(0px, 0px) scale(1)",
+    transform: cs.transform,
     opacity: cs.opacity,
-    filter: cs.filter !== "none" ? cs.filter : "none",
-    clipPath: cs.clipPath !== "none" ? cs.clipPath : "none",
-    borderRadius: cs.borderRadius,
+    filter: cs.filter,
+    clipPath: cs.clipPath,
   };
 }
 
-function getOpenEndState() {
-  return {
-    transform: "translate(0px, 0px) scale(1)",
-    opacity: "1",
-    filter: "none",
-    clipPath: "none",
-    borderRadius: "0px",
-  };
+function findRunning(win) {
+  return win
+    .getAnimations()
+    .find((a) => a.id === "window-state" && a.playState === "running");
 }
 
-function getMinimizeEndState(win) {
-  const taskbarItem = $(`#taskbar-${win.id}`);
-  if (taskbarItem) {
-    const winRect = win.getBoundingClientRect();
-    const { dx, dy } = getSmartShrinkTarget(
-      taskbarItem,
-      winRect,
-      getTaskbarPosition(),
-    );
-    return {
-      transform: `translate(${dx}px, ${dy}px) scale(0.1)`,
-      opacity: "0",
-      filter: "none",
-      clipPath: "none",
-      borderRadius: "10px",
-    };
+function cancelWindowAnimations(win) {
+  win.getAnimations().forEach((a) => {
+    const isCss =
+      (typeof CSSTransition !== "undefined" && a instanceof CSSTransition) ||
+      (typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation);
+    if (!isCss) a.cancel();
+  });
+}
+
+function releaseWindow(win, resetPointer = false) {
+  win.style.willChange = "";
+  if (win._waOrigin) {
+    win.style.transformOrigin = "";
+    win._waOrigin = false;
   }
-  return {
-    transform: "translate(0px, 0px) scale(1)",
-    opacity: "0",
-    filter: "none",
-    clipPath: "none",
-    borderRadius: "0px",
+  if (resetPointer && win._waLocked) {
+    win.style.pointerEvents = "";
+    win._waLocked = false;
+  }
+}
+
+function prepareWindow(win, spec, lockPointer) {
+  win.style.willChange = "transform, opacity";
+  if (spec.origin) {
+    win.style.transformOrigin = spec.origin;
+    win._waOrigin = true;
+  }
+  if (lockPointer) {
+    win.style.pointerEvents = "none";
+    win._waLocked = true;
+  }
+}
+
+function interruptSpec(win, mode, from) {
+  if (mode === "open") {
+    return S(
+      [
+        from,
+        { opacity: "1", transform: "none", filter: "none", clipPath: "none" },
+      ],
+      240,
+      EASE.out,
+    );
+  }
+  const c = getTarget(win);
+  const to = c
+    ? { ...dockState("shrink", 1, c), filter: "none", clipPath: "none" }
+    : {
+        opacity: "0",
+        transform: "none",
+        filter: "none",
+        clipPath: "none",
+      };
+  return S([from, to], 240, EASE.in);
+}
+
+function playWindowAnimation(
+  win,
+  { mode, isRestoring = false, onDone = null },
+) {
+  const token = ++animToken;
+  win._lastAnimToken = token;
+
+  if (mode === "open" && win.style.display === "none") win.style.display = "";
+
+  const running = findRunning(win);
+  const from = running ? captureCurrentVisual(win) : null;
+
+  cancelWindowAnimations(win);
+  releaseWindow(win, mode === "open");
+
+  const spec = from
+    ? interruptSpec(win, mode, from)
+    : buildSpec(mode, win, isRestoring);
+
+  if (!spec) {
+    if (mode !== "open") onDone?.();
+    return;
+  }
+
+  prepareWindow(win, spec, mode !== "open");
+
+  const animation = win.animate(spec.frames, {
+    duration: Math.max(60, spec.duration * getAnimationSpeed()),
+    easing: spec.easing,
+    fill: "forwards",
+  });
+  animation.id = "window-state";
+
+  animation.onfinish = () => {
+    if (mode === "open") {
+      animation.cancel();
+      releaseWindow(win, true);
+    } else {
+      releaseWindow(win, false);
+      onDone?.();
+    }
   };
 }
 
@@ -311,439 +1200,6 @@ export function restoreWindowAnimated(win) {
   });
 }
 
-function playWindowAnimation(
-  win,
-  { mode, isRestoring = false, onDone = null },
-) {
-  win._lastAnimToken = ++animToken;
-
-  if (mode === "open" && win.style.display === "none") win.style.display = "";
-
-  const running = win
-    .getAnimations()
-    .find((a) => a.id === "window-state" && a.playState === "running");
-  if (running) {
-    const from = captureCurrentVisual(win);
-    win.getAnimations().forEach((a) => a.cancel());
-
-    const to = mode === "open" ? getOpenEndState() : getMinimizeEndState(win);
-    const duration = 180 * getAnimationSpeed();
-
-    win.style.pointerEvents = mode === "open" ? "" : "none";
-
-    const animation = win.animate([from, to], {
-      duration,
-      easing:
-        mode === "open"
-          ? "cubic-bezier(0.16,1,0.3,1)"
-          : "cubic-bezier(0.3,0,1,1)",
-      fill: "forwards",
-    });
-    animation.id = "window-state";
-
-    animation.onfinish = () => {
-      if (mode === "minimize") {
-        win.style.clipPath = "";
-        win.style.borderRadius = "";
-        onDone?.();
-      } else {
-        win.style.opacity = "";
-        win.style.transform = "";
-        win.style.filter = "";
-        win.style.clipPath = "";
-        win.style.borderRadius = "";
-      }
-    };
-    return;
-  }
-
-  if (mode === "open") {
-    const anim = isRestoring ? getRestoreAnim() : getOpenAnim();
-    if (anim === OPEN_ANIMATIONS.instant || anim === RESTORE_ANIMATIONS.instant)
-      return;
-    if (win.style.display === "none") win.style.display = "";
-
-    const duration = 220 * getAnimationSpeed();
-    win.getAnimations().forEach((a) => a.cancel());
-
-    const keyframes = isRestoring
-      ? getRestoreKeyframes(anim, win)
-      : getOpenKeyframes(anim, win, false);
-
-    const animation = win.animate(keyframes, {
-      duration,
-      easing:
-        anim === OPEN_ANIMATIONS.elasticBounce
-          ? "cubic-bezier(0.34,1.56,0.64,1)"
-          : "cubic-bezier(0.16,1,0.3,1)",
-      fill: "forwards",
-    });
-    animation.id = "window-state";
-
-    animation.onfinish = () => {
-      win.style.opacity = "";
-      win.style.transform = "";
-      win.style.filter = "";
-      win.style.clipPath = "";
-      win.style.borderRadius = "";
-    };
-  } else {
-    const anim = getMinimizeAnim();
-    win.style.pointerEvents = "none";
-
-    const duration = 200 * getAnimationSpeed();
-    win.getAnimations().forEach((a) => a.cancel());
-
-    const keyframes = getMinimizeKeyframes(anim, win);
-
-    const animation = win.animate(keyframes, {
-      duration,
-      easing:
-        anim === MINIMIZE_ANIMATIONS.elasticStretch
-          ? "cubic-bezier(0.34,1.56,0.64,1)"
-          : "cubic-bezier(0.3,0,1,1)",
-      fill: "forwards",
-    });
-    animation.id = "window-state";
-
-    animation.onfinish = () => {
-      win.style.clipPath = "";
-      win.style.borderRadius = "";
-      onDone?.();
-    };
-  }
-}
-
-function getOpenKeyframes(animType, win, isRestoring = false) {
-  switch (animType) {
-    case OPEN_ANIMATIONS.fade:
-      return [{ opacity: 0 }, { opacity: 1 }];
-    case OPEN_ANIMATIONS.scaleCenter:
-      return [
-        { opacity: 0, transform: "scale(0.9)" },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    case OPEN_ANIMATIONS.scaleFromSource:
-      if (!isRestoring) {
-        return [
-          { opacity: 0, transform: "scale(0.9)" },
-          { opacity: 1, transform: "scale(1)" },
-        ];
-      }
-      const taskbarItem = $(`#taskbar-${win.id}`);
-      if (taskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const taskbarPosition = getTaskbarPosition();
-        const { dx, dy } = getSmartShrinkTarget(
-          taskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.5)` },
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-        ];
-      }
-      return [
-        { opacity: 0, transform: "scale(0.9)" },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    case OPEN_ANIMATIONS.slideUp:
-      return [
-        { opacity: 0, transform: "translateY(20px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ];
-    case OPEN_ANIMATIONS.slideLeft:
-      return [
-        { opacity: 0, transform: "translateX(20px)" },
-        { opacity: 1, transform: "translateX(0)" },
-      ];
-    case OPEN_ANIMATIONS.slideRight:
-      return [
-        { opacity: 0, transform: "translateX(-20px)" },
-        { opacity: 1, transform: "translateX(0)" },
-      ];
-    case OPEN_ANIMATIONS.glassBlurin:
-      return [
-        { opacity: 0, filter: "blur(10px)", transform: "scale(0.95)" },
-        { opacity: 1, filter: "blur(0)", transform: "scale(1)" },
-      ];
-    case OPEN_ANIMATIONS.elasticBounce:
-      return [
-        { opacity: 0, transform: "scale(0.1)" },
-        { opacity: 1, transform: "scale(1.3)", offset: 0.5 },
-        { opacity: 1, transform: "scale(0.9)", offset: 0.75 },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    case OPEN_ANIMATIONS.blurReveal:
-      return [
-        { opacity: 0, filter: "blur(40px)", transform: "scale(0.5)" },
-        {
-          opacity: 0.5,
-          filter: "blur(20px)",
-          transform: "scale(0.8)",
-          offset: 0.5,
-        },
-        { opacity: 1, filter: "blur(0)", transform: "scale(1)" },
-      ];
-    case OPEN_ANIMATIONS.perspective3D:
-      return [
-        {
-          opacity: 0,
-          transform:
-            "perspective(1000px) rotateX(-30deg) rotateY(-15deg) scale(0.5)",
-        },
-        {
-          opacity: 1,
-          transform: "perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1)",
-        },
-      ];
-    case OPEN_ANIMATIONS.cornerUnfold:
-      return [
-        {
-          opacity: 0,
-          transform: "scale(0) rotate(-45deg)",
-          transformOrigin: "top left",
-        },
-        {
-          opacity: 1,
-          transform: "scale(1) rotate(0deg)",
-          transformOrigin: "top left",
-        },
-      ];
-    case OPEN_ANIMATIONS.slideInGrowth:
-      const targetW = parseFloat(win.style.width) || 300;
-      return [
-        {
-          opacity: 0,
-          transform: "perspective(300px) scale(0.5) rotateY(-20deg)",
-          width: "0px",
-        },
-        {
-          opacity: 1,
-          transform: "perspective(300px) scale(1) rotateY(0deg)",
-          width: `${targetW}px`,
-          offset: 1,
-        },
-      ];
-    default:
-      return [{ opacity: 0 }, { opacity: 1 }];
-  }
-}
-
-function getRestoreKeyframes(animType, win) {
-  const taskbarPosition = getTaskbarPosition();
-  switch (animType) {
-    case RESTORE_ANIMATIONS.fromTaskbar: {
-      const taskbarItem = $(`#taskbar-${win.id}`);
-      if (taskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const { dx, dy } = getSmartShrinkTarget(
-          taskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.5)` },
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-        ];
-      }
-      return [
-        { opacity: 0, transform: "scale(0.9)" },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    }
-    case RESTORE_ANIMATIONS.scaleCenter:
-      return [
-        { opacity: 0, transform: "scale(0.85)" },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    case RESTORE_ANIMATIONS.fade:
-      return [{ opacity: 0 }, { opacity: 1 }];
-    case RESTORE_ANIMATIONS.slideUp:
-      return [
-        { opacity: 0, transform: "translateY(20px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ];
-    case RESTORE_ANIMATIONS.genieFromDock: {
-      const dockRect = getDockItemRect(win);
-      const tbItem = dockRect ? null : $(`#taskbar-${win.id}`);
-      const targetRect =
-        dockRect || (tbItem ? tbItem.getBoundingClientRect() : null);
-      if (targetRect) {
-        const winRect = win.getBoundingClientRect();
-        const pos = dockRect ? getTaskbarPosition() : taskbarPosition;
-        const isVertical = pos === "bottom" || pos === "top";
-        const startCX = winRect.left + winRect.width / 2;
-        const startCY = winRect.top + winRect.height / 2;
-        const targetCX = targetRect.left + targetRect.width / 2;
-        const targetCY = targetRect.top + targetRect.height / 2;
-        const startX = targetCX - startCX;
-        const startY = targetCY - startCY;
-        const skewAxis = isVertical ? "Y" : "X";
-        const phases = [
-          { p: 0.0, t: 1.0, sx: 0, sy: 0, sk: 0, op: 0 },
-          { p: 0.1, t: 0.985, sx: 0.15, sy: 0.08, sk: 0, op: 0.3 },
-          { p: 0.3, t: 0.9, sx: 0.4, sy: 0.3, sk: isVertical ? 0 : 9, op: 0.7 },
-          {
-            p: 0.58,
-            t: 0.68,
-            sx: 0.72,
-            sy: 0.6,
-            sk: isVertical ? 0 : 5,
-            op: 0.95,
-          },
-          { p: 0.82, t: 0.35, sx: 0.92, sy: 0.86, sk: 0, op: 1 },
-          { p: 1.0, t: 0.0, sx: 1, sy: 1, sk: 0, op: 1 },
-        ];
-        return phases.map((ph) => ({
-          transform: `translate(${(startX * ph.p).toFixed(2)}px, ${(startY * ph.p).toFixed(2)}px) scaleX(${ph.sx}) scaleY(${ph.sy}) skew${skewAxis}(${ph.sk}deg)`,
-          borderRadius: ph.p === 1 ? "0px" : "10px",
-          opacity: ph.op,
-          clipPath: genieClipPath(winRect, targetRect, pos, ph.t),
-          offset: ph.p,
-        }));
-      }
-      return [
-        { opacity: 0, transform: "scale(0.9)" },
-        { opacity: 1, transform: "scale(1)" },
-      ];
-    }
-    default:
-      return [{ opacity: 0 }, { opacity: 1 }];
-  }
-}
-
-export function animateWindowClose(win, onDone) {
-  if (isPerformanceMode()) {
-    onDone?.();
-    return;
-  }
-  const selectedCloseAnim = getCloseAnim();
-  if (selectedCloseAnim === CLOSE_ANIMATIONS.fallApart) {
-    win.style.pointerEvents = "none";
-    playFallApartAnimation(win, onDone, getAnimationSpeed());
-    return;
-  }
-  const anim = selectedCloseAnim;
-  win.style.pointerEvents = "none";
-
-  const duration = 140 * getAnimationSpeed();
-
-  win.getAnimations().forEach((existing) => existing.cancel());
-
-  const keyframes = getCloseKeyframes(anim, win);
-
-  let finished = false;
-  const finishOnce = () => {
-    if (finished) return;
-    finished = true;
-    onDone?.();
-  };
-
-  const animation = win.animate(keyframes, {
-    duration: duration,
-    easing: "cubic-bezier(0.3,0,1,1)",
-    fill: "forwards",
-  });
-  animation.id = "window-close";
-  animation.onfinish = finishOnce;
-  animation.oncancel = finishOnce;
-  setTimeout(finishOnce, duration + 150);
-}
-
-function getCloseKeyframes(animType, win) {
-  switch (animType) {
-    case CLOSE_ANIMATIONS.scaleDownCenter:
-      return [
-        { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(0.85)" },
-      ];
-    case CLOSE_ANIMATIONS.scaleToOrigin:
-      const taskbarItem = $(`#taskbar-${win.id}`);
-      if (taskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const taskbarPosition = getTaskbarPosition();
-        const { dx, dy } = getSmartShrinkTarget(
-          taskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.1)` },
-        ];
-      }
-      return [
-        { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(0.1)" },
-      ];
-    case CLOSE_ANIMATIONS.zoomToDock: {
-      const dockRect = getDockItemRect(win);
-      if (dockRect) {
-        const winRect = win.getBoundingClientRect();
-        const startCX = winRect.left + winRect.width / 2;
-        const startCY = winRect.top + winRect.height / 2;
-        const targetCX = dockRect.left + dockRect.width / 2;
-        const targetCY = dockRect.top + dockRect.height / 2;
-        const dx = targetCX - startCX;
-        const dy = targetCY - startCY;
-        return [
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-          {
-            opacity: 0.6,
-            transform: `translate(${(dx * 0.6).toFixed(2)}px, ${(dy * 0.6).toFixed(2)}px) scale(0.4)`,
-            offset: 0.6,
-          },
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.05)` },
-        ];
-      }
-      return [
-        { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(0.85)" },
-      ];
-    }
-    case CLOSE_ANIMATIONS.fadeOut:
-      return [{ opacity: 1 }, { opacity: 0 }];
-    case CLOSE_ANIMATIONS.slideDown:
-      return [
-        { opacity: 1, transform: "translateY(0)" },
-        { opacity: 0, transform: "translateY(20px)" },
-      ];
-    case CLOSE_ANIMATIONS.burn:
-      return [
-        {
-          opacity: 1,
-          filter: "brightness(1) blur(0px)",
-          transform: "scaleY(1)",
-        },
-        {
-          opacity: 0.8,
-          filter: "brightness(3) blur(2px)",
-          transform: "scaleY(0.95)",
-          offset: 0.3,
-        },
-        {
-          opacity: 0,
-          filter: "brightness(0) blur(8px)",
-          transform: "scaleY(0)",
-        },
-      ];
-    case CLOSE_ANIMATIONS.shrinkToPoint:
-      return [
-        { opacity: 1, transform: "scale(1)", transformOrigin: "center center" },
-        { opacity: 0, transform: "scale(0)", transformOrigin: "center center" },
-      ];
-    case CLOSE_ANIMATIONS.dissolveBlur:
-      return [
-        { opacity: 1, filter: "blur(0px)" },
-        { opacity: 0, filter: "blur(20px)" },
-      ];
-    default:
-      return [{ opacity: 1 }, { opacity: 0 }];
-  }
-}
-
 export function animateWindowMinimize(win, onDone) {
   if (isPerformanceMode()) {
     onDone?.();
@@ -752,142 +1208,122 @@ export function animateWindowMinimize(win, onDone) {
   playWindowAnimation(win, { mode: "minimize", onDone });
 }
 
-function getMinimizeKeyframes(animType, win) {
-  const taskbarPosition = getTaskbarPosition();
-  const isBottom = taskbarPosition === "bottom" || taskbarPosition === "top";
-
-  switch (animType) {
-    case MINIMIZE_ANIMATIONS.taskbarShrink:
-      const taskbarItem = $(`#taskbar-${win.id}`);
-      if (taskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const { dx, dy } = getSmartShrinkTarget(
-          taskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.1)` },
-        ];
-      }
-      return [{ opacity: 1 }, { opacity: 0 }];
-    case MINIMIZE_ANIMATIONS.dockZoomShrink:
-      return [
-        { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(0)" },
-      ];
-    case MINIMIZE_ANIMATIONS.magicLamp: {
-      const dockRect = getDockItemRect(win);
-      const tbItem = dockRect ? null : $(`#taskbar-${win.id}`);
-      const targetRect =
-        dockRect || (tbItem ? tbItem.getBoundingClientRect() : null);
-      if (targetRect) {
-        const winRect = win.getBoundingClientRect();
-        const pos = dockRect ? getTaskbarPosition() : taskbarPosition;
-        const isVertical = pos === "bottom" || pos === "top";
-        const startCX = winRect.left + winRect.width / 2;
-        const startCY = winRect.top + winRect.height / 2;
-        const targetCX = targetRect.left + targetRect.width / 2;
-        const targetCY = targetRect.top + targetRect.height / 2;
-        const endX = targetCX - startCX;
-        const endY = targetCY - startCY;
-        const skewAxis = isVertical ? "Y" : "X";
-        const phases = [
-          { p: 0.0, t: 0.0, sx: 1, sy: 1, sk: 0, op: 1 },
-          { p: 0.18, t: 0.35, sx: 0.92, sy: 0.86, sk: 0, op: 1 },
-          {
-            p: 0.42,
-            t: 0.68,
-            sx: 0.72,
-            sy: 0.6,
-            sk: isVertical ? 0 : 5,
-            op: 0.95,
-          },
-          { p: 0.7, t: 0.9, sx: 0.4, sy: 0.3, sk: isVertical ? 0 : 9, op: 0.7 },
-          { p: 0.9, t: 0.985, sx: 0.15, sy: 0.08, sk: 0, op: 0.3 },
-          { p: 1.0, t: 1.0, sx: 0, sy: 0, sk: 0, op: 0 },
-        ];
-        return phases.map((ph) => ({
-          transform: `translate(${(endX * ph.p).toFixed(2)}px, ${(endY * ph.p).toFixed(2)}px) scaleX(${ph.sx}) scaleY(${ph.sy}) skew${skewAxis}(${ph.sk}deg)`,
-          borderRadius: ph.p === 0 ? "0px" : "10px",
-          opacity: ph.op,
-          clipPath: genieClipPath(winRect, targetRect, pos, ph.t),
-          offset: ph.p,
-        }));
-      }
-      return [{ opacity: 1 }, { opacity: 0 }];
-    }
-    case MINIMIZE_ANIMATIONS.fadeToTaskbar:
-      return [{ opacity: 1 }, { opacity: 0 }];
-    case MINIMIZE_ANIMATIONS.elasticStretch:
-      const elasticTaskbarItem = $(`#taskbar-${win.id}`);
-      if (elasticTaskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const { dx, dy } = getSmartShrinkTarget(
-          elasticTaskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 1, transform: "translate(0, 0) scale(1)" },
-          {
-            opacity: 1,
-            transform: `translate(${dx * 0.4}px, ${dy * 0.4}px) scale(1.4)`,
-            offset: 0.4,
-          },
-          {
-            opacity: 1,
-            transform: `translate(${dx * 0.7}px, ${dy * 0.7}px) scale(0.8)`,
-            offset: 0.7,
-          },
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.1)` },
-        ];
-      }
-      return [{ opacity: 1 }, { opacity: 0 }];
-    case MINIMIZE_ANIMATIONS.spiralDown:
-      const spiralTaskbarItem = $(`#taskbar-${win.id}`);
-      if (spiralTaskbarItem) {
-        const winRect = win.getBoundingClientRect();
-        const { dx, dy } = getSmartShrinkTarget(
-          spiralTaskbarItem,
-          winRect,
-          taskbarPosition,
-        );
-        return [
-          { opacity: 1, transform: "translate(0, 0) rotate(0deg) scale(1)" },
-          {
-            opacity: 0.8,
-            transform: `translate(${dx * 0.3}px, ${dy * 0.3}px) rotate(120deg) scale(0.7)`,
-            offset: 0.25,
-          },
-          {
-            opacity: 0.5,
-            transform: `translate(${dx * 0.6}px, ${dy * 0.6}px) rotate(240deg) scale(0.4)`,
-            offset: 0.5,
-          },
-          {
-            opacity: 0.2,
-            transform: `translate(${dx * 0.8}px, ${dy * 0.8}px) rotate(360deg) scale(0.2)`,
-            offset: 0.75,
-          },
-          {
-            opacity: 0,
-            transform: `translate(${dx}px, ${dy}px) rotate(480deg) scale(0.1)`,
-          },
-        ];
-      }
-      return [{ opacity: 1 }, { opacity: 0 }];
-    default:
-      return [{ opacity: 1 }, { opacity: 0 }];
+export function animateWindowClose(win, onDone) {
+  if (isPerformanceMode()) {
+    onDone?.();
+    return;
   }
+
+  let finished = false;
+  const finishOnce = () => {
+    if (finished) return;
+    finished = true;
+    releaseWindow(win, false);
+    onDone?.();
+  };
+
+  const selected = getCloseAnim();
+
+  if (selected === CLOSE_ANIMATIONS.fallApart && !prefersReducedMotion()) {
+    win.style.pointerEvents = "none";
+    playFallApartAnimation(win, onDone, getAnimationSpeed());
+    return;
+  }
+
+  win._lastAnimToken = ++animToken;
+
+  const running = findRunning(win);
+  const from = running ? captureCurrentVisual(win) : null;
+
+  cancelWindowAnimations(win);
+  releaseWindow(win, false);
+  win.style.pointerEvents = "none";
+  win._waLocked = true;
+
+  const spec = buildSpec("close", win, false);
+  if (!spec) {
+    finishOnce();
+    return;
+  }
+
+  if (from && spec.frames[0]) {
+    spec.frames[0] = {
+      ...spec.frames[0],
+      opacity: from.opacity,
+      transform: from.transform,
+    };
+  }
+
+  prepareWindow(win, spec, false);
+
+  const duration = Math.max(60, spec.duration * getAnimationSpeed());
+  const animation = win.animate(spec.frames, {
+    duration,
+    easing: spec.easing,
+    fill: "forwards",
+  });
+  animation.id = "window-close";
+  animation.onfinish = finishOnce;
+  animation.oncancel = finishOnce;
+  setTimeout(finishOnce, duration + 200);
+}
+
+export function animateWindowShake(win) {
+  if (!win || isPerformanceMode() || prefersReducedMotion()) return;
+  win.getAnimations().forEach((a) => {
+    if (a.id === "window-shake") a.cancel();
+  });
+  const animation = win.animate(
+    [
+      { transform: "translateX(0px)" },
+      { transform: "translateX(-10px)", offset: 0.14 },
+      { transform: "translateX(9px)", offset: 0.3 },
+      { transform: "translateX(-7px)", offset: 0.46 },
+      { transform: "translateX(5px)", offset: 0.62 },
+      { transform: "translateX(-3px)", offset: 0.78 },
+      { transform: "translateX(1px)", offset: 0.9 },
+      { transform: "translateX(0px)" },
+    ],
+    {
+      duration: 460 * getAnimationSpeed(),
+      easing: EASE.outSoft,
+      composite: "add",
+    },
+  );
+  animation.id = "window-shake";
+}
+
+export function animateWindowAttention(win) {
+  if (!win || isPerformanceMode() || prefersReducedMotion()) return;
+  win.getAnimations().forEach((a) => {
+    if (a.id === "window-attention") a.cancel();
+  });
+  const animation = win.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: "scale(1.028)", offset: 0.35 },
+      { transform: "scale(0.992)", offset: 0.7 },
+      { transform: "scale(1)" },
+    ],
+    {
+      duration: 520 * getAnimationSpeed(),
+      easing: spring(0.35),
+      composite: "add",
+    },
+  );
+  animation.id = "window-attention";
 }
 
 export function applyFocusGlow(win) {
-  if (isPerformanceMode()) return;
+  if (isPerformanceMode() || prefersReducedMotion()) return;
+  if (win.focusTid) clearTimeout(win.focusTid);
+  win.classList.remove("wa-focus-glow");
+  void win.offsetWidth;
   win.classList.add("wa-focus-glow");
-  const tid = setTimeout(() => win.classList.remove("wa-focus-glow"), 600);
-  win.focusTid = tid;
+  win.focusTid = setTimeout(() => {
+    win.classList.remove("wa-focus-glow");
+    win.focusTid = null;
+  }, 700);
 }
 
 export function applyZDepthLift(win, active) {
@@ -898,9 +1334,12 @@ export function applyZDepthLift(win, active) {
   }
 }
 
+let activeRipples = 0;
+
 export function initClickBubble() {
   Promise.resolve().then(() => {
     if (!isClickBubbleEnabled()) return;
+    document.removeEventListener("pointerdown", handleClickBubble);
     document.addEventListener("pointerdown", handleClickBubble, {
       passive: true,
     });
@@ -912,15 +1351,18 @@ export function destroyClickBubble() {
 }
 
 function handleClickBubble(e) {
-  if (!isClickBubbleEnabled()) return;
+  if (!isClickBubbleEnabled() || prefersReducedMotion()) return;
+  if (activeRipples >= 8) return;
+  activeRipples++;
   const ripple = createElement("div");
   ripple.className = "wa-ripple";
   ripple.style.left = `${e.clientX}px`;
   ripple.style.top = `${e.clientY}px`;
   document.body.appendChild(ripple);
-  ripple.addEventListener("animationend", () => ripple.remove(), {
-    once: true,
-  });
+  setTimeout(() => {
+    ripple.remove();
+    activeRipples = Math.max(0, activeRipples - 1);
+  }, 720);
 }
 
 export function applyAnimationSettings(settings) {
@@ -974,28 +1416,25 @@ function getWobbleCoupleK() {
   return getRawSetting(StorageKeys.wobbleCoupleK, 90);
 }
 
-/** @type {WeakMap<HTMLElement, WobbleState>} */
+function readWobbleParams() {
+  const num = (v, d) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : d;
+  };
+  return {
+    k: num(getWobbleSpringK(), 170),
+    c: num(getWobbleDamping(), 15),
+    m: Math.max(0.1, num(getWobbleMass(), 1)),
+    lag: num(getWobbleDragLag(), 0.55),
+    couple: num(getWobbleCoupleK(), 90),
+  };
+}
+
+const WOBBLE_STEP = 1 / 180;
+
 const wobbleMap = new WeakMap();
 
-/**
- * @typedef {Object} SpringPoint
- * @property {number} x
- * @property {number} y
- * @property {number} vx
- * @property {number} vy
- * @property {number} anchorX
- * @property {number} anchorY
- */
 
-/**
- * @typedef {Object} WobbleState
- * @property {SpringPoint[]} points
- * @property {number} rafId
- * @property {boolean} dragging
- * @property {number} lastTime
- * @property {number} winW
- * @property {number} winH
- */
 
 function anchors(w, h) {
   return [
@@ -1039,8 +1478,14 @@ function smoothClosedPath(pts) {
 function buildClipPath(pts) {
   return `path('${smoothClosedPath(pts)}')`;
 }
+
+function clampPoint(pt, maxD) {
+  pt.x = clamp(pt.x, pt.anchorX - maxD, pt.anchorX + maxD);
+  pt.y = clamp(pt.y, pt.anchorY - maxD, pt.anchorY + maxD);
+}
+
 export function wobbleStart(win) {
-  if (isPerformanceMode()) return;
+  if (isPerformanceMode() || prefersReducedMotion()) return;
   if (getRawSetting(StorageKeys.wobblyWindows, "false") !== "true") return;
 
   wobbleCancel(win);
@@ -1059,7 +1504,6 @@ export function wobbleStart(win) {
     anchorY: ay,
   }));
 
-  /** @type {WobbleState} */
   const state = {
     points,
     rafId: null,
@@ -1067,6 +1511,8 @@ export function wobbleStart(win) {
     lastTime: null,
     winW: w,
     winH: h,
+    params: readWobbleParams(),
+    acc: new Float64Array(points.length * 2),
   };
 
   wobbleMap.set(win, state);
@@ -1077,12 +1523,12 @@ export function wobbleMove(win, vx, vy) {
   const state = wobbleMap.get(win);
   if (!state) return;
 
-  const rect = win.getBoundingClientRect();
-  state.winW = rect.width;
-  state.winH = rect.height;
+  state.winW = win.offsetWidth || state.winW;
+  state.winH = win.offsetHeight || state.winH;
 
   const anc = anchors(state.winW, state.winH);
-  const lag = getWobbleDragLag();
+  const lag = state.params.lag;
+  const maxD = Math.min(state.winW, state.winH) * 0.3;
 
   state.points.forEach((pt, i) => {
     pt.anchorX = anc[i].ax;
@@ -1093,8 +1539,10 @@ export function wobbleMove(win, vx, vy) {
     pt.y += vy * lag * grabFalloff;
     pt.vx += vx * lag * 0.5 * grabFalloff;
     pt.vy += vy * lag * 0.5 * grabFalloff;
+    clampPoint(pt, maxD);
   });
 }
+
 export function wobbleEnd(win) {
   const state = wobbleMap.get(win);
   if (!state) return;
@@ -1116,53 +1564,59 @@ function wobbleRaf(win) {
     const s = wobbleMap.get(win);
     if (!s) return;
 
-    const dt = s.lastTime ? Math.min((now - s.lastTime) / 1000, 0.05) : 0.016;
+    const frameDt = s.lastTime
+      ? Math.min((now - s.lastTime) / 1000, 0.05)
+      : 1 / 60;
     s.lastTime = now;
 
-    const n = s.points.length;
+    const { k, c, m, couple } = s.params;
+    const pts = s.points;
+    const n = pts.length;
+    const acc = s.acc;
+    const maxD = Math.min(s.winW, s.winH) * 0.3;
+    const steps = Math.max(1, Math.ceil(frameDt / WOBBLE_STEP));
+    const h = frameDt / steps;
+
+    for (let step = 0; step < steps; step++) {
+      for (let i = 0; i < n; i++) {
+        const pt = pts[i];
+        const prev = pts[(i - 1 + n) % n];
+        const next = pts[(i + 1) % n];
+
+        const ex = pt.x - pt.anchorX;
+        const ey = pt.y - pt.anchorY;
+        const px = prev.x - prev.anchorX;
+        const py = prev.y - prev.anchorY;
+        const nx = next.x - next.anchorX;
+        const ny = next.y - next.anchorY;
+
+        acc[i * 2] = (-k * ex - c * pt.vx + couple * (px + nx - 2 * ex)) / m;
+        acc[i * 2 + 1] =
+          (-k * ey - c * pt.vy + couple * (py + ny - 2 * ey)) / m;
+      }
+      for (let i = 0; i < n; i++) {
+        const pt = pts[i];
+        pt.vx += acc[i * 2] * h;
+        pt.vy += acc[i * 2 + 1] * h;
+        pt.x += pt.vx * h;
+        pt.y += pt.vy * h;
+        clampPoint(pt, maxD);
+      }
+    }
+
     let settled = true;
-
-    s.points.forEach((pt, i) => {
-      const prev = s.points[(i - 1 + n) % n];
-      const next = s.points[(i + 1) % n];
-
-      const dx = pt.anchorX - pt.x;
-      const dy = pt.anchorY - pt.y;
-
-      const coupleX =
-        getWobbleCoupleK() *
-        (prev.x -
-          prev.anchorX +
-          (next.x - next.anchorX) -
-          2 * (pt.x - pt.anchorX));
-      const coupleY =
-        getWobbleCoupleK() *
-        (prev.y -
-          prev.anchorY +
-          (next.y - next.anchorY) -
-          2 * (pt.y - pt.anchorY));
-
-      const ax =
-        (getWobbleSpringK() * dx - getWobbleDamping() * pt.vx + coupleX) /
-        getWobbleMass();
-      const ay =
-        (getWobbleSpringK() * dy - getWobbleDamping() * pt.vy + coupleY) /
-        getWobbleMass();
-
-      pt.vx += ax * dt;
-      pt.vy += ay * dt;
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-
+    for (let i = 0; i < n; i++) {
+      const pt = pts[i];
       if (
-        Math.abs(dx) > 0.4 ||
-        Math.abs(dy) > 0.4 ||
-        Math.abs(pt.vx) > 0.4 ||
-        Math.abs(pt.vy) > 0.4
+        Math.abs(pt.x - pt.anchorX) > 0.3 ||
+        Math.abs(pt.y - pt.anchorY) > 0.3 ||
+        Math.abs(pt.vx) > 0.3 ||
+        Math.abs(pt.vy) > 0.3
       ) {
         settled = false;
+        break;
       }
-    });
+    }
 
     if (settled && !s.dragging) {
       win.style.clipPath = "";
@@ -1170,7 +1624,7 @@ function wobbleRaf(win) {
       return;
     }
 
-    win.style.clipPath = buildClipPath(s.points);
+    win.style.clipPath = buildClipPath(pts);
     s.rafId = requestAnimationFrame(tick);
   };
 
