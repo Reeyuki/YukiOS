@@ -6,18 +6,20 @@ function showUpdateToast(waiting) {
   if (toastShown) return;
   toastShown = true;
   const bar = document.createElement("div");
-  bar.style.cssText =
-    "position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:8px;background:#1e1e1e;color:#eee;font:14px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4)";
+  bar.className = "yk-update";
+  bar.setAttribute("role", "status");
+  bar.setAttribute("aria-live", "polite");
   const text = document.createElement("span");
+  text.className = "yk-update__text";
   text.textContent = "Update available";
   const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "yk-update__btn yk-update__btn--primary";
   apply.textContent = "Reload";
-  apply.style.cssText =
-    "border:0;border-radius:6px;padding:5px 10px;background:#4a90e2;color:#fff;cursor:pointer";
   const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "yk-update__btn";
   dismiss.textContent = "Later";
-  dismiss.style.cssText =
-    "border:0;border-radius:6px;padding:5px 10px;background:transparent;color:#aaa;cursor:pointer";
   apply.onclick = () => {
     didReloadForUpdate = true;
     waiting.postMessage({ type: "SKIP_WAITING" });

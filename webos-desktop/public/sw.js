@@ -2,6 +2,17 @@ try {
   importScripts("./offline-manifest.js");
 } catch {}
 
+const IS_LOCALHOST = (() => {
+  const host = self.location.hostname;
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    host.endsWith(".localhost")
+  );
+})();
+
 const OFFLINE = self.YUKIOS_OFFLINE || null;
 const SHELL_PREFIX = "yukios-shell-";
 const SHELL_CACHE = OFFLINE ? SHELL_PREFIX + OFFLINE.version : null;
@@ -89,7 +100,7 @@ async function precacheShell() {
 }
 
 self.addEventListener("install", (event) => {
-  if (!SHELL_CACHE) {
+  if (IS_LOCALHOST || !SHELL_CACHE) {
     self.skipWaiting();
     return;
   }
@@ -100,6 +111,24 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
+      if (IS_LOCALHOST) {
+        await Promise.all(
+          keys
+            .filter(
+              (k) =>
+                k.startsWith(LEGACY_PREFIX) ||
+                k.startsWith(SHELL_PREFIX) ||
+                k.startsWith(PACK_PREFIX) ||
+                k === RUNTIME_CACHE ||
+                OLD_RUNTIME_CACHES.includes(k) ||
+                k === OVERRIDES_CACHE,
+            )
+            .map((k) => caches.delete(k)),
+        );
+        overrideMap.clear();
+        await self.clients.claim();
+        return;
+      }
       await Promise.all(
         keys
           .filter(
@@ -308,6 +337,25 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   const isSameOrigin = url.origin === self.location.origin;
+
+  if (IS_LOCALHOST) {
+    if (request.mode === "navigate") {
+      if (!isSameOrigin || isBypassed(url)) return;
+      event.respondWith(fetch(request, { cache: "no-store" }));
+      return;
+    }
+    if (isSameOrigin && isBypassed(url)) return;
+    if (isSameOrigin && overrideMap.has(url.pathname)) {
+      event.respondWith(
+        new Response(overrideMap.get(url.pathname), {
+          headers: { "Content-Type": mimeForOverride(url.pathname) },
+        }),
+      );
+      return;
+    }
+    event.respondWith(fetch(request, { cache: "no-store" }));
+    return;
+  }
 
   if (request.mode === "navigate") {
     if (!isSameOrigin || isBypassed(url)) return;
