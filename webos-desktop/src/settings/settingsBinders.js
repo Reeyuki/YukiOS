@@ -1598,6 +1598,17 @@ function bindCursorControls(win, settings, showSaved, normalizeCursorDataUrl) {
       showSaved();
     });
   }
+
+  const mikuCursorAnimationToggle = $("#settingsMikuCursorAnimation", win);
+  if (mikuCursorAnimationToggle) {
+    bindEvent(mikuCursorAnimationToggle, "change", () => {
+      const enabled = mikuCursorAnimationToggle.checked;
+      settings.mikuCursorAnimation = enabled;
+      os.storage.set(StorageKeys.mikuCursorAnimation, String(enabled));
+      applyMikuCursor(settings.mikuCursor);
+      showSaved();
+    });
+  }
 }
 
 export function bindDataCategory(

@@ -148,6 +148,10 @@ export function applyFontSize(size) {
 
 export function applyCursor(dataUrl) {
   const styleId = "yukios-custom-cursor";
+  if (dataUrl) {
+    $("#yukios-miku-cursor")?.remove();
+    stopMikuFollower();
+  }
   const existing = $("#" + styleId);
   if (!dataUrl) {
     existing?.remove();
@@ -167,27 +171,129 @@ export function applyCursor(dataUrl) {
   else document.head.appendChild(el);
 }
 
+const MIKU_HOTSPOTS = {
+  default: [0, 0],
+  pointer: [5, 1],
+  text: [15, 16],
+  wait: [0, 0],
+  "not-allowed": [15, 15],
+  move: [15, 16],
+};
+
+let mikuFollowerEl = null;
+let mikuFollowerRole = "";
+
+function mikuRoleForTarget(target) {
+  if (!target) return "default";
+  if (target.closest('[aria-busy="true"]')) return "wait";
+  if (target.closest(":disabled")) return "not-allowed";
+  if (
+    target.closest(
+      'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"]',
+    )
+  )
+    return "text";
+  if (target.closest('a, button, select, label, summary, [role="button"]'))
+    return "pointer";
+  if (target.closest('[draggable="true"]')) return "move";
+  return "default";
+}
+
+function hideMikuFollower() {
+  if (mikuFollowerEl) mikuFollowerEl.style.opacity = "0";
+}
+
+function stopMikuFollower() {
+  document.removeEventListener("pointermove", handleMikuPointerMove);
+  document.documentElement.removeEventListener("mouseleave", hideMikuFollower);
+  mikuFollowerEl?.remove();
+  mikuFollowerEl = null;
+  mikuFollowerRole = "";
+}
+
+function handleMikuPointerMove(event) {
+  if (!mikuFollowerEl) return;
+  if (
+    event.pointerType &&
+    event.pointerType !== "mouse" &&
+    event.pointerType !== "pen"
+  )
+    return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest("iframe")) {
+    hideMikuFollower();
+    return;
+  }
+  const role = mikuRoleForTarget(target);
+  if (role !== mikuFollowerRole) {
+    mikuFollowerRole = role;
+    const sprite = mikuFollowerEl.firstElementChild;
+    if (sprite) sprite.className = `miku-sprite miku-sprite--${role}`;
+  }
+  const hotspot = MIKU_HOTSPOTS[role];
+  mikuFollowerEl.style.opacity = "1";
+  mikuFollowerEl.style.transform = `translate(${event.clientX - hotspot[0]}px, ${event.clientY - hotspot[1]}px)`;
+}
+
+function syncMikuAnimation() {
+  if (!mikuFollowerEl) return;
+  const raw = os.storage.get(StorageKeys.mikuCursorAnimation);
+  const animated = raw == null || raw === true || raw === "true" || raw === "1";
+  mikuFollowerEl.dataset.static = String(!animated);
+}
+
 export function applyMikuCursor(enabled) {
   const styleId = "yukios-miku-cursor";
   const existing = $("#" + styleId);
   if (!enabled) {
     existing?.remove();
+    stopMikuFollower();
     return;
   }
-  if (existing) return;
-  const cursor = (role, x, y, fallback) =>
-    `url("${resolveIconUrl(`static/cursors/miku/${role}.webp`)}") ${x} ${y}, ${fallback}`;
+  if (existing) {
+    syncMikuAnimation();
+    return;
+  }
+  if (document.getElementById("yukios-custom-cursor")) return;
+  const spriteUrl = (role) =>
+    resolveIconUrl(`static/cursors/miku/${role}-sprite.webp`);
+  const stillUrl = (role) =>
+    resolveIconUrl(`static/cursors/miku/${role}.webp`);
   const el = createElement("style");
   el.id = styleId;
   el.textContent = `
-    html, body, body * { cursor: ${cursor("default", 0, 0, "auto")} !important; }
-    a, button, select, label, summary, [role="button"] { cursor: ${cursor("pointer", 5, 1, "pointer")} !important; }
-    input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"] { cursor: ${cursor("text", 15, 16, "text")} !important; }
-    [aria-busy="true"] { cursor: ${cursor("wait", 0, 0, "wait")} !important; }
-    :disabled { cursor: ${cursor("not-allowed", 15, 15, "not-allowed")} !important; }
-    [draggable="true"] { cursor: ${cursor("move", 15, 16, "move")} !important; }
+    html, body, body * { cursor: none !important; }
+    #yukios-miku-cursor-el .miku-sprite { width: 32px; height: 32px; background-repeat: no-repeat; }
+    #yukios-miku-cursor-el .miku-sprite--default { background-image: url("${spriteUrl("default")}"); animation: miku-frames-8 928ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--pointer { background-image: url("${spriteUrl("pointer")}"); animation: miku-frames-8 1228ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--wait { background-image: url("${spriteUrl("wait")}"); animation: miku-frames-8 928ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--text { background-image: url("${stillUrl("text")}"); }
+    #yukios-miku-cursor-el .miku-sprite--not-allowed { background-image: url("${stillUrl("not-allowed")}"); }
+    #yukios-miku-cursor-el .miku-sprite--move { background-image: url("${stillUrl("move")}"); }
+    @keyframes miku-frames-8 { to { background-position-x: -256px; } }
+    #yukios-miku-cursor-el[data-static="true"] .miku-sprite { animation: none; }
+    html[data-performance="potato"] #yukios-miku-cursor-el .miku-sprite { animation: none !important; }
   `;
   document.head.appendChild(el);
+  const follower = createElement("div");
+  follower.id = "yukios-miku-cursor-el";
+  follower.style.cssText =
+    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:2147483000;pointer-events:none;opacity:0;will-change:transform;";
+  const sprite = createElement("div");
+  sprite.className = "miku-sprite miku-sprite--default";
+  follower.appendChild(sprite);
+  document.body.appendChild(follower);
+  mikuFollowerEl = follower;
+  mikuFollowerRole = "default";
+  syncMikuAnimation();
+  const probe = new Image();
+  probe.onerror = () => {
+    document.getElementById(styleId)?.remove();
+    stopMikuFollower();
+  };
+  probe.src = spriteUrl("default");
+  document.addEventListener("pointermove", handleMikuPointerMove);
+  document.documentElement.addEventListener("mouseleave", hideMikuFollower);
 }
 
 export function applyDesktopStretchScrollDisabled(disabled) {

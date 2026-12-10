@@ -282,6 +282,10 @@ export class SettingsApp extends BaseApp {
           true,
         ),
         mikuCursor: parseBool(os.storage.get(StorageKeys.mikuCursor), true),
+        mikuCursorAnimation: parseBool(
+          os.storage.get(StorageKeys.mikuCursorAnimation),
+          true,
+        ),
         fontFamily: os.storage.get(StorageKeys.fontFamily) || "opensans",
         uiDensity: os.storage.get(StorageKeys.uiDensity) || "comfortable",
         sidebarCompact: parseBool(
