@@ -176,20 +176,22 @@
 }
 
 #workspace-bar {
+  --ws-h: 28px;
+  --ws-ink: var(--text-primary, #fff);
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 6px;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  margin-right: 4px;
+  gap: 2px;
+  padding: 0 8px 0 6px;
+  margin-right: 6px;
+  border-right: 1px solid color-mix(in srgb, var(--ws-ink) 10%, transparent);
   flex-shrink: 0;
 }
 
 .workspace-sep {
   width: 1px;
-  height: 16px;
-  background: rgba(255, 255, 255, 0.15);
-  margin: 0 2px;
+  height: 14px;
+  background: color-mix(in srgb, var(--ws-ink) 14%, transparent);
+  margin: 0 5px;
   flex-shrink: 0;
 }
 
@@ -198,58 +200,89 @@
 }
 
 .workspace-btn {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.6);
-  border-radius: var(--r-sm);
-  font-size: 12px;
-  cursor: pointer;
-  display: flex;
+  box-sizing: border-box;
+  height: var(--ws-h);
+  min-width: var(--ws-h);
+  margin: 0;
+  padding: 0 12px;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm, 7px);
+  color: color-mix(in srgb, var(--ws-ink) 62%, transparent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
   user-select: none;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.08s ease;
 }
 
 .workspace-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: color-mix(in srgb, var(--ws-ink) 9%, transparent);
+  color: var(--ws-ink);
+}
+
+.workspace-btn:active {
+  transform: scale(0.95);
+}
+
+.workspace-btn:focus-visible {
+  outline: 2px solid var(--brand, #5865f2);
+  outline-offset: 1px;
 }
 
 .workspace-btn.active {
-  background: var(--brand-dim);
-  border-color: var(--brand);
-  color: var(--text-primary);
+  background: color-mix(in srgb, var(--brand, #5865f2) 24%, transparent);
+  border-color: color-mix(in srgb, var(--brand, #5865f2) 55%, transparent);
+  color: var(--ws-ink);
 }
 
-.workspace-overview-btn {
-  padding: 3px 7px;
+.workspace-btn.workspace-overview-btn,
+.workspace-btn.workspace-add {
+  width: var(--ws-h);
+  padding: 0;
+}
+
+.workspace-overview-btn svg {
+  display: block;
 }
 
 .workspace-btn.workspace-add {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.08);
-  padding: 2px 8px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.4);
+  font-size: 17px;
+  font-weight: 300;
+  color: color-mix(in srgb, var(--ws-ink) 45%, transparent);
 }
 
 .workspace-btn.workspace-add:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ws-ink);
 }
 
 .workspace-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: -6px;
+  border-radius: var(--r-xs, 4px);
   font-size: 13px;
   line-height: 1;
-  opacity: 0.5;
-  margin-left: 2px;
-  border-radius: 3px;
-  padding: 0 2px;
+  opacity: 0.45;
 }
 
 .workspace-close:hover {
   opacity: 1;
-  background: var(--error-bg);
+  background: var(--error-bg, rgba(220, 50, 50, 0.4));
 }
 
 #workspace-overview {
