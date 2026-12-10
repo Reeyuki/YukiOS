@@ -11,14 +11,21 @@ export class SceneAudio {
     this.lastHoverId = null;
     this.footstepTimer = 0;
     this.prevMoving = false;
+    this.lastWalkPhase = 0;
     this.uiEnabled = true;
     this.footstepEnabled = true;
     this.ambientEnabled = true;
     this.masterVolume = 0.4;
     this.musicVolume = 0.6;
     this.effectsVolume = 1;
+    this.musicDuckTarget = 1;
     this.lastHoloHover = 0;
     this.noiseBuffer = null;
+    this.activeVoices = 0;
+    this.maxVoices = 32;
+    this.bufferCache = new Map();
+    this.musicSource = null;
+    this.musicSourceGain = null;
   }
 
   ensure() {
@@ -31,7 +38,7 @@ export class SceneAudio {
     this.sfxGain.gain.value = this.effectsVolume;
     this.sfxGain.connect(this.masterGain);
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = this.musicVolume;
+    this.musicGain.gain.value = this.musicVolume * this.musicDuckTarget;
     this.musicGain.connect(this.masterGain);
     this.createReverb();
   }
@@ -80,8 +87,128 @@ export class SceneAudio {
     return buffer;
   }
 
+  canPlayVoice() {
+    return this.activeVoices < this.maxVoices;
+  }
+
+  trackVoiceStart() {
+    this.activeVoices++;
+  }
+
+  trackVoiceEnd() {
+    this.activeVoices = Math.max(0, this.activeVoices - 1);
+  }
+
+  setMaxVoices(n) {
+    this.maxVoices = Math.max(4, n | 0);
+  }
+
+  syncListener() {
+    if (!this.ctx || !this.cameraGetter) return;
+    const cam = this.cameraGetter();
+    if (cam) this.updateListener(cam);
+  }
+
+  updateListener(camera) {
+    this.ensure();
+    if (!camera || !this.ctx || !this.ctx.listener) return;
+    const listener = this.ctx.listener;
+    const p = camera.position;
+    const px = p.x || 0;
+    const py = p.y || 0;
+    const pz = p.z || 0;
+    if (listener.positionX) {
+      const now = this.ctx.currentTime;
+      listener.positionX.setValueAtTime(px, now);
+      listener.positionY.setValueAtTime(py, now);
+      listener.positionZ.setValueAtTime(pz, now);
+    } else if (listener.setPosition) {
+      listener.setPosition(px, py, pz);
+    }
+    let fx = 0;
+    let fy = 0;
+    let fz = -1;
+    let ux = 0;
+    let uy = 1;
+    let uz = 0;
+    const m = camera.matrixWorld && camera.matrixWorld.elements;
+    if (m) {
+      fx = -m[8];
+      fy = -m[9];
+      fz = -m[10];
+      ux = m[4];
+      uy = m[5];
+      uz = m[6];
+    } else if (camera.getWorldDirection) {
+      const dir = this.listenerDir || {
+        x: 0,
+        y: 0,
+        z: -1,
+        set(x, y, z) {
+          this.x = x;
+          this.y = y;
+          this.z = z;
+        },
+      };
+      this.listenerDir = dir;
+      camera.getWorldDirection(dir);
+      fx = dir.x;
+      fy = dir.y;
+      fz = dir.z;
+      if (camera.up) {
+        ux = camera.up.x;
+        uy = camera.up.y;
+        uz = camera.up.z;
+      }
+    }
+    if (listener.forwardX) {
+      const now = this.ctx.currentTime;
+      listener.forwardX.setValueAtTime(fx, now);
+      listener.forwardY.setValueAtTime(fy, now);
+      listener.forwardZ.setValueAtTime(fz, now);
+      listener.upX.setValueAtTime(ux, now);
+      listener.upY.setValueAtTime(uy, now);
+      listener.upZ.setValueAtTime(uz, now);
+    } else if (listener.setOrientation) {
+      listener.setOrientation(fx, fy, fz, ux, uy, uz);
+    }
+  }
+
+  createPanner(pos) {
+    if (!this.ctx || !pos) return null;
+    const panner = this.ctx.createPanner();
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    panner.refDistance = 1;
+    panner.maxDistance = 12;
+    panner.rolloffFactor = 1.1;
+    const x = pos.x || 0;
+    const y = pos.y || 0;
+    const z = pos.z || 0;
+    if (panner.positionX) {
+      const now = this.ctx.currentTime;
+      panner.positionX.setValueAtTime(x, now);
+      panner.positionY.setValueAtTime(y, now);
+      panner.positionZ.setValueAtTime(z, now);
+    } else if (panner.setPosition) {
+      panner.setPosition(x, y, z);
+    }
+    return panner;
+  }
+
+  loadBuffer(url) {
+    this.ensure();
+    if (this.bufferCache.has(url)) return this.bufferCache.get(url);
+    const p = fetch(url)
+      .then((res) => res.arrayBuffer())
+      .then((data) => this.ctx.decodeAudioData(data.slice(0)));
+    this.bufferCache.set(url, p);
+    return p;
+  }
+
   playTone(freq, duration, opts = {}) {
     this.ensure();
+    if (!this.canPlayVoice()) return;
     const {
       type = "sine",
       volume = 0.1,
@@ -89,15 +216,28 @@ export class SceneAudio {
       delay = 0,
       filter = 0,
       pan = 0,
+      pos = null,
     } = opts;
+    if (pos) this.syncListener();
     const now = this.ctx.currentTime + delay;
     const osc = this.createOsc(type, freq);
     const gain = this.createGain(0);
-    if (pan) {
+    let output = gain;
+    if (pos) {
+      const panner = this.createPanner(pos);
+      if (panner) {
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+        output = panner;
+      } else {
+        gain.connect(this.sfxGain);
+      }
+    } else if (pan) {
       const panner = this.ctx.createStereoPanner();
       panner.pan.value = pan;
       gain.connect(panner);
       panner.connect(this.sfxGain);
+      output = panner;
     } else {
       gain.connect(this.sfxGain);
     }
@@ -116,17 +256,22 @@ export class SceneAudio {
       osc.frequency.linearRampToValueAtTime(freq + sweep, now + duration);
     gain.gain.setValueAtTime(volume, now + duration * 0.7);
     gain.gain.linearRampToValueAtTime(0, now + duration);
+    this.trackVoiceStart();
     osc.start(now);
     osc.stop(now + duration + 0.02);
     osc.onended = () => {
+      this.trackVoiceEnd();
       osc.disconnect();
       gain.disconnect();
+      if (output !== gain) output.disconnect();
     };
   }
 
   playNoise(duration, opts = {}) {
     this.ensure();
-    const { volume = 0.05, filter = 0, delay = 0, pan = 0 } = opts;
+    if (!this.canPlayVoice()) return;
+    const { volume = 0.05, filter = 0, delay = 0, pan = 0, pos = null } = opts;
+    if (pos) this.syncListener();
     const now = this.ctx.currentTime + delay;
     const buffer = this.getNoiseBuffer();
     const src = this.ctx.createBufferSource();
@@ -134,6 +279,7 @@ export class SceneAudio {
     src.loop = true;
 
     const gain = this.createGain(0);
+    let output = gain;
     if (filter) {
       const bp = this.ctx.createBiquadFilter();
       bp.type = "lowpass";
@@ -143,11 +289,21 @@ export class SceneAudio {
     } else {
       src.connect(gain);
     }
-    if (pan) {
+    if (pos) {
+      const panner = this.createPanner(pos);
+      if (panner) {
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+        output = panner;
+      } else {
+        gain.connect(this.sfxGain);
+      }
+    } else if (pan) {
       const panner = this.ctx.createStereoPanner();
       panner.pan.value = pan;
       gain.connect(panner);
       panner.connect(this.sfxGain);
+      output = panner;
     } else {
       gain.connect(this.sfxGain);
     }
@@ -155,20 +311,32 @@ export class SceneAudio {
     gain.gain.linearRampToValueAtTime(volume, now + 0.01);
     gain.gain.setValueAtTime(volume, now + duration * 0.7);
     gain.gain.linearRampToValueAtTime(0, now + duration);
+    this.trackVoiceStart();
     src.start(now);
     src.stop(now + duration + 0.02);
     src.onended = () => {
+      this.trackVoiceEnd();
       src.disconnect();
       gain.disconnect();
+      if (output !== gain) output.disconnect();
     };
   }
 
   playSweep(from, to, duration, opts = {}) {
     this.ensure();
-    const { type = "sine", volume = 0.1, delay = 0, filter = 0 } = opts;
+    if (!this.canPlayVoice()) return;
+    const {
+      type = "sine",
+      volume = 0.1,
+      delay = 0,
+      filter = 0,
+      pos = null,
+    } = opts;
+    if (pos) this.syncListener();
     const now = this.ctx.currentTime + delay;
     const osc = this.createOsc(type, from);
     const gain = this.createGain(0);
+    let output = gain;
     if (filter) {
       const bp = this.ctx.createBiquadFilter();
       bp.type = "lowpass";
@@ -178,17 +346,31 @@ export class SceneAudio {
     } else {
       osc.connect(gain);
     }
-    gain.connect(this.sfxGain);
+    if (pos) {
+      const panner = this.createPanner(pos);
+      if (panner) {
+        gain.connect(panner);
+        panner.connect(this.sfxGain);
+        output = panner;
+      } else {
+        gain.connect(this.sfxGain);
+      }
+    } else {
+      gain.connect(this.sfxGain);
+    }
     osc.frequency.linearRampToValueAtTime(to, now + duration);
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(volume, now + 0.005);
     gain.gain.setValueAtTime(volume, now + duration * 0.7);
     gain.gain.linearRampToValueAtTime(0, now + duration);
+    this.trackVoiceStart();
     osc.start(now);
     osc.stop(now + duration + 0.02);
     osc.onended = () => {
+      this.trackVoiceEnd();
       osc.disconnect();
       gain.disconnect();
+      if (output !== gain) output.disconnect();
     };
   }
 
@@ -204,21 +386,38 @@ export class SceneAudio {
 
   playReverbTone(freq, duration, opts = {}) {
     this.ensure();
-    const { type = "sine", volume = 0.1, delay = 0 } = opts;
+    if (!this.canPlayVoice()) return;
+    const { type = "sine", volume = 0.1, delay = 0, pos = null } = opts;
+    if (pos) this.syncListener();
     const now = this.ctx.currentTime + delay;
     const osc = this.createOsc(type, freq);
     const gain = this.createGain(0);
+    let output = gain;
     osc.connect(gain);
-    gain.connect(this.reverbNode);
+    if (pos) {
+      const panner = this.createPanner(pos);
+      if (panner) {
+        gain.connect(panner);
+        panner.connect(this.reverbNode);
+        output = panner;
+      } else {
+        gain.connect(this.reverbNode);
+      }
+    } else {
+      gain.connect(this.reverbNode);
+    }
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(volume, now + 0.01);
     gain.gain.setValueAtTime(volume, now + duration * 0.5);
     gain.gain.linearRampToValueAtTime(0, now + duration);
+    this.trackVoiceStart();
     osc.start(now);
     osc.stop(now + duration + 0.05);
     osc.onended = () => {
+      this.trackVoiceEnd();
       osc.disconnect();
       gain.disconnect();
+      if (output !== gain) output.disconnect();
     };
   }
 
@@ -233,6 +432,62 @@ export class SceneAudio {
     const g = this.ctx.createGain();
     g.gain.value = vol;
     return g;
+  }
+
+  playImpact(strength = 1, pos = null) {
+    if (!this.ambientEnabled) return;
+    this.ensure();
+    this.syncListener();
+    const s = Math.max(0.2, Math.min(6, strength));
+    const vol = Math.min(0.22, 0.03 + s * 0.025);
+    const dur = Math.min(0.18, 0.04 + s * 0.015);
+    const freq = Math.max(60, 180 - s * 12);
+    this.playNoise(dur, { volume: vol, filter: 180 + s * 40, pos });
+    this.playTone(freq, dur * 0.8, { type: "sine", volume: vol * 0.8, pos });
+    if (s > 2.5) {
+      this.playTone(900 + s * 60, 0.03, {
+        type: "triangle",
+        volume: Math.min(0.05, s * 0.008),
+        filter: 2600,
+        pos,
+      });
+    }
+  }
+
+  updateFootsteps(state = {}) {
+    const isMoving = !!state.isMoving;
+    const sprint = !!state.sprint;
+    const crouch = !!state.crouch;
+    const walkPhase = Number.isFinite(state.walkPhase) ? state.walkPhase : null;
+    const speed = Number.isFinite(state.speed) ? state.speed : sprint ? 4 : 2.5;
+    if (!this.footstepEnabled || !isMoving) {
+      this.prevMoving = false;
+      if (walkPhase !== null) this.lastWalkPhase = walkPhase;
+      return false;
+    }
+    const now = performance.now();
+    const interval = sprint ? 320 : 460;
+    let trigger = false;
+    if (walkPhase !== null) {
+      const prev = Number.isFinite(this.lastWalkPhase)
+        ? this.lastWalkPhase
+        : walkPhase;
+      trigger = this.prevMoving && prev > walkPhase + 0.2;
+      if (!trigger && !this.prevMoving) trigger = true;
+    } else {
+      trigger = now - (this.footstepTimer || 0) > interval;
+    }
+    if (trigger && now - (this.footstepTimer || 0) > 120) {
+      const intensity = Math.max(0.35, Math.min(1.2, speed / 4));
+      this.playFootstep(sprint, intensity, crouch);
+      this.footstepTimer = now;
+      this.prevMoving = true;
+      this.lastWalkPhase = walkPhase;
+      return true;
+    }
+    this.prevMoving = true;
+    this.lastWalkPhase = walkPhase;
+    return false;
   }
 
   playHover() {
@@ -357,10 +612,12 @@ export class SceneAudio {
     let pan = 0;
     let pitch = 0;
     let bright = false;
+    let pos = null;
     if (opts && typeof opts === "object") {
       pan = Math.max(-0.6, Math.min(0.6, opts.pan || 0));
       pitch = opts.pitch || 0;
       bright = !!opts.bright;
+      pos = opts.pos || null;
     } else if (typeof opts === "number") {
       pan = opts;
     }
@@ -385,6 +642,7 @@ export class SceneAudio {
       filter: 3400,
       pan,
       sweep: 55,
+      pos,
     });
     this.playTone(f2, 0.085, {
       type: "sine",
@@ -392,12 +650,14 @@ export class SceneAudio {
       delay: 0.018,
       filter: 4200,
       pan: pan * 0.5,
+      pos,
     });
-    this.playNoise(0.018, { volume: 0.016, filter: 5200, pan: pan * 0.3 });
+    this.playNoise(0.018, { volume: 0.016, filter: 5200, pan: pan * 0.3, pos });
     this.playReverbTone(f3, 0.16, {
       type: "sine",
       volume: bright ? 0.022 : 0.014,
       delay: 0.022,
+      pos,
     });
     if (bright)
       this.playTone(f1 * 0.5, 0.09, {
@@ -406,24 +666,25 @@ export class SceneAudio {
         delay: 0.01,
         filter: 1800,
         pan: pan * 0.2,
+        pos,
       });
   }
 
-  playHoloClick() {
+  playHoloClick(pos = null) {
     if (!this.uiEnabled) return;
-    this.playTone(800, 0.06, { type: "sine", volume: 0.1 });
-    this.playTone(1200, 0.06, { type: "sine", volume: 0.06, delay: 0.02 });
+    this.playTone(800, 0.06, { type: "sine", volume: 0.1, pos });
+    this.playTone(1200, 0.06, { type: "sine", volume: 0.06, delay: 0.02, pos });
   }
 
-  playHoloPage() {
+  playHoloPage(pos = null) {
     if (!this.uiEnabled) return;
-    this.playNoise(0.04, { volume: 0.03, filter: 1000 });
-    this.playTone(600, 0.06, { type: "sine", volume: 0.07, delay: 0.03 });
+    this.playNoise(0.04, { volume: 0.03, filter: 1000, pos });
+    this.playTone(600, 0.06, { type: "sine", volume: 0.07, delay: 0.03, pos });
   }
 
-  playHoloDot() {
+  playHoloDot(pos = null) {
     if (!this.uiEnabled) return;
-    this.playTone(1000, 0.03, { type: "sine", volume: 0.05 });
+    this.playTone(1000, 0.03, { type: "sine", volume: 0.05, pos });
   }
 
   playTabSwitch() {
@@ -795,6 +1056,39 @@ export class SceneAudio {
     this.playSweepTone(300, 500, 0.4, { type: "triangle", volume: 0.04 });
   }
 
+  playPC(pos = null) {
+    if (!this.ambientEnabled) return;
+    this.playTone(120, 0.08, {
+      type: "sawtooth",
+      volume: 0.02,
+      filter: 500,
+      pos,
+    });
+    this.playNoise(0.06, { volume: 0.01, filter: 900, pos });
+  }
+
+  playRadio(pos = null) {
+    if (!this.ambientEnabled) return;
+    this.playTone(220, 0.12, {
+      type: "triangle",
+      volume: 0.03,
+      filter: 1200,
+      pos,
+    });
+    this.playTone(330, 0.12, { type: "sine", volume: 0.02, delay: 0.03, pos });
+  }
+
+  playLamp(pos = null) {
+    if (!this.ambientEnabled) return;
+    this.playTone(1800, 0.04, {
+      type: "sine",
+      volume: 0.015,
+      filter: 3000,
+      pos,
+    });
+    this.playNoise(0.03, { volume: 0.008, filter: 2200, pos });
+  }
+
   playScreenshot() {
     if (!this.uiEnabled) return;
     this.playNoise(0.03, { volume: 0.06, filter: 3000 });
@@ -880,11 +1174,14 @@ export class SceneAudio {
 
   startMusic(url) {
     this.ensure();
-    fetch(url)
-      .then((res) => res.arrayBuffer())
-      .then((data) => this.ctx.decodeAudioData(data))
+    this.loadBuffer(url)
       .then((buffer) => {
         if (!this.ctx) return;
+        if (this.musicSource) {
+          try {
+            this.musicSource.stop();
+          } catch {}
+        }
         const src = this.ctx.createBufferSource();
         src.buffer = buffer;
         src.loop = true;
@@ -892,8 +1189,20 @@ export class SceneAudio {
         src.connect(gain);
         gain.connect(this.musicGain);
         src.start();
+        this.musicSource = src;
+        this.musicSourceGain = gain;
       })
       .catch(() => {});
+  }
+
+  setMusicDucked(ducked) {
+    this.musicDuckTarget = ducked ? 0.25 : 1;
+    if (!this.ctx || !this.musicGain) return;
+    const now = this.ctx.currentTime;
+    const target = this.musicVolume * this.musicDuckTarget;
+    this.musicGain.gain.cancelScheduledValues(now);
+    this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, now);
+    this.musicGain.gain.linearRampToValueAtTime(target, now + 0.15);
   }
 
   setMasterVolume(v) {
@@ -903,7 +1212,7 @@ export class SceneAudio {
 
   setMusicVolume(v) {
     this.musicVolume = v;
-    if (this.musicGain) this.musicGain.gain.value = v;
+    if (this.musicGain) this.musicGain.gain.value = v * this.musicDuckTarget;
   }
 
   setEffectsVolume(v) {
@@ -928,6 +1237,11 @@ export class SceneAudio {
   }
 
   dispose() {
+    if (this.musicSource) {
+      try {
+        this.musicSource.stop();
+      } catch {}
+    }
     if (this.ctx) {
       this.ctx.close();
       this.ctx = null;
@@ -938,5 +1252,9 @@ export class SceneAudio {
     this.reverbMix = null;
     this.reverbNode = null;
     this.noiseBuffer = null;
+    this.musicSource = null;
+    this.musicSourceGain = null;
+    this.bufferCache.clear();
+    this.activeVoices = 0;
   }
 }

@@ -1,5 +1,13 @@
 import * as CANNON from "cannon-es";
 
+const WINDOW = { halfW: 0.6, halfH: 0.5, centerY: 1.5 };
+const CEILING_Y = 3;
+const SOLVER_ITERATIONS = 12;
+const FIXED_STEP = 1 / 120;
+const MAX_SUB_STEPS = 4;
+const MAX_DT = 0.033;
+const IMPACT_THRESHOLD = 0.5;
+
 export class GameCasePhysics {
   constructor(bounds, colliders) {
     this.bounds = bounds;
@@ -10,7 +18,7 @@ export class GameCasePhysics {
     });
     this.world.broadphase = new CANNON.SAPBroadphase(this.world);
     this.world.allowSleep = true;
-    this.world.solver.iterations = 20;
+    this.world.solver.iterations = SOLVER_ITERATIONS;
 
     const def = this.world.defaultContactMaterial;
     def.friction = 0.8;
@@ -20,12 +28,28 @@ export class GameCasePhysics {
 
     this.timeScale = 1;
     this.timeScaleTarget = 1;
-    this.prevPos = new Map();
+    this.trackBodies = [];
+    this.trackPrev = [];
     this.partitions = [];
+    this.colliderBoxes = [];
     this.defaultFriction = 0.8;
     this.defaultRestitution = 0.03;
     this.MAX_BODY_SPEED = 6;
     this.bodyHalf = { x: 0, y: 0, z: 0 };
+    this.onImpact = null;
+    this.impactThreshold = IMPACT_THRESHOLD;
+    this.handleCollide = (event) => {
+      const fn = this.onImpact;
+      if (!fn) return;
+      const contact = event.contact;
+      const strength =
+        contact && typeof contact.getImpactVelocityAlongNormal === "function"
+          ? Math.abs(contact.getImpactVelocityAlongNormal())
+          : 0;
+      if (strength < this.impactThreshold) return;
+      fn(event.body, event.target, strength);
+    };
+    this.world.addEventListener("collide", this.handleCollide);
 
     this.setupWalls();
     this.setupColliders();
@@ -33,36 +57,39 @@ export class GameCasePhysics {
   }
 
   setupPartitions() {
-    this.partitions = [];
-    for (const col of this.colliders) {
+    this.partitions.length = 0;
+    for (let i = 0; i < this.colliderBoxes.length; i++) {
+      const col = this.colliderBoxes[i];
       if (col.label !== "partition") continue;
       this.partitions.push({
-        x: (col.min.x + col.max.x) / 2,
+        x: col.cx,
         half: 0.05,
-        z0: col.min.z,
-        z1: col.max.z,
+        z0: col.minZ,
+        z1: col.maxZ,
       });
     }
   }
 
   bodyHalfSize(body) {
-    const s = body.shapes && body.shapes[0];
-    if (s && s.halfExtents) {
-      this.bodyHalf.x = s.halfExtents.x;
-      this.bodyHalf.y = s.halfExtents.y;
-      this.bodyHalf.z = s.halfExtents.z;
-      return this.bodyHalf;
+    const shape = body.shapes && body.shapes[0];
+    const half = this.bodyHalf;
+    if (shape && shape.halfExtents) {
+      half.x = shape.halfExtents.x;
+      half.y = shape.halfExtents.y;
+      half.z = shape.halfExtents.z;
+      return half;
     }
-    if (s && typeof s.radius === "number") {
-      this.bodyHalf.x = s.radius;
-      this.bodyHalf.y = s.radius;
-      this.bodyHalf.z = s.radius;
-      return this.bodyHalf;
+    if (shape && typeof shape.radius === "number") {
+      const r = shape.radius;
+      half.x = r;
+      half.y = r;
+      half.z = r;
+      return half;
     }
-    this.bodyHalf.x = 0.05;
-    this.bodyHalf.y = 0.05;
-    this.bodyHalf.z = 0.05;
-    return this.bodyHalf;
+    half.x = 0.05;
+    half.y = 0.05;
+    half.z = 0.05;
+    return half;
   }
 
   setupWalls() {
@@ -77,7 +104,7 @@ export class GameCasePhysics {
     const ceil = new CANNON.Body({ mass: 0 });
     ceil.addShape(shape);
     ceil.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), Math.PI / 2);
-    ceil.position.set(0, 3, 0);
+    ceil.position.set(0, CEILING_Y, 0);
     this.world.addBody(ceil);
 
     const left = new CANNON.Body({ mass: 0 });
@@ -97,16 +124,16 @@ export class GameCasePhysics {
     back.position.set(0, 1.5, b.minZ);
     this.world.addBody(back);
 
-    const winHalfW = 0.6;
-    const winHalfH = 0.5;
-    const winCenterY = 1.5;
+    const winHalfW = WINDOW.halfW;
+    const winHalfH = WINDOW.halfH;
+    const winCenterY = WINDOW.centerY;
     const winBottom = winCenterY - winHalfH;
     const winTop = winCenterY + winHalfH;
     const winLeft = -winHalfW;
     const winRight = winHalfW;
     const wallZ = b.maxZ;
     const wallThick = 0.05;
-    const seg = (cx, cy, hx, hy) => {
+    const addSeg = (cx, cy, hx, hy) => {
       const body = new CANNON.Body({
         mass: 0,
         shape: new CANNON.Box(new CANNON.Vec3(hx, hy, wallThick)),
@@ -114,28 +141,50 @@ export class GameCasePhysics {
       body.position.set(cx, cy, wallZ);
       this.world.addBody(body);
     };
-    seg(0, winBottom / 2, 5, winBottom / 2);
-    seg(0, (winTop + 3) / 2, 5, (3 - winTop) / 2);
-    seg((b.minX + winLeft) / 2, winCenterY, (winLeft - b.minX) / 2, winHalfH);
-    seg((winRight + b.maxX) / 2, winCenterY, (b.maxX - winRight) / 2, winHalfH);
+    addSeg(0, winBottom / 2, 5, winBottom / 2);
+    addSeg(0, (winTop + CEILING_Y) / 2, 5, (CEILING_Y - winTop) / 2);
+    addSeg(
+      (b.minX + winLeft) / 2,
+      winCenterY,
+      (winLeft - b.minX) / 2,
+      winHalfH,
+    );
+    addSeg(
+      (winRight + b.maxX) / 2,
+      winCenterY,
+      (b.maxX - winRight) / 2,
+      winHalfH,
+    );
   }
 
   setupColliders() {
-    for (const col of this.colliders) {
-      const sx = (col.max.x - col.min.x) / 2;
-      const sy = (col.max.y - col.min.y) / 2;
-      const sz = (col.max.z - col.min.z) / 2;
-      if (sx <= 0 || sy <= 0 || sz <= 0) continue;
+    this.colliderBoxes.length = 0;
+    for (let i = 0; i < this.colliders.length; i++) {
+      const col = this.colliders[i];
+      const halfX = (col.max.x - col.min.x) / 2;
+      const halfY = (col.max.y - col.min.y) / 2;
+      const halfZ = (col.max.z - col.min.z) / 2;
+      if (halfX <= 0 || halfY <= 0 || halfZ <= 0) continue;
+      const cx = (col.min.x + col.max.x) / 2;
+      const cy = (col.min.y + col.max.y) / 2;
+      const cz = (col.min.z + col.max.z) / 2;
       const body = new CANNON.Body({
         mass: 0,
-        shape: new CANNON.Box(new CANNON.Vec3(sx, sy, sz)),
+        shape: new CANNON.Box(new CANNON.Vec3(halfX, halfY, halfZ)),
       });
-      body.position.set(
-        (col.min.x + col.max.x) / 2,
-        (col.min.y + col.max.y) / 2,
-        (col.min.z + col.max.z) / 2,
-      );
+      body.position.set(cx, cy, cz);
       this.world.addBody(body);
+      this.colliderBoxes.push({
+        label: col.label,
+        halfX,
+        halfY,
+        halfZ,
+        cx,
+        cy,
+        cz,
+        minZ: col.min.z,
+        maxZ: col.max.z,
+      });
     }
   }
 
@@ -167,6 +216,10 @@ export class GameCasePhysics {
     this.timeScaleTarget = scale;
   }
 
+  setImpactListener(fn) {
+    this.onImpact = typeof fn === "function" ? fn : null;
+  }
+
   setRubberRoom(enabled) {
     const mat = this.world.defaultContactMaterial;
     if (enabled) {
@@ -181,110 +234,109 @@ export class GameCasePhysics {
   update(gameCases, delta, ballBody) {
     this.timeScale +=
       (this.timeScaleTarget - this.timeScale) * Math.min(1, delta * 8);
-    this.prevPos.clear();
-    for (const gameCase of gameCases) {
-      if (gameCase.grabbed) continue;
-      if (!gameCase.body) continue;
-      this.prevPos.set(gameCase.body, {
-        x: gameCase.body.position.x,
-        z: gameCase.body.position.z,
-      });
+    this.trackBodies.length = 0;
+
+    for (let i = 0; i < gameCases.length; i++) {
+      const gameCase = gameCases[i];
+      if (gameCase.grabbed || !gameCase.body) continue;
+      this.track(gameCase.body);
     }
     if (ballBody && ballBody.type !== CANNON.Body.KINEMATIC) {
-      this.prevPos.set(ballBody, {
-        x: ballBody.position.x,
-        z: ballBody.position.z,
-      });
+      this.track(ballBody);
     }
 
-    for (const gameCase of gameCases) {
+    let anyAwake = false;
+    if (ballBody && ballBody.sleepState === 0) anyAwake = true;
+
+    for (let i = 0; i < gameCases.length; i++) {
+      const gameCase = gameCases[i];
+      const body = gameCase.body;
+      if (!body) continue;
+      if (!gameCase.grabbed && !anyAwake && body.sleepState === 0) {
+        anyAwake = true;
+      }
       if (!gameCase.grabbed) continue;
-      if (gameCase.body.type !== CANNON.Body.KINEMATIC) {
-        gameCase.body.type = CANNON.Body.KINEMATIC;
-        gameCase.body.velocity.set(0, 0, 0);
-        gameCase.body.angularVelocity.set(0, 0, 0);
-        gameCase.body.allowSleep = false;
-        gameCase.body.wakeUp();
+      if (body.type !== CANNON.Body.KINEMATIC) {
+        body.type = CANNON.Body.KINEMATIC;
+        body.velocity.set(0, 0, 0);
+        body.angularVelocity.set(0, 0, 0);
+        body.allowSleep = false;
+        body.wakeUp();
       }
-      gameCase.body.position.set(
-        gameCase.mesh.position.x,
-        gameCase.mesh.position.y,
-        gameCase.mesh.position.z,
-      );
-      gameCase.body.quaternion.set(
-        gameCase.mesh.quaternion.x,
-        gameCase.mesh.quaternion.y,
-        gameCase.mesh.quaternion.z,
-        gameCase.mesh.quaternion.w,
+      const mesh = gameCase.mesh;
+      body.position.set(mesh.position.x, mesh.position.y, mesh.position.z);
+      body.quaternion.set(
+        mesh.quaternion.x,
+        mesh.quaternion.y,
+        mesh.quaternion.z,
+        mesh.quaternion.w,
       );
     }
 
-    const stepped = Math.min(delta, 0.033) * this.timeScale;
-
-    let anyAwake = ballBody && ballBody.sleepState === 0;
-    if (!anyAwake) {
-      for (const gameCase of gameCases) {
-        if (
-          gameCase.grabbed ||
-          (gameCase.body && gameCase.body.sleepState === 0)
-        ) {
-          anyAwake = true;
-          break;
-        }
-      }
-    }
     if (anyAwake) {
-      this.world.step(1 / 120, stepped, 4);
+      const stepped = Math.min(delta, MAX_DT) * this.timeScale;
+      this.world.step(FIXED_STEP, stepped, MAX_SUB_STEPS);
     }
 
-    this.clampTunnels();
-    this.clampToBounds();
-    this.clampSpeed();
-    this.pushOutOfColliders();
+    this.constrainTracked();
 
-    for (const gameCase of gameCases) {
-      if (gameCase.grabbed) continue;
-      gameCase.mesh.position.set(
-        gameCase.body.position.x,
-        gameCase.body.position.y,
-        gameCase.body.position.z,
+    for (let i = 0; i < gameCases.length; i++) {
+      const gameCase = gameCases[i];
+      if (gameCase.grabbed || !gameCase.body) continue;
+      const body = gameCase.body;
+      const mesh = gameCase.mesh;
+      mesh.position.set(body.position.x, body.position.y, body.position.z);
+      mesh.quaternion.set(
+        body.quaternion.x,
+        body.quaternion.y,
+        body.quaternion.z,
+        body.quaternion.w,
       );
-      gameCase.mesh.quaternion.set(
-        gameCase.body.quaternion.x,
-        gameCase.body.quaternion.y,
-        gameCase.body.quaternion.z,
-        gameCase.body.quaternion.w,
-      );
-      gameCase.pos.copy(gameCase.mesh.position);
+      gameCase.pos.copy(mesh.position);
     }
   }
 
-  clampTunnels() {
-    for (const [body, prev] of this.prevPos.entries()) {
+  track(body) {
+    const i = this.trackBodies.length;
+    let prev = this.trackPrev[i];
+    if (!prev) {
+      prev = { x: 0, z: 0 };
+      this.trackPrev[i] = prev;
+    }
+    prev.x = body.position.x;
+    prev.z = body.position.z;
+    this.trackBodies.push(body);
+  }
+
+  constrainTracked() {
+    const b = this.bounds;
+    const maxSpeed = this.MAX_BODY_SPEED;
+    const winHalfW = WINDOW.halfW;
+    const winHalfH = WINDOW.halfH;
+    const winCenterY = WINDOW.centerY;
+    const winBottom = winCenterY - winHalfH;
+    const winTop = winCenterY + winHalfH;
+
+    for (let i = 0; i < this.trackBodies.length; i++) {
+      const body = this.trackBodies[i];
       if (body.type === CANNON.Body.KINEMATIC) continue;
       const half = this.bodyHalfSize(body);
       const p = body.position;
-      for (const wall of this.partitions) {
+      const v = body.velocity;
+      const prev = this.trackPrev[i];
+
+      for (let j = 0; j < this.partitions.length; j++) {
+        const wall = this.partitions[j];
         const zOverlaps = p.z + half.z > wall.z0 && p.z - half.z < wall.z1;
         if (!zOverlaps) continue;
         const prevSide = prev.x < wall.x ? -1 : 1;
         const curSide = p.x < wall.x ? -1 : 1;
         if (prevSide === curSide) continue;
-        const targetX = wall.x + prevSide * (wall.half + half.x + 0.02);
-        body.position.x = targetX;
-        body.velocity.x = prevSide * Math.abs(body.velocity.x) * 0.3;
+        p.x = wall.x + prevSide * (wall.half + half.x + 0.02);
+        v.x = prevSide * Math.abs(v.x) * 0.3;
         body.wakeUp();
       }
-    }
-  }
 
-  clampToBounds() {
-    const b = this.bounds;
-    for (const [body] of this.prevPos.entries()) {
-      if (body.type === CANNON.Body.KINEMATIC) continue;
-      const half = this.bodyHalfSize(body);
-      const p = body.position;
-      const v = body.velocity;
       if (p.x < b.minX) {
         p.x = b.minX + half.x + 0.02;
         v.x = Math.abs(v.x) * 0.2;
@@ -296,14 +348,9 @@ export class GameCasePhysics {
         p.z = b.minZ + half.z + 0.02;
         v.z = Math.abs(v.z) * 0.2;
       } else if (p.z > b.maxZ) {
-        const winHalfW = 0.6;
-        const winHalfH = 0.5;
-        const winCenterY = 1.5;
         const isSmall = half.x < 0.18 && half.z < 0.18 && half.y < 0.22;
         const inWindowX = p.x > -winHalfW + half.x && p.x < winHalfW - half.x;
-        const inWindowY =
-          p.y > winCenterY - winHalfH + half.y &&
-          p.y < winCenterY + winHalfH - half.y;
+        const inWindowY = p.y > winBottom + half.y && p.y < winTop - half.y;
         if (isSmall && inWindowX && inWindowY) {
           const maxInside = b.maxZ + 0.3;
           if (p.z > maxInside - half.z) {
@@ -318,50 +365,28 @@ export class GameCasePhysics {
       if (p.y < 0) {
         p.y = half.y + 0.02;
         v.y = Math.max(v.y, 0);
-      } else if (p.y > 3) {
-        p.y = 3 - half.y;
+      } else if (p.y > CEILING_Y) {
+        p.y = CEILING_Y - half.y;
         v.y = -Math.abs(v.y) * 0.2;
       }
-    }
-  }
 
-  clampSpeed() {
-    for (const [body] of this.prevPos.entries()) {
-      if (body.type === CANNON.Body.KINEMATIC) continue;
-      const v = body.velocity;
-      const cap = body.maxSpeed || this.MAX_BODY_SPEED;
+      const cap = body.maxSpeed || maxSpeed;
       const lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
       if (lenSq > cap * cap) {
         const k = cap / Math.sqrt(lenSq);
         v.x *= k;
         v.y *= k;
         v.z *= k;
-      } else if (
-        cap > this.MAX_BODY_SPEED &&
-        lenSq < this.MAX_BODY_SPEED * this.MAX_BODY_SPEED
-      ) {
-        body.maxSpeed = this.MAX_BODY_SPEED;
+      } else if (cap > maxSpeed && lenSq < maxSpeed * maxSpeed) {
+        body.maxSpeed = maxSpeed;
       }
-    }
-  }
 
-  pushOutOfColliders() {
-    for (const [body] of this.prevPos.entries()) {
-      if (body.type === CANNON.Body.KINEMATIC) continue;
       if (!body.collisionResponse) continue;
-      const half = this.bodyHalfSize(body);
-      for (const col of this.colliders) {
-        const halfX = (col.max.x - col.min.x) / 2;
-        const halfY = (col.max.y - col.min.y) / 2;
-        const halfZ = (col.max.z - col.min.z) / 2;
-        if (halfX <= 0 || halfY <= 0 || halfZ <= 0) continue;
-        const cx = (col.min.x + col.max.x) / 2;
-        const cy = (col.min.y + col.max.y) / 2;
-        const cz = (col.min.z + col.max.z) / 2;
-        const p = body.position;
-        const ox = half.x + halfX - Math.abs(p.x - cx);
-        const oy = half.y + halfY - Math.abs(p.y - cy);
-        const oz = half.z + halfZ - Math.abs(p.z - cz);
+      for (let j = 0; j < this.colliderBoxes.length; j++) {
+        const col = this.colliderBoxes[j];
+        const ox = half.x + col.halfX - Math.abs(p.x - col.cx);
+        const oy = half.y + col.halfY - Math.abs(p.y - col.cy);
+        const oz = half.z + col.halfZ - Math.abs(p.z - col.cz);
         if (ox <= 0 || oy <= 0 || oz <= 0) continue;
         let choose = "x";
         let min = ox;
@@ -369,23 +394,25 @@ export class GameCasePhysics {
           choose = "z";
           min = oz;
         }
-        if (oy < min) {
-          if (p.y >= cy) {
-            choose = "y";
-            min = oy;
-          }
+        if (oy < min && p.y >= col.cy) {
+          choose = "y";
+          min = oy;
         }
         if (choose === "x") {
           p.x =
-            p.x < cx ? cx - halfX - half.x - 0.02 : cx + halfX + half.x + 0.02;
-          body.velocity.x = body.velocity.x * 0.2;
+            p.x < col.cx
+              ? col.cx - col.halfX - half.x - 0.02
+              : col.cx + col.halfX + half.x + 0.02;
+          v.x *= 0.2;
         } else if (choose === "y") {
-          p.y = cy + halfY + half.y + 0.02;
-          body.velocity.y = body.velocity.y * 0.2;
+          p.y = col.cy + col.halfY + half.y + 0.02;
+          v.y *= 0.2;
         } else {
           p.z =
-            p.z < cz ? cz - halfZ - half.z - 0.02 : cz + halfZ + half.z + 0.02;
-          body.velocity.z = body.velocity.z * 0.2;
+            p.z < col.cz
+              ? col.cz - col.halfZ - half.z - 0.02
+              : col.cz + col.halfZ + half.z + 0.02;
+          v.z *= 0.2;
         }
         body.wakeUp();
       }
@@ -393,6 +420,9 @@ export class GameCasePhysics {
   }
 
   destroy() {
+    if (this.handleCollide) {
+      this.world.removeEventListener("collide", this.handleCollide);
+    }
     while (this.world.bodies.length > 0) {
       this.world.removeBody(this.world.bodies[0]);
     }

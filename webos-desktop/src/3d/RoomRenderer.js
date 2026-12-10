@@ -4,6 +4,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutlinePass } from "three/examples/jsm/postprocessing/OutlinePass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { EXRLoader } from "three/examples/jsm/loaders/EXRLoader.js";
 import { CDN_BASES } from "../shared/assetResolver.js";
@@ -44,11 +45,29 @@ export class RoomRenderer {
     this.chairGroup = null;
     this.glowStripLight = null;
     this.hdriEnvMap = null;
+    this.hdriSourceTexture = null;
     this.isDay = false;
+    this.dayNightTarget = 0;
+    this.dayNightBlend = 0;
+    this.dayNightFrom = null;
+    this.dayNightTo = null;
+    this.dayNightDuration = 1.5;
     this.quality = null;
     this.outlinePass = null;
+    this.finishPass = null;
+    this.finishUniforms = null;
     this.bloomResolutionMult = 0.5;
     this.fogEnabled = true;
+    this.rafId = 0;
+    this.boundAnimate = null;
+    this.frameCount = 0;
+    this.shadowInterval = 2;
+    this.shadowFrame = 0;
+    this.mirrorInterval = 2;
+    this.dustUniforms = null;
+    this.mirrorFrames = [];
+    this.reusableColorA = null;
+    this.reusableColorB = null;
   }
 
   async init() {
@@ -67,27 +86,35 @@ export class RoomRenderer {
     this.scene.add(this.camera);
 
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false,
       powerPreference: "high-performance",
     });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.2;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.container.appendChild(this.renderer.domElement);
 
     this.composer = new EffectComposer(this.renderer);
+    this.applyComposerSamples(0);
     const renderPass = new RenderPass(this.scene, this.camera);
     this.composer.addPass(renderPass);
 
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(w / 2, h / 2),
-      0.4,
+      new THREE.Vector2(
+        Math.max(1, Math.floor(w * 0.5)),
+        Math.max(1, Math.floor(h * 0.5)),
+      ),
+      0.35,
       0.2,
-      0.1,
+      0.12,
     );
+    this.bloomPass.enabled = true;
     this.composer.addPass(this.bloomPass);
 
     this.outlinePass = new OutlinePass(
@@ -97,20 +124,82 @@ export class RoomRenderer {
     );
     this.outlinePass.visibleEdgeColor.setHex(0xffffff);
     this.outlinePass.hiddenEdgeColor.setHex(0x16162a);
-    this.outlinePass.edgeGlow = 0.6;
-    this.outlinePass.edgeThickness = 2;
-    this.outlinePass.edgeStrength = 6;
+    this.outlinePass.edgeGlow = 0.5;
+    this.outlinePass.edgeThickness = 1.5;
+    this.outlinePass.edgeStrength = 4;
     this.outlinePass.enabled = false;
     this.composer.addPass(this.outlinePass);
 
+    this.finishUniforms = {
+      tDiffuse: { value: null },
+      uTime: { value: 0 },
+      uResolution: { value: new THREE.Vector2(w, h) },
+      uVignette: { value: 0.28 },
+      uGrain: { value: 0.018 },
+      uAberration: { value: 0.0012 },
+      uGradeWarm: { value: 0.03 },
+      uGradeCool: { value: 0.02 },
+    };
+    this.finishPass = new ShaderPass({
+      uniforms: this.finishUniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float uTime;
+        uniform vec2 uResolution;
+        uniform float uVignette;
+        uniform float uGrain;
+        uniform float uAberration;
+        uniform float uGradeWarm;
+        uniform float uGradeCool;
+        varying vec2 vUv;
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7)) + uTime * 24.0) * 43758.5453);
+        }
+        void main() {
+          vec2 centered = vUv - 0.5;
+          float dist = length(centered);
+          vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
+          float edge = smoothstep(0.18, 0.72, dist);
+          float ca = uAberration * edge;
+          vec2 off = dir * ca;
+          vec4 color;
+          color.r = texture2D(tDiffuse, clamp(vUv + off, 0.0, 1.0)).r;
+          color.g = texture2D(tDiffuse, vUv).g;
+          color.b = texture2D(tDiffuse, clamp(vUv - off, 0.0, 1.0)).b;
+          color.a = 1.0;
+          float vignette = 1.0 - smoothstep(0.28, 0.86, dist) * uVignette;
+          color.rgb *= vignette;
+          float grain = (hash(vUv * uResolution) - 0.5) * uGrain;
+          color.rgb += grain;
+          float luma = dot(color.rgb, vec3(0.2126, 0.7152, 0.0722));
+          vec3 cool = vec3(-0.01, 0.0, 0.015) * uGradeCool;
+          vec3 warm = vec3(0.02, 0.008, -0.01) * uGradeWarm;
+          float warmMix = smoothstep(0.2, 0.9, luma);
+          color.rgb += mix(cool, warm, warmMix);
+          color.rgb = clamp(color.rgb, 0.0, 1.0);
+          gl_FragColor = color;
+        }
+      `,
+    });
+    this.finishPass.enabled = true;
+    this.composer.addPass(this.finishPass);
+
     this.clock = new THREE.Clock();
-    this.mirrorRes = 512;
+    this.mirrorRes = 256;
+    this.mirrorInterval = 3;
 
     this.buildRoom();
 
     this.setupLighting();
 
-    const skyPromise = this.buildSkybox();
+    this.buildSkybox();
 
     this.buildMirror();
 
@@ -119,12 +208,28 @@ export class RoomRenderer {
 
     this.refreshArtStyle();
 
-    this.toggleDayNight();
-    this.toggleDayNight();
+    this.applyDayNightState(false, true);
+    this.dayNightTarget = 0;
+    this.dayNightBlend = 1;
 
     this.collectWAILAMeshes();
     this.running = true;
+    this.boundAnimate = () => this.animate();
     this.animate();
+  }
+
+  applyComposerSamples(samples) {
+    if (!this.composer) return;
+    const targets = [this.composer.renderTarget1, this.composer.renderTarget2];
+    for (const rt of targets) {
+      if (!rt || rt.samples === samples) continue;
+      rt.samples = samples;
+      rt.dispose();
+    }
+  }
+
+  markShadowsDirty() {
+    this.shadowFrame = this.shadowInterval;
   }
 
   buildRoom() {
@@ -893,23 +998,51 @@ export class RoomRenderer {
   async buildSkybox() {
     const T = this.THREE;
 
-    this.scene.background = new T.Color(0x0a0a18);
+    if (this.scene) this.scene.background = new T.Color(0x0a0a18);
 
     try {
       const loader = new EXRLoader();
       const texture = await loader.loadAsync(
         CDN_BASES.MAIN + "/webos-desktop/public/skybox/cosmic.exr",
       );
+      if (!this.renderer || !this.scene) {
+        if (texture && typeof texture.dispose === "function") texture.dispose();
+        return;
+      }
+      this.hdriSourceTexture = texture;
 
       const pmremGenerator = new T.PMREMGenerator(this.renderer);
       pmremGenerator.compileEquirectangularShader();
-      this.hdriEnvMap = pmremGenerator.fromEquirectangular(texture).texture;
+      const envTarget = pmremGenerator.fromEquirectangular(texture);
+      const nextEnvMap = envTarget.texture;
       pmremGenerator.dispose();
+      envTarget.dispose();
+      if (texture && typeof texture.dispose === "function") {
+        texture.dispose();
+        this.hdriSourceTexture = null;
+      }
 
-      this.scene.background = this.hdriEnvMap;
-      this.scene.environment = this.hdriEnvMap;
+      if (!this.renderer || !this.scene) {
+        if (nextEnvMap && typeof nextEnvMap.dispose === "function")
+          nextEnvMap.dispose();
+        return;
+      }
+
+      if (this.hdriEnvMap && this.hdriEnvMap !== nextEnvMap) {
+        this.hdriEnvMap.dispose();
+      }
+      this.hdriEnvMap = nextEnvMap;
+
+      if (this.scene) {
+        this.scene.environment = this.hdriEnvMap;
+        if (!this.isDay) {
+          this.scene.background = this.hdriEnvMap;
+        }
+      }
     } catch (e) {
-      console.warn("HDRI skybox failed to load, using fallback:", e);
+      if (this.renderer) {
+        console.warn("HDRI skybox failed to load, using fallback:", e);
+      }
     }
   }
 
@@ -1164,19 +1297,19 @@ export class RoomRenderer {
   buildDustParticles() {
     const T = this.THREE;
     const count = 200;
-    const positions = new Float32Array(count * 3);
+    const bases = new Float32Array(count * 3);
     const velocities = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 9;
-      positions[i * 3 + 1] = Math.random() * 2.8;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 7;
+      bases[i * 3] = (Math.random() - 0.5) * 9;
+      bases[i * 3 + 1] = Math.random() * 2.8;
+      bases[i * 3 + 2] = (Math.random() - 0.5) * 7;
       velocities[i * 3] = 0.3 + Math.random() * 0.4;
       velocities[i * 3 + 1] = 0.5 + Math.random() * 0.8;
       velocities[i * 3 + 2] = 0.2 + Math.random() * 0.5;
     }
-    this.dustPositions = positions;
-    this.dustVelocities = velocities;
     const geo = new T.CircleGeometry(0.015, 4);
+    geo.setAttribute("aBase", new T.InstancedBufferAttribute(bases, 3));
+    geo.setAttribute("aVel", new T.InstancedBufferAttribute(velocities, 3));
     const mat = new T.MeshBasicMaterial({
       color: 0x88ccdd,
       transparent: true,
@@ -1184,17 +1317,26 @@ export class RoomRenderer {
       depthWrite: false,
       side: T.DoubleSide,
     });
+    const uniforms = { uTime: { value: 0 } };
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = uniforms.uTime;
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute vec3 aBase;\nattribute vec3 aVel;\nuniform float uTime;",
+        )
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvec3 dustP = aBase + aVel * uTime * 0.05;\ntransformed += vec3(mod(dustP.x + 5.0, 10.0) - 5.0, mod(dustP.y, 3.0), mod(dustP.z + 4.0, 8.0) - 4.0);",
+        );
+    };
+    mat.customProgramCacheKey = () => "room-dust-gpu";
     const instancedMesh = new T.InstancedMesh(geo, mat, count);
-    const dummyMatrix = new T.Matrix4();
-    for (let i = 0; i < count; i++) {
-      dummyMatrix.makeTranslation(
-        positions[i * 3],
-        positions[i * 3 + 1],
-        positions[i * 3 + 2],
-      );
-      instancedMesh.setMatrixAt(i, dummyMatrix);
-    }
+    const identity = new T.Matrix4();
+    for (let i = 0; i < count; i++) instancedMesh.setMatrixAt(i, identity);
     instancedMesh.instanceMatrix.needsUpdate = true;
+    instancedMesh.frustumCulled = false;
+    this.dustUniforms = uniforms;
     this.dustMesh = instancedMesh;
     this.scene.add(instancedMesh);
   }
@@ -1355,15 +1497,15 @@ export class RoomRenderer {
 
   buildMirror() {
     const T = this.THREE;
-    const res = this.mirrorRes || 512;
+    const res = this.mirrorRes || 256;
 
     const mirrorH = 2.8;
     const mirrorW = 0.8;
     const mirrorGeo = new T.PlaneGeometry(mirrorW, mirrorH);
     const reflector = new Reflector(mirrorGeo, {
       color: 0x7f7f7f,
-      textureWidth: res,
-      textureHeight: res,
+      textureWidth: Math.max(64, Math.round(res * 0.35)),
+      textureHeight: Math.max(64, Math.round(res)),
       clipBias: 0.003,
     });
     reflector.position.set(1.8, 1.5, 3.97);
@@ -1372,10 +1514,12 @@ export class RoomRenderer {
     this.scene.add(reflector);
     this.mirrorMesh = reflector;
 
+    const owner = this;
     const origOnBeforeRender = reflector.onBeforeRender;
     const camDir = new T.Vector3();
     const dirToMirror = new T.Vector3();
     reflector.onBeforeRender = function (renderer, scene, camera) {
+      if (owner.frameCount % owner.mirrorInterval !== 0) return;
       camera.getWorldDirection(camDir);
       dirToMirror.subVectors(reflector.position, camera.position).normalize();
       if (camDir.angleTo(dirToMirror) > 0.9) return;
@@ -1392,6 +1536,7 @@ export class RoomRenderer {
     const hw = mirrorW / 2;
     const barW = 0.03;
     const ovlap = 0.015;
+    this.mirrorFrames = [];
     for (const [dx, dy, sx, sy] of [
       [0, hh + ovlap, mirrorW + barW * 2, barW],
       [0, -(hh + ovlap), mirrorW + barW * 2, barW],
@@ -1401,6 +1546,7 @@ export class RoomRenderer {
       const f = new T.Mesh(new T.BoxGeometry(sx, sy, 0.03), frameMat);
       f.position.set(1.8 + dx, 1.5 + dy, mz - 0.02);
       this.scene.add(f);
+      this.mirrorFrames.push(f);
     }
   }
 
@@ -1446,59 +1592,266 @@ export class RoomRenderer {
     this.isDay = false;
   }
 
-  toggleDayNight() {
-    this.isDay = !this.isDay;
-    const T = this.THREE;
-    if (this.isDay) {
-      this.hemiLight.color.setHex(0x88bbdd);
-      this.hemiLight.groundColor.setHex(0x446688);
-      this.hemiLight.intensity = 0.5;
-      this.ambientLight.color.setHex(0x557799);
-      this.ambientLight.intensity = 0.35;
-      this.keyLight.color.setHex(0xffddaa);
-      this.keyLight.intensity = 0.6;
-      this.fillLight.color.setHex(0x88aacc);
-      this.fillLight.intensity = 0.25;
-      this.moonSpot.intensity = 0.1;
-      this.moonBeam.intensity = 0;
-      this.windowGlow.color.setHex(0x88bbdd);
-      this.windowGlow.intensity = 0.4;
-      if (this.scene) {
-        this.scene.background = new T.Color(0x4a6a8a);
-        this.scene.fog.color.setHex(0x4a6a8a);
-      }
-      this.renderer.toneMappingExposure = 1.2;
-    } else {
-      this.hemiLight.color.setHex(0x1a1a2e);
-      this.hemiLight.groundColor.setHex(0x0a0a14);
-      this.hemiLight.intensity = 0.3;
-      this.ambientLight.color.setHex(0x10101e);
-      this.ambientLight.intensity = 0.3;
-      this.keyLight.color.setHex(0xcc8844);
-      this.keyLight.intensity = 0.3;
-      this.fillLight.color.setHex(0x224466);
-      this.fillLight.intensity = 0.15;
-      this.moonSpot.intensity = 3.0;
-      this.moonBeam.intensity = 0.8;
-      this.windowGlow.color.setHex(0x4488aa);
-      this.windowGlow.intensity = 0.4;
-      if (this.scene) {
-        this.scene.background = this.hdriEnvMap || new T.Color(0x0a0a18);
-        this.scene.fog.color.setHex(0x0a0a18);
-      }
-      this.renderer.toneMappingExposure = 1.2;
+  getDayNightPreset(isDay) {
+    if (isDay) {
+      return {
+        hemiColor: 0x88bbdd,
+        hemiGround: 0x446688,
+        hemiIntensity: 0.55,
+        ambientColor: 0x557799,
+        ambientIntensity: 0.35,
+        keyColor: 0xffddaa,
+        keyIntensity: 0.65,
+        fillColor: 0x88aacc,
+        fillIntensity: 0.25,
+        moonSpotIntensity: 0.1,
+        moonBeamIntensity: 0.0,
+        windowGlowColor: 0x88bbdd,
+        windowGlowIntensity: 0.45,
+        fogColor: 0x4a6a8a,
+        backgroundColor: 0x4a6a8a,
+        exposure: 1.25,
+        lampIntensity: 0.15,
+        glowStripIntensity: 0.08,
+      };
     }
+    return {
+      hemiColor: 0x1a2238,
+      hemiGround: 0x0a0a14,
+      hemiIntensity: 0.28,
+      ambientColor: 0x10182a,
+      ambientIntensity: 0.24,
+      keyColor: 0x88aadd,
+      keyIntensity: 0.22,
+      fillColor: 0x224466,
+      fillIntensity: 0.18,
+      moonSpotIntensity: 3.0,
+      moonBeamIntensity: 0.8,
+      windowGlowColor: 0x4488aa,
+      windowGlowIntensity: 0.4,
+      fogColor: 0x0a0a18,
+      backgroundColor: 0x0a0a18,
+      exposure: 1.2,
+      lampIntensity: 0.8,
+      glowStripIntensity: 0.25,
+    };
+  }
+
+  captureDayNightState() {
+    const fogColor =
+      this.scene && this.scene.fog ? this.scene.fog.color.getHex() : 0x0a0a18;
+    const bgColor =
+      this.scene && this.scene.background && this.scene.background.isColor
+        ? this.scene.background.getHex()
+        : this.isDay
+          ? 0x4a6a8a
+          : 0x0a0a18;
+    return {
+      hemiColor: this.hemiLight ? this.hemiLight.color.getHex() : 0x1a2238,
+      hemiGround: this.hemiLight
+        ? this.hemiLight.groundColor.getHex()
+        : 0x0a0a14,
+      hemiIntensity: this.hemiLight ? this.hemiLight.intensity : 0.28,
+      ambientColor: this.ambientLight
+        ? this.ambientLight.color.getHex()
+        : 0x10182a,
+      ambientIntensity: this.ambientLight ? this.ambientLight.intensity : 0.24,
+      keyColor: this.keyLight ? this.keyLight.color.getHex() : 0x88aadd,
+      keyIntensity: this.keyLight ? this.keyLight.intensity : 0.22,
+      fillColor: this.fillLight ? this.fillLight.color.getHex() : 0x224466,
+      fillIntensity: this.fillLight ? this.fillLight.intensity : 0.18,
+      moonSpotIntensity: this.moonSpot ? this.moonSpot.intensity : 3.0,
+      moonBeamIntensity: this.moonBeam ? this.moonBeam.intensity : 0.8,
+      windowGlowColor: this.windowGlow
+        ? this.windowGlow.color.getHex()
+        : 0x4488aa,
+      windowGlowIntensity: this.windowGlow ? this.windowGlow.intensity : 0.4,
+      fogColor,
+      backgroundColor: bgColor,
+      exposure: this.renderer ? this.renderer.toneMappingExposure : 1.2,
+      lampIntensity: this.lampLight
+        ? this.lampLight.intensity
+        : this.lampOn
+          ? 0.8
+          : 0,
+      glowStripIntensity: this.glowStripLight
+        ? this.glowStripLight.intensity
+        : 0.25,
+    };
+  }
+
+  lerpColorHex(fromHex, toHex, t, out) {
+    out.setHex(fromHex);
+    this.reusableColorB.setHex(toHex);
+    out.lerp(this.reusableColorB, t);
+    return out;
+  }
+
+  applyDayNightState(isDay, immediate) {
+    const T = this.THREE;
+    if (!this.reusableColorA) this.reusableColorA = new T.Color();
+    if (!this.reusableColorB) this.reusableColorB = new T.Color();
+    const target = this.getDayNightPreset(isDay);
+    if (immediate) {
+      this.isDay = isDay;
+      this.dayNightTarget = isDay ? 1 : 0;
+      this.dayNightBlend = 1;
+      this.dayNightFrom = target;
+      this.dayNightTo = target;
+      this.applyDayNightBlend(target, target, 1);
+      return;
+    }
+    this.dayNightFrom = this.captureDayNightState();
+    this.dayNightTo = target;
+    this.dayNightTarget = isDay ? 1 : 0;
+    this.dayNightBlend = 0;
+    this.isDay = isDay;
+  }
+
+  applyDayNightBlend(from, to, t) {
+    const T = this.THREE;
+    if (!this.reusableColorA) this.reusableColorA = new T.Color();
+    if (!this.reusableColorB) this.reusableColorB = new T.Color();
+    const c = this.reusableColorA;
+    const lerp = (a, b) => a + (b - a) * t;
+    if (this.hemiLight) {
+      this.lerpColorHex(from.hemiColor, to.hemiColor, t, c);
+      this.hemiLight.color.copy(c);
+      this.lerpColorHex(from.hemiGround, to.hemiGround, t, c);
+      this.hemiLight.groundColor.copy(c);
+      this.hemiLight.intensity = lerp(from.hemiIntensity, to.hemiIntensity);
+    }
+    if (this.ambientLight) {
+      this.lerpColorHex(from.ambientColor, to.ambientColor, t, c);
+      this.ambientLight.color.copy(c);
+      this.ambientLight.intensity = lerp(
+        from.ambientIntensity,
+        to.ambientIntensity,
+      );
+    }
+    if (this.keyLight) {
+      this.lerpColorHex(from.keyColor, to.keyColor, t, c);
+      this.keyLight.color.copy(c);
+      this.keyLight.intensity = lerp(from.keyIntensity, to.keyIntensity);
+    }
+    if (this.fillLight) {
+      this.lerpColorHex(from.fillColor, to.fillColor, t, c);
+      this.fillLight.color.copy(c);
+      this.fillLight.intensity = lerp(from.fillIntensity, to.fillIntensity);
+    }
+    if (this.moonSpot)
+      this.moonSpot.intensity = lerp(
+        from.moonSpotIntensity,
+        to.moonSpotIntensity,
+      );
+    if (this.moonBeam)
+      this.moonBeam.intensity = lerp(
+        from.moonBeamIntensity,
+        to.moonBeamIntensity,
+      );
+    if (this.windowGlow) {
+      this.lerpColorHex(from.windowGlowColor, to.windowGlowColor, t, c);
+      this.windowGlow.color.copy(c);
+      this.windowGlow.intensity = lerp(
+        from.windowGlowIntensity,
+        to.windowGlowIntensity,
+      );
+    }
+    if (this.scene && this.scene.fog) {
+      this.lerpColorHex(from.fogColor, to.fogColor, t, c);
+      this.scene.fog.color.copy(c);
+    }
+    if (this.scene) {
+      if (!this.isDay && this.hdriEnvMap && t > 0.999) {
+        this.scene.background = this.hdriEnvMap;
+      } else if (this.isDay && t > 0.999) {
+        this.scene.background = new T.Color(to.backgroundColor);
+      } else {
+        this.lerpColorHex(from.backgroundColor, to.backgroundColor, t, c);
+        if (!this.scene.background || !this.scene.background.isColor) {
+          this.scene.background = new T.Color(c.getHex());
+        } else {
+          this.scene.background.copy(c);
+        }
+      }
+    }
+    if (this.renderer) {
+      const baseExposure = lerp(from.exposure, to.exposure);
+      this.renderer.toneMappingExposure = baseExposure;
+    }
+    if (this.lampLight && this.lampOn) {
+      this.lampLight.intensity = lerp(from.lampIntensity, to.lampIntensity);
+    } else if (this.lampLight) {
+      this.lampLight.intensity = 0;
+    }
+    if (this.glowStripLight) {
+      this.glowStripLight.intensity = lerp(
+        from.glowStripIntensity,
+        to.glowStripIntensity,
+      );
+    }
+  }
+
+  updateDayNight(delta) {
+    if (!this.dayNightFrom || !this.dayNightTo) return;
+    if (this.dayNightBlend >= 1) return;
+    this.dayNightBlend = Math.min(
+      1,
+      this.dayNightBlend + delta / this.dayNightDuration,
+    );
+    const t =
+      this.dayNightBlend * this.dayNightBlend * (3 - 2 * this.dayNightBlend);
+    this.applyDayNightBlend(this.dayNightFrom, this.dayNightTo, t);
+    if (
+      this.dayNightBlend >= 1 &&
+      !this.isDay &&
+      this.hdriEnvMap &&
+      this.scene
+    ) {
+      this.scene.background = this.hdriEnvMap;
+    }
+  }
+
+  toggleDayNight() {
+    const nextIsDay = !this.isDay;
+    this.applyDayNightState(nextIsDay, false);
   }
 
   rebuildMirror() {
     if (this.mirrorMesh) {
-      this.scene.remove(this.mirrorMesh);
-      const rt = this.mirrorMesh.getRenderTarget();
-      if (rt) rt.dispose();
-      this.mirrorMesh.material.dispose();
-      this.mirrorMesh.geometry.dispose();
+      if (this.scene) this.scene.remove(this.mirrorMesh);
+      const rt = this.mirrorMesh.getRenderTarget
+        ? this.mirrorMesh.getRenderTarget()
+        : null;
+      if (rt && typeof rt.dispose === "function") rt.dispose();
+      if (
+        this.mirrorMesh.material &&
+        typeof this.mirrorMesh.material.dispose === "function"
+      ) {
+        this.mirrorMesh.material.dispose();
+      }
+      if (
+        this.mirrorMesh.geometry &&
+        typeof this.mirrorMesh.geometry.dispose === "function"
+      ) {
+        this.mirrorMesh.geometry.dispose();
+      }
       this.mirrorMesh = null;
     }
+    if (this.mirrorFrames && this.mirrorFrames.length) {
+      const mats = new Set();
+      for (const f of this.mirrorFrames) {
+        if (!f) continue;
+        if (this.scene) this.scene.remove(f);
+        if (f.geometry) f.geometry.dispose();
+        if (f.material) mats.add(f.material);
+      }
+      for (const m of mats) {
+        if (m && typeof m.dispose === "function") m.dispose();
+      }
+      this.mirrorFrames = [];
+    }
+    if (!this.scene) return;
     this.buildMirror();
     this.refreshArtStyle();
   }
@@ -1508,10 +1861,20 @@ export class RoomRenderer {
   }
 
   setOutlineMeshes(meshes) {
-    if (this.outlinePass) {
-      this.outlinePass.selectedObjects = meshes || [];
-      this.outlinePass.enabled = meshes && meshes.length > 0;
-    }
+    const pass = this.outlinePass;
+    if (!pass) return;
+    const next = meshes || [];
+    const cur = pass.selectedObjects;
+    if (next.length === 0 && cur.length === 0 && !pass.enabled) return;
+    if (
+      next.length === 1 &&
+      cur.length === 1 &&
+      next[0] === cur[0] &&
+      pass.enabled
+    )
+      return;
+    pass.selectedObjects = next;
+    pass.enabled = next.length > 0;
   }
 
   clearOutline() {
@@ -1575,16 +1938,19 @@ export class RoomRenderer {
 
   animate() {
     if (!this.running) return;
-    requestAnimationFrame(() => this.animate());
+    this.rafId = requestAnimationFrame(this.boundAnimate);
 
-    const delta = this.clock.getDelta();
+    const delta = Math.min(this.clock.getDelta(), 0.1);
     this.time += delta;
+    this.frameCount++;
 
     if (this.player) this.player.update();
 
     for (const hook of this.updateHooks) {
       hook(delta);
     }
+
+    this.updateDayNight(delta);
 
     if (this.hologramGroup) {
       if (!this.hologramFrozen) {
@@ -1594,7 +1960,11 @@ export class RoomRenderer {
       }
     }
 
-    if (this.curtainGeos && this.curtainGeos.length) {
+    if (
+      this.curtainGeos.length &&
+      (this.frameCount & 1) === 0 &&
+      this.camera.position.z > -1
+    ) {
       for (const entry of this.curtainGeos) {
         const geo = entry.geo;
         const orig = entry.origPositions;
@@ -1611,36 +1981,22 @@ export class RoomRenderer {
       }
     }
 
-    if (this.dustMesh && this.dustPositions && this.dustVelocities) {
-      const count = this.dustPositions.length / 3;
-      const dummy = new THREE.Matrix4();
-      for (let i = 0; i < count; i++) {
-        this.dustPositions[i * 3] += this.dustVelocities[i * 3] * delta * 0.05;
-        this.dustPositions[i * 3 + 1] +=
-          this.dustVelocities[i * 3 + 1] * delta * 0.05;
-        this.dustPositions[i * 3 + 2] +=
-          this.dustVelocities[i * 3 + 2] * delta * 0.05;
-        if (this.dustPositions[i * 3 + 1] < 0)
-          this.dustPositions[i * 3 + 1] = 2.8;
-        if (this.dustPositions[i * 3 + 1] > 3)
-          this.dustPositions[i * 3 + 1] = 0;
-        if (this.dustPositions[i * 3] < -5) this.dustPositions[i * 3] = 5;
-        if (this.dustPositions[i * 3] > 5) this.dustPositions[i * 3] = -5;
-        if (this.dustPositions[i * 3 + 2] < -4)
-          this.dustPositions[i * 3 + 2] = 4;
-        if (this.dustPositions[i * 3 + 2] > 4)
-          this.dustPositions[i * 3 + 2] = -4;
-        dummy.makeTranslation(
-          this.dustPositions[i * 3],
-          this.dustPositions[i * 3 + 1],
-          this.dustPositions[i * 3 + 2],
-        );
-        this.dustMesh.setMatrixAt(i, dummy);
+    if (this.dustUniforms) this.dustUniforms.uTime.value = this.time;
+    if (this.finishUniforms) this.finishUniforms.uTime.value = this.time;
+
+    this.shadowFrame++;
+    if (this.shadowFrame >= this.shadowInterval) {
+      this.shadowFrame = 0;
+      if (this.renderer && this.renderer.shadowMap) {
+        this.renderer.shadowMap.needsUpdate = true;
       }
-      this.dustMesh.instanceMatrix.needsUpdate = true;
     }
 
-    this.composer.render();
+    if (this.composer) {
+      this.composer.render();
+    } else if (this.renderer && this.scene && this.camera) {
+      this.renderer.render(this.scene, this.camera);
+    }
 
     for (const hook of this.renderHooks) {
       hook();
@@ -1656,6 +2012,9 @@ export class RoomRenderer {
     this.renderer.setSize(w, h);
     if (this.composer) {
       this.composer.setSize(w, h);
+    }
+    if (this.finishUniforms && this.finishUniforms.uResolution) {
+      this.finishUniforms.uResolution.value.set(w, h);
     }
     if (this.bloomPass) this.applyBloomResolution();
   }
@@ -1724,9 +2083,11 @@ export class RoomRenderer {
 
   setShadowsEnabled(enabled) {
     this.renderer.shadowMap.enabled = enabled;
-    if (!enabled) {
-      this.renderer.shadowMap.needsUpdate = true;
-    }
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  getQuality() {
+    return this.quality;
   }
 
   setQuality(level) {
@@ -1735,63 +2096,88 @@ export class RoomRenderer {
     const isHigh = level === "high" || isUltra;
     const isLow = level === "low";
     const isPerformance = level === "performance";
+    const isCheap = isLow || isPerformance;
 
     if (this.monitorScreen) {
       this.monitorScreen.material.color.setHex(
         isUltra ? 0x557799 : isHigh ? 0x5a7799 : 0x6688aa,
       );
     }
-    const mirrorRes =
-      isLow || isPerformance ? 256 : isUltra ? 2048 : isHigh ? 1024 : 512;
+    const mirrorRes = isCheap ? 128 : isUltra ? 512 : isHigh ? 384 : 256;
     if (mirrorRes !== this.mirrorRes) {
       this.mirrorRes = mirrorRes;
       this.rebuildMirror();
     }
-    this.bloomPass.strength = isUltra ? 0.5 : 0.4;
-    this.bloomPass.radius = isUltra ? 0.25 : 0.2;
-    this.bloomPass.threshold = isUltra ? 0.08 : 0.1;
-    if (this.outlinePass)
-      this.outlinePass.edgeThickness = isLow || isPerformance ? 1.5 : 2;
-    this.renderer.shadowMap.type =
-      isLow || isPerformance ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    this.renderer.toneMappingExposure = isLow
-      ? 1.5
-      : isUltra
-        ? 1.6
-        : isHigh
-          ? 1.5
-          : 1.2;
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isLow || isPerformance ? 1 : 2),
+    if (this.bloomPass) {
+      this.bloomPass.enabled = !isPerformance;
+      this.bloomPass.strength = isUltra ? 0.45 : isHigh ? 0.35 : 0.25;
+      this.bloomPass.radius = isUltra ? 0.25 : isHigh ? 0.2 : 0.15;
+      this.bloomPass.threshold = isUltra ? 0.1 : 0.14;
+    }
+    if (this.outlinePass) {
+      this.outlinePass.edgeThickness = isCheap ? 1.0 : 1.5;
+      this.outlinePass.edgeStrength = isCheap ? 3 : 4;
+    }
+    if (this.finishPass) {
+      this.finishPass.enabled = !isPerformance;
+      if (this.finishUniforms) {
+        this.finishUniforms.uVignette.value = isCheap ? 0.2 : 0.28;
+        this.finishUniforms.uGrain.value = isCheap ? 0.01 : 0.018;
+        this.finishUniforms.uAberration.value = isCheap ? 0.0007 : 0.0012;
+      }
+    }
+    this.renderer.shadowMap.type = isCheap
+      ? THREE.BasicShadowMap
+      : THREE.PCFShadowMap;
+    const pixelRatio = Math.min(
+      window.devicePixelRatio,
+      isPerformance ? 0.85 : isLow ? 1 : isUltra ? 1.5 : 1.25,
     );
-    this.bloomResolutionMult =
-      isLow || isPerformance ? 0.25 : isUltra ? 0.5 : isHigh ? 0.5 : 0.25;
+    this.renderer.setPixelRatio(pixelRatio);
+    if (this.composer && typeof this.composer.setPixelRatio === "function") {
+      this.composer.setPixelRatio(pixelRatio);
+    }
+    this.applyComposerSamples(isCheap ? 0 : isUltra ? 4 : 0);
+    this.shadowInterval = isPerformance ? 4 : isLow ? 3 : isHigh ? 1 : 2;
+    this.mirrorInterval = isPerformance ? 4 : isLow ? 3 : isHigh ? 1 : 2;
+    this.bloomResolutionMult = isPerformance
+      ? 0.2
+      : isLow
+        ? 0.25
+        : isUltra
+          ? 0.45
+          : 0.35;
     this.resize();
     this.applyBloomResolution();
 
-    const shadowRes = isLow ? 128 : isUltra ? 4096 : isHigh ? 2048 : 256;
+    const shadowRes = isPerformance
+      ? 128
+      : isLow
+        ? 256
+        : isUltra
+          ? 1024
+          : isHigh
+            ? 1024
+            : 512;
+    const moonShadowRes = isPerformance
+      ? 128
+      : isLow
+        ? 256
+        : isUltra
+          ? 1024
+          : isHigh
+            ? 1024
+            : 512;
     if (this.keyLight) {
       this.keyLight.shadow.mapSize.width = shadowRes;
       this.keyLight.shadow.mapSize.height = shadowRes;
       this.keyLight.shadow.camera.near = 0.2;
-      this.keyLight.shadow.camera.far = isLow
-        ? 15
-        : isUltra
-          ? 6
-          : isHigh
-            ? 8
-            : 15;
+      this.keyLight.shadow.camera.far = isCheap ? 12 : 10;
       this.keyLight.shadow.camera.left = -4;
       this.keyLight.shadow.camera.right = 4;
       this.keyLight.shadow.camera.top = 4;
       this.keyLight.shadow.camera.bottom = -4;
-      this.keyLight.shadow.normalBias = isLow
-        ? 0
-        : isUltra
-          ? 0.03
-          : isHigh
-            ? 0.02
-            : 0;
+      this.keyLight.shadow.normalBias = isCheap ? 0.01 : 0.02;
       if (this.keyLight.shadow.map) this.keyLight.shadow.map.dispose();
       this.keyLight.shadow.map = null;
     }
@@ -1799,93 +2185,164 @@ export class RoomRenderer {
       this.ceilingLight.shadow.mapSize.width = shadowRes;
       this.ceilingLight.shadow.mapSize.height = shadowRes;
       this.ceilingLight.shadow.camera.near = 0.2;
-      this.ceilingLight.shadow.camera.far = isLow
-        ? 10
-        : isUltra
-          ? 4
-          : isHigh
-            ? 5
-            : 8;
-      this.ceilingLight.shadow.camera.fov = isLow
-        ? 90
-        : isUltra
-          ? 50
-          : isHigh
-            ? 60
-            : 90;
-      this.ceilingLight.shadow.normalBias = isLow
-        ? 0
-        : isUltra
-          ? 0.03
-          : isHigh
-            ? 0.02
-            : 0;
+      this.ceilingLight.shadow.camera.far = isCheap ? 8 : 6;
+      this.ceilingLight.shadow.camera.fov = isCheap ? 90 : 70;
+      this.ceilingLight.shadow.normalBias = isCheap ? 0.01 : 0.02;
       if (this.ceilingLight.shadow.map) this.ceilingLight.shadow.map.dispose();
       this.ceilingLight.shadow.map = null;
     }
     if (this.moonSpot) {
-      this.moonSpot.shadow.mapSize.width = isLow
-        ? 256
-        : isUltra
-          ? 8192
-          : isHigh
-            ? 4096
-            : 512;
-      this.moonSpot.shadow.mapSize.height = isLow
-        ? 256
-        : isUltra
-          ? 8192
-          : isHigh
-            ? 4096
-            : 512;
+      this.moonSpot.shadow.mapSize.width = moonShadowRes;
+      this.moonSpot.shadow.mapSize.height = moonShadowRes;
       this.moonSpot.shadow.camera.near = 0.2;
-      this.moonSpot.shadow.camera.far = isLow
-        ? 15
-        : isUltra
-          ? 6
-          : isHigh
-            ? 8
-            : 15;
-      this.moonSpot.shadow.camera.fov = isLow
-        ? 45
-        : isUltra
-          ? 25
-          : isHigh
-            ? 30
-            : 45;
-      this.moonSpot.shadow.normalBias = isLow
-        ? 0
-        : isUltra
-          ? 0.03
-          : isHigh
-            ? 0.02
-            : 0;
+      this.moonSpot.shadow.camera.far = isCheap ? 12 : 10;
+      this.moonSpot.shadow.camera.fov = isCheap ? 45 : 35;
+      this.moonSpot.shadow.normalBias = isCheap ? 0.01 : 0.02;
       if (this.moonSpot.shadow.map) this.moonSpot.shadow.map.dispose();
       this.moonSpot.shadow.map = null;
     }
 
-    this.renderer.shadowMap.needsUpdate = true;
+    if (this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = true;
     this.quality = level;
   }
 
-  destroy() {
-    this.running = false;
-    this.disableMonitorCapture();
-    if (this.mirrorMesh && this.scene) {
-      this.scene.remove(this.mirrorMesh);
-      const rt = this.mirrorMesh.getRenderTarget();
-      if (rt) rt.dispose();
-      this.mirrorMesh.material.dispose();
-      this.mirrorMesh.geometry.dispose();
-      this.mirrorMesh = null;
+  disposeMaterial(material, disposed) {
+    if (!material) return;
+    const mats = Array.isArray(material) ? material : [material];
+    for (const mat of mats) {
+      if (!mat || disposed.has(mat)) continue;
+      disposed.add(mat);
+      for (const key of Object.keys(mat)) {
+        const val = mat[key];
+        if (
+          val &&
+          val.isTexture &&
+          typeof val.dispose === "function" &&
+          !disposed.has(val)
+        ) {
+          disposed.add(val);
+          val.dispose();
+        }
+      }
+      if (mat.uniforms) {
+        for (const uniform of Object.values(mat.uniforms)) {
+          const val = uniform && uniform.value;
+          if (
+            val &&
+            val.isTexture &&
+            typeof val.dispose === "function" &&
+            !disposed.has(val)
+          ) {
+            disposed.add(val);
+            val.dispose();
+          }
+        }
+      }
+      if (typeof mat.dispose === "function") mat.dispose();
     }
-    if (this.composer) {
-      this.composer.dispose();
-      this.composer = null;
+  }
+
+  disposeObject3D(root, disposed) {
+    if (!root) return;
+    const stack = [root];
+    while (stack.length) {
+      const obj = stack.pop();
+      if (!obj || disposed.has(obj)) continue;
+      disposed.add(obj);
+      if (obj.children && obj.children.length) {
+        for (const child of obj.children) stack.push(child);
+      }
+      if (
+        obj.geometry &&
+        typeof obj.geometry.dispose === "function" &&
+        !disposed.has(obj.geometry)
+      ) {
+        disposed.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (obj.material) this.disposeMaterial(obj.material, disposed);
+      if (obj.isReflector || obj.getRenderTarget) {
+        const rt = obj.getRenderTarget ? obj.getRenderTarget() : null;
+        if (rt && typeof rt.dispose === "function" && !disposed.has(rt)) {
+          disposed.add(rt);
+          rt.dispose();
+        }
+      }
+      if (
+        obj.dispose &&
+        typeof obj.dispose === "function" &&
+        obj !== root &&
+        !obj.isScene
+      ) {
+        // avoid double-disposing objects handled above; individual disposables like controls
+      }
     }
+  }
+
+  disposeOwnedResources() {
+    const disposed = new Set();
+
+    if (this.mirrorMesh) {
+      const rt = this.mirrorMesh.getRenderTarget
+        ? this.mirrorMesh.getRenderTarget()
+        : null;
+      if (rt && typeof rt.dispose === "function" && !disposed.has(rt)) {
+        disposed.add(rt);
+        rt.dispose();
+      }
+    }
+
+    if (this.scene) {
+      this.scene.environment = null;
+      this.scene.background = null;
+      this.disposeObject3D(this.scene, disposed);
+    }
+
+    if (
+      this.hdriEnvMap &&
+      typeof this.hdriEnvMap.dispose === "function" &&
+      !disposed.has(this.hdriEnvMap)
+    ) {
+      disposed.add(this.hdriEnvMap);
+      this.hdriEnvMap.dispose();
+    }
+    this.hdriEnvMap = null;
+
+    if (
+      this.hdriSourceTexture &&
+      typeof this.hdriSourceTexture.dispose === "function" &&
+      !disposed.has(this.hdriSourceTexture)
+    ) {
+      disposed.add(this.hdriSourceTexture);
+      this.hdriSourceTexture.dispose();
+    }
+    this.hdriSourceTexture = null;
+
+    if (this.finishPass) {
+      if (this.finishPass.fsQuad) {
+        if (this.finishPass.fsQuad.material)
+          this.disposeMaterial(this.finishPass.fsQuad.material, disposed);
+        if (
+          this.finishPass.fsQuad.geometry &&
+          !disposed.has(this.finishPass.fsQuad.geometry)
+        ) {
+          disposed.add(this.finishPass.fsQuad.geometry);
+          this.finishPass.fsQuad.geometry.dispose();
+        }
+        if (typeof this.finishPass.fsQuad.dispose === "function")
+          this.finishPass.fsQuad.dispose();
+      }
+      if (typeof this.finishPass.dispose === "function")
+        this.finishPass.dispose();
+      this.finishPass = null;
+    }
+
     if (this.bloomPass) {
+      if (typeof this.bloomPass.dispose === "function")
+        this.bloomPass.dispose();
       this.bloomPass = null;
     }
+
     if (this.outlinePass) {
       this.outlinePass.enabled = false;
       this.outlinePass.selectedObjects = [];
@@ -1893,17 +2350,46 @@ export class RoomRenderer {
         this.outlinePass.dispose();
       this.outlinePass = null;
     }
-    for (const m of this.navArrowMeshes) {
-      if (m.parent) m.parent.remove(m);
-      if (m.geometry) m.geometry.dispose();
-      if (m.material) {
-        if (m.material.map) m.material.map.dispose();
-        m.material.dispose();
+
+    if (this.composer) {
+      if (
+        this.composer.renderTarget1 &&
+        typeof this.composer.renderTarget1.dispose === "function"
+      ) {
+        this.composer.renderTarget1.dispose();
       }
+      if (
+        this.composer.renderTarget2 &&
+        typeof this.composer.renderTarget2.dispose === "function"
+      ) {
+        this.composer.renderTarget2.dispose();
+      }
+      if (typeof this.composer.dispose === "function") this.composer.dispose();
+      this.composer = null;
     }
-    this.navArrowMeshes = [];
+
+    this.mirrorMesh = null;
+    this.mirrorFrames = [];
+    this.dustMesh = null;
+    this.dustUniforms = null;
+  }
+
+  destroy() {
+    this.running = false;
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    this.disableMonitorCapture();
+
+    this.disposeOwnedResources();
+
+    if (this.player) {
+      if (typeof this.player.destroy === "function") this.player.destroy();
+      this.player = null;
+    }
+
     this.updateHooks = [];
     this.renderHooks = [];
+
     if (
       this.renderer &&
       this.renderer.domElement &&
@@ -1911,13 +2397,25 @@ export class RoomRenderer {
     ) {
       this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
     }
+    if (this.renderer) {
+      this.renderer.dispose();
+      if (typeof this.renderer.forceContextLoss === "function") {
+        this.renderer.forceContextLoss();
+      }
+    }
     this.renderer = null;
     this.scene = null;
     this.camera = null;
     this.clock = null;
     this.monitorScreen = null;
     this.allMeshes = [];
-    if (this.player) this.player.destroy();
-    this.player = null;
+    this.roomObjects = [];
+    this.interactiveObjects = [];
+    this.wailaMeshes = [];
+    this.navArrowMeshes = [];
+    this.curtainGeos = [];
+    this.finishUniforms = null;
+    this.dayNightFrom = null;
+    this.dayNightTo = null;
   }
 }

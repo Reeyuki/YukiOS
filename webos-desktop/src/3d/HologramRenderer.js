@@ -19,7 +19,6 @@ export class HologramRenderer {
     this.rows = 5;
 
     this.ticker = 0;
-    this.intervalId = null;
     this.running = false;
     this.os = null;
     this.iconBitmaps = new Map();
@@ -36,9 +35,11 @@ export class HologramRenderer {
     this.dotBounds = [];
     this.onDraw = null;
     this.dirty = true;
+    this.hoveredAppId = null;
   }
 
   start(os) {
+    if (this.running) this.stop();
     this.os = os;
     this.running = true;
     this.refreshItems();
@@ -74,12 +75,14 @@ export class HologramRenderer {
       });
       if (img.naturalWidth > 0 && img.naturalHeight > 0) {
         const bitmap = await createImageBitmap(img);
+        if (!this.running) {
+          bitmap.close();
+          return;
+        }
         this.iconBitmaps.set(icon, bitmap);
         this.markDirty();
       }
-    } catch (e) {
-      /* icon failed to load, stay as fallback */
-    }
+    } catch (e) {}
   }
 
   stop() {
@@ -88,15 +91,14 @@ export class HologramRenderer {
       this.stopPoll();
       this.stopPoll = null;
     }
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
     this.allItems = [];
     this.pageItems = [];
-    for (const b of this.iconBitmaps.values()) b.close();
+    for (const b of this.iconBitmaps.values()) {
+      if (b && typeof b.close === "function") b.close();
+    }
     this.iconBitmaps.clear();
     this.iconLoadAttempted.clear();
+    this.hoveredAppId = null;
     this.os = null;
   }
 
@@ -132,10 +134,8 @@ export class HologramRenderer {
   update() {
     if (!this.running) return;
     this.ticker++;
-    if (this.dirty) {
-      this.dirty = false;
-      this.draw();
-    }
+    this.dirty = false;
+    this.draw();
   }
 
   draw() {
@@ -161,6 +161,8 @@ export class HologramRenderer {
 
     this.drawGrid(ctx, W, H);
     this.drawNavigation(ctx, W, H);
+    this.drawScanlines(ctx, W, H);
+    this.drawFlicker(ctx, W, H);
 
     if (this.onDraw) this.onDraw();
   }
@@ -185,15 +187,20 @@ export class HologramRenderer {
       const ix = cx - iconSize / 2;
       const iy = cy;
 
-      ctx.shadowColor = "rgba(0,220,255,0.08)";
-      ctx.shadowBlur = 10;
-      ctx.fillStyle = "rgba(8,8,20,0.75)";
+      const hovered = this.hoveredAppId && item.appId === this.hoveredAppId;
+      ctx.shadowColor = hovered
+        ? "rgba(0,255,220,0.55)"
+        : "rgba(0,220,255,0.08)";
+      ctx.shadowBlur = hovered ? 22 : 10;
+      ctx.fillStyle = hovered ? "rgba(10,28,40,0.92)" : "rgba(8,8,20,0.75)";
       this.roundRect(ctx, ix, iy, iconSize, iconSize, r);
       ctx.fill();
       ctx.shadowBlur = 0;
 
-      ctx.strokeStyle = "rgba(0,220,255,0.12)";
-      ctx.lineWidth = 0.5;
+      ctx.strokeStyle = hovered
+        ? "rgba(120,255,240,0.85)"
+        : "rgba(0,220,255,0.12)";
+      ctx.lineWidth = hovered ? 1.5 : 0.5;
       this.roundRect(ctx, ix, iy, iconSize, iconSize, r);
       ctx.stroke();
 
@@ -221,8 +228,10 @@ export class HologramRenderer {
         );
       }
 
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
-      ctx.font = "10px sans-serif";
+      ctx.fillStyle = hovered
+        ? "rgba(200,255,255,0.95)"
+        : "rgba(255,255,255,0.55)";
+      ctx.font = hovered ? "bold 10px sans-serif" : "10px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       const label = (item.title || "").slice(0, 20);
@@ -245,6 +254,27 @@ export class HologramRenderer {
     return Math.abs(hash) % 360;
   }
 
+  drawScanlines(ctx, W, H) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+    const offset = this.ticker % 4;
+    for (let y = offset; y < H; y += 4) {
+      ctx.fillRect(0, y, W, 1);
+    }
+    ctx.restore();
+  }
+
+  drawFlicker(ctx, W, H) {
+    const pulse = 0.02 + (Math.sin(this.ticker * 0.7) + 1) * 0.015;
+    const stripeY = (this.ticker * 19) % H;
+    ctx.save();
+    ctx.fillStyle = `rgba(120, 255, 255, ${pulse.toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(180, 255, 255, 0.04)";
+    ctx.fillRect(0, stripeY, W, 2);
+    ctx.restore();
+  }
+
   drawNavigation(ctx, W, H) {
     this.dotBounds = [];
     this.prevBtnBounds = null;
@@ -259,6 +289,29 @@ export class HologramRenderer {
       W / 2,
       H - 34 + 1,
     );
+
+    if (this.totalPages > 1) {
+      const arrowY = H - 34 + 1;
+      const arrowOffset = 56;
+      const arrowW = 28;
+      const arrowH = 24;
+      ctx.fillStyle = "rgba(0,220,255,0.45)";
+      ctx.font = "14px sans-serif";
+      ctx.fillText("\u25C0", W / 2 - arrowOffset, arrowY);
+      ctx.fillText("\u25B6", W / 2 + arrowOffset, arrowY);
+      this.prevBtnBounds = {
+        x: W / 2 - arrowOffset - arrowW / 2,
+        y: arrowY - arrowH / 2,
+        w: arrowW,
+        h: arrowH,
+      };
+      this.nextBtnBounds = {
+        x: W / 2 + arrowOffset - arrowW / 2,
+        y: arrowY - arrowH / 2,
+        w: arrowW,
+        h: arrowH,
+      };
+    }
 
     const maxDots = Math.min(this.totalPages, 9);
     const dotStartX = W / 2 - (maxDots * 10) / 2;
@@ -314,6 +367,21 @@ export class HologramRenderer {
     return null;
   }
 
+  setHoverUV(uvX, uvY) {
+    const item = this.getItemAtUV(uvX, uvY);
+    const next = item && item.type === "app" ? item.appId : null;
+    if (this.hoveredAppId === next) return false;
+    this.hoveredAppId = next;
+    this.markDirty();
+    return true;
+  }
+
+  clearHover() {
+    if (!this.hoveredAppId) return;
+    this.hoveredAppId = null;
+    this.markDirty();
+  }
+
   handleClick(uvX, uvY) {
     const result = this.getItemAtUV(uvX, uvY);
     if (!result) return null;
@@ -325,8 +393,10 @@ export class HologramRenderer {
         this.goToPage(target);
         return { action: "navigate" };
       }
-      if (result.action === "next" && this.currentPage < this.totalPages - 1) {
-        this.goToPage(this.currentPage + 1);
+      if (result.action === "next") {
+        const target =
+          this.currentPage < this.totalPages - 1 ? this.currentPage + 1 : 0;
+        this.goToPage(target);
         return { action: "navigate" };
       }
       if (result.page !== undefined) {

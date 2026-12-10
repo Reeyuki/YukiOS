@@ -46,6 +46,7 @@ export class FPSControls {
     this.velX = 0;
     this.velZ = 0;
     this.accel = 14;
+    this.decel = 16;
     this.friction = 12;
     this.airControl = 0.28;
     this.gaitFreq = 3.4;
@@ -55,6 +56,8 @@ export class FPSControls {
     this.gamepadActive = false;
     this.moveAxis = { x: 0, y: 0 };
     this.landFov = 0;
+    this.sprintFovKick = 0;
+    this.walkPhase = 0;
     this.onFootstep = null;
     this.onLand = null;
     this.gaitSpeed = 0;
@@ -312,6 +315,17 @@ export class FPSControls {
     }
   }
 
+  ensureRotationScratch() {
+    if (this.qz) return;
+    const T = this.THREE;
+    this.qx = new T.Quaternion();
+    this.qy = new T.Quaternion();
+    this.qz = new T.Quaternion();
+    this.axisX = new T.Vector3(1, 0, 0);
+    this.axisY = new T.Vector3(0, 1, 0);
+    this.axisZ = new T.Vector3(0, 0, 1);
+  }
+
   update(delta) {
     if (!this.enabled || !this.THREE) return;
 
@@ -349,12 +363,7 @@ export class FPSControls {
       this.velX = 0;
       this.velZ = 0;
       this.bobRoll = 0;
-      if (!this.qx) {
-        this.qx = new this.THREE.Quaternion();
-        this.qy = new this.THREE.Quaternion();
-        this.axisX = new this.THREE.Vector3(1, 0, 0);
-        this.axisY = new this.THREE.Vector3(0, 1, 0);
-      }
+      this.ensureRotationScratch();
       this.qx.setFromAxisAngle(this.axisX, this.pitch);
       this.qy.setFromAxisAngle(this.axisY, this.yaw);
       this.camera.quaternion.copy(this.qy.multiply(this.qx));
@@ -443,7 +452,14 @@ export class FPSControls {
 
     if (this.isGrounded) {
       const targetMoving = tvx * tvx + tvz * tvz > 1e-4;
-      const k = targetMoving ? this.accel : this.friction;
+      const curSpeed = Math.hypot(this.velX, this.velZ);
+      const targetSpeed = targetMoving ? Math.hypot(tvx, tvz) : 0;
+      const speedingUp = targetSpeed > curSpeed + 0.01;
+      const k = targetMoving
+        ? speedingUp
+          ? this.accel
+          : this.decel
+        : this.friction;
       const f = 1 - Math.exp(-k * delta);
       this.velX += (tvx - this.velX) * f;
       this.velZ += (tvz - this.velZ) * f;
@@ -461,6 +477,10 @@ export class FPSControls {
           this.velX *= s;
           this.velZ *= s;
         }
+      } else {
+        const f = 1 - Math.exp(-this.friction * 0.15 * delta);
+        this.velX += (0 - this.velX) * f;
+        this.velZ += (0 - this.velZ) * f;
       }
     }
 
@@ -518,42 +538,45 @@ export class FPSControls {
       this.resolveCollider(col);
     }
 
+    const targetHeight = this.keys.crouch
+      ? this.crouchHeight
+      : this.normalHeight;
+    this.currentHeight +=
+      (targetHeight - this.currentHeight) * (1 - Math.exp(-10 * delta));
     if (this.isGrounded) {
-      const targetHeight = this.keys.crouch
-        ? this.crouchHeight
-        : this.normalHeight;
-      this.currentHeight +=
-        (targetHeight - this.currentHeight) * Math.min(1, delta * 10);
       this.basePos.y = this.currentHeight;
+    }
 
-      let bob = 0;
-      if (moving) {
-        const bobMul = this.keys.sprint ? 1.35 : 1;
-        const crouchBob = this.keys.crouch ? 0.5 : 1;
-        this.bobPhase += delta * speedNow * this.gaitFreq * bobMul;
-        const tgtIntensity = bobMul * crouchBob;
-        this.bobIntensity +=
-          (tgtIntensity - this.bobIntensity) * Math.min(1, delta * 6);
-        bob = Math.sin(this.bobPhase) * 0.04 * this.bobIntensity;
-        const s = Math.sin(this.bobPhase);
-        if (
-          (this.prevBobSign <= 0 && s > 0) ||
-          (this.prevBobSign >= 0 && s < 0)
-        ) {
-          if (this.onFootstep)
-            this.onFootstep(
-              !!this.keys.sprint,
-              Math.min(1, speedNow / this.moveSpeed),
-            );
-        }
-        this.prevBobSign = s;
-      } else {
-        this.bobIntensity += (0 - this.bobIntensity) * Math.min(1, delta * 6);
-        this.prevBobSign = 0;
+    let bob = 0;
+    if (this.isGrounded && moving) {
+      const bobMul = this.keys.sprint ? 1.35 : 1;
+      const crouchBob = this.keys.crouch ? 0.5 : 1;
+      this.bobPhase += delta * speedNow * this.gaitFreq * bobMul;
+      const tgtIntensity = bobMul * crouchBob;
+      this.bobIntensity +=
+        (tgtIntensity - this.bobIntensity) * (1 - Math.exp(-6 * delta));
+      bob = Math.sin(this.bobPhase) * 0.04 * this.bobIntensity;
+      const s = Math.sin(this.bobPhase);
+      if (
+        (this.prevBobSign <= 0 && s > 0) ||
+        (this.prevBobSign >= 0 && s < 0)
+      ) {
+        if (this.onFootstep)
+          this.onFootstep(
+            !!this.keys.sprint,
+            Math.min(1, speedNow / this.moveSpeed),
+          );
       }
-      this.landDip += (0 - this.landDip) * Math.min(1, delta * 7);
-      this.landFov += (0 - this.landFov) * Math.min(1, delta * 5);
+      this.prevBobSign = s;
+    } else {
+      this.bobIntensity += (0 - this.bobIntensity) * (1 - Math.exp(-6 * delta));
+      this.prevBobSign = 0;
+    }
+    this.walkPhase = this.bobPhase;
+    this.landDip += (0 - this.landDip) * (1 - Math.exp(-7 * delta));
+    this.landFov += (0 - this.landFov) * (1 - Math.exp(-5 * delta));
 
+    if (this.isGrounded) {
       this.camera.position.set(
         this.basePos.x,
         this.basePos.y + bob + this.landDip,
@@ -566,27 +589,38 @@ export class FPSControls {
     }
 
     this.zoomFactor +=
-      (this.zoomTarget - this.zoomFactor) * Math.min(1, delta * 8);
+      (this.zoomTarget - this.zoomFactor) * (1 - Math.exp(-8 * delta));
+
+    const sprintTarget = this.keys.sprint && moving && this.isGrounded ? 9 : 0;
+    this.sprintFovKick +=
+      (sprintTarget - this.sprintFovKick) * (1 - Math.exp(-6 * delta));
 
     const targetFov =
       this.baseFov -
       this.zoomFactor * this.zoomAmount +
-      (this.keys.sprint && moving && this.isGrounded ? 9 : 0) +
+      this.sprintFovKick +
       this.landFov;
-    if (this.camera.fov !== targetFov) {
+    if (Math.abs(this.camera.fov - targetFov) > 0.001) {
       this.camera.fov +=
-        (targetFov - this.camera.fov) * Math.min(1, delta * 12);
+        (targetFov - this.camera.fov) * (1 - Math.exp(-12 * delta));
       this.camera.updateProjectionMatrix();
     }
 
-    if (!this.qx) {
-      this.qx = new this.THREE.Quaternion();
-      this.qy = new this.THREE.Quaternion();
-      this.qz = new this.THREE.Quaternion();
-      this.axisX = new this.THREE.Vector3(1, 0, 0);
-      this.axisY = new this.THREE.Vector3(0, 1, 0);
-      this.axisZ = new this.THREE.Vector3(0, 0, 1);
-    }
+    this.camera.userData.fpsGait = {
+      walkPhase: this.walkPhase,
+      bobPhase: this.bobPhase,
+      bobIntensity: this.bobIntensity,
+      bobOffset: bob,
+      moving: this.isGrounded && moving,
+      grounded: this.isGrounded,
+      sprint: !!this.keys.sprint,
+      crouch: !!this.keys.crouch,
+      speed: speedNow,
+      normalized: this.gaitNormalized,
+      landDip: this.landDip,
+    };
+
+    this.ensureRotationScratch();
     this.qx.setFromAxisAngle(this.axisX, this.pitch);
     this.qy.setFromAxisAngle(this.axisY, this.yaw);
     this.qz.setFromAxisAngle(this.axisZ, this.bobRoll || 0);
@@ -601,8 +635,7 @@ export class FPSControls {
       this.camera.position.y +=
         Math.max(0, Math.min(0.05, Math.abs(this.shakeOffset))) *
         (Math.sin(performance.now() / 90) * 0.4);
-      const shakeZ = new this.THREE.Vector3(0, 0, 1);
-      this.camera.rotateOnWorldAxis(shakeZ, roll);
+      this.camera.rotateOnWorldAxis(this.axisZ, roll);
     }
   }
 
@@ -618,6 +651,7 @@ export class FPSControls {
       strafe: this.gaitStrafe,
       strafeRatio: this.gaitStrafeRatio,
       backward: this.gaitBackward,
+      walkPhase: this.walkPhase,
       bobPhase: this.bobPhase,
       bobIntensity: this.bobIntensity,
       velX: this.velX,
@@ -646,13 +680,41 @@ export class FPSControls {
 
     if (distSq < r * r) {
       const dist = Math.sqrt(distSq);
+      let nx;
+      let nz;
       if (dist < 0.001) {
-        const angle = Math.random() * Math.PI * 2;
-        this.basePos.x += Math.cos(angle) * r;
-        this.basePos.z += Math.sin(angle) * r;
+        const left = Math.abs(px - col.min.x);
+        const right = Math.abs(col.max.x - px);
+        const back = Math.abs(pz - col.min.z);
+        const front = Math.abs(col.max.z - pz);
+        const minPen = Math.min(left, right, back, front);
+        if (minPen === left) {
+          nx = -1;
+          nz = 0;
+          this.basePos.x = col.min.x - r;
+        } else if (minPen === right) {
+          nx = 1;
+          nz = 0;
+          this.basePos.x = col.max.x + r;
+        } else if (minPen === back) {
+          nx = 0;
+          nz = -1;
+          this.basePos.z = col.min.z - r;
+        } else {
+          nx = 0;
+          nz = 1;
+          this.basePos.z = col.max.z + r;
+        }
       } else {
-        this.basePos.x = closestX + (dx / dist) * r;
-        this.basePos.z = closestZ + (dz / dist) * r;
+        nx = dx / dist;
+        nz = dz / dist;
+        this.basePos.x = closestX + nx * r;
+        this.basePos.z = closestZ + nz * r;
+      }
+      const push = this.velX * nx + this.velZ * nz;
+      if (push < 0) {
+        this.velX -= push * nx;
+        this.velZ -= push * nz;
       }
     }
   }

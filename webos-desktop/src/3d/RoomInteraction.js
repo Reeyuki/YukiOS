@@ -1,5 +1,7 @@
 import * as CANNON from "cannon-es";
 
+const BALL_COLLIDER_SIZE = { x: 0.28, y: 0.28, z: 0.28 };
+
 export class RoomInteraction {
   static INTERACT_DIST = 3;
   static HOLO_DIST = 22;
@@ -65,6 +67,7 @@ export class RoomInteraction {
     this.audio = null;
     this.onHoverChange = null;
     this.hoverTarget = null;
+    this.onImpactShake = null;
     this.wailaTitle = null;
     this.wailaListTime = 0;
     this.wailaRayTime = 0;
@@ -91,6 +94,19 @@ export class RoomInteraction {
     this.poseMid = null;
     this.poseUp = null;
     this.poseQuat = null;
+    this.heldVelocity = null;
+    this.heldTargetPos = null;
+    this.lastHeldPos = null;
+    this.hasLastHeldPos = false;
+    this.hoverRayTime = 0;
+    this.hoverLastCamX = 0;
+    this.hoverLastCamY = 0;
+    this.hoverLastCamZ = 0;
+    this.hoverLastCamYaw = 0;
+    this.hoverLastCamPitch = 0;
+    this.impactHookedBodies = null;
+    this.throwVelScratch = null;
+    this.throwSpinScratch = null;
   }
 
   async init(THREE) {
@@ -106,14 +122,57 @@ export class RoomInteraction {
     this.scratchVec3c = new THREE.Vector3();
     this.scratchQuat = new THREE.Quaternion();
     this.scratchQuat2 = new THREE.Quaternion();
+    this.centerNDC = new THREE.Vector2(0, 0);
+    this.hoverTargets = [];
+    this.hoverTargetSet = new Set();
+    this.hoverRaf = 0;
+    this.hoverEvent = null;
+    this.wailaChildCount = -1;
     this.canvas = this.renderer.renderer.domElement;
-    this.canvas.addEventListener("mousemove", (e) => this.onHover(e));
+    this.mouseMoveHandler = (e) => this.queueHover(e);
+    this.canvas.addEventListener("mousemove", this.mouseMoveHandler);
     this.canvas.style.cursor = "default";
     this.controls.onBeforeLock = (event) => this.onBeforeLock(event);
+    this.heldVelocity = new THREE.Vector3();
+    this.heldTargetPos = new THREE.Vector3();
+    this.lastHeldPos = new THREE.Vector3();
+    this.hasLastHeldPos = false;
+    this.throwVelScratch = new THREE.Vector3();
+    this.throwSpinScratch = new THREE.Vector3();
+    this.impactHookedBodies = new WeakSet();
+    this.crosshairState = "default";
+    this.onCrosshairChange = null;
+  }
+
+  setCrosshairState(state) {
+    if (this.crosshairState === state) return;
+    this.crosshairState = state;
+    if (this.onCrosshairChange) this.onCrosshairChange(state);
+  }
+
+  getCrosshairState() {
+    if (this.charging) {
+      const p = this.chargeT / RoomInteraction.CHARGE_MAX_TIME;
+      return p >= 0.18 ? "charged" : "holding";
+    }
+    if (this.povGrabbedCase || this.grabbedCase || this.grabbedBallMesh)
+      return "holding";
+    return this.crosshairState || "default";
   }
 
   setGameCases(gameCases) {
     this.gameCases = gameCases;
+    this.hoverMeshesDirty = true;
+    if (gameCases) {
+      for (let i = 0; i < gameCases.length; i++) {
+        const gc = gameCases[i];
+        if (gc && gc.body) this.hookImpact(gc.body);
+      }
+    }
+  }
+
+  markHoverDirty() {
+    this.hoverMeshesDirty = true;
   }
 
   makeKinematic(body) {
@@ -134,6 +193,28 @@ export class RoomInteraction {
     body.wakeUp();
   }
 
+  hookImpact(body) {
+    if (!body || !this.impactHookedBodies) return;
+    if (this.impactHookedBodies.has(body)) return;
+    this.impactHookedBodies.add(body);
+    body.addEventListener("collide", (e) => {
+      if (!this.onImpactShake) return;
+      let impact = 0;
+      const contact = e && e.contact;
+      if (
+        contact &&
+        typeof contact.getImpactVelocityAlongNormal === "function"
+      ) {
+        impact = Math.abs(contact.getImpactVelocityAlongNormal());
+      } else if (e && typeof e.impact === "number") {
+        impact = Math.abs(e.impact);
+      }
+      if (impact < 2.5) return;
+      const intensity = Math.min(1, (impact - 2.5) / 8);
+      this.onImpactShake(intensity, { impact, body, other: e.body || null });
+    });
+  }
+
   applyThrowVelocity(body, velocity, spin) {
     body.velocity.set(velocity.x, velocity.y, velocity.z);
     if (spin) {
@@ -147,6 +228,39 @@ export class RoomInteraction {
     const maxRise = Math.max(0.25, 3 - fromY - 0.35);
     const maxVy = Math.sqrt(2 * g * maxRise);
     if (velocity.y > maxVy) velocity.y = maxVy;
+  }
+
+  beginHeldTracking(pos) {
+    if (!this.heldVelocity || !this.lastHeldPos) return;
+    this.heldVelocity.set(0, 0, 0);
+    this.lastHeldPos.copy(pos);
+    this.hasLastHeldPos = true;
+    this.hoverMeshesDirty = true;
+  }
+
+  trackHeldVelocity(pos, dt) {
+    if (!this.heldVelocity || !this.lastHeldPos) return;
+    if (!this.hasLastHeldPos) {
+      this.lastHeldPos.copy(pos);
+      this.hasLastHeldPos = true;
+      this.heldVelocity.set(0, 0, 0);
+      return;
+    }
+    const step = dt > 0.0001 ? dt : 0.016;
+    const vx = (pos.x - this.lastHeldPos.x) / step;
+    const vy = (pos.y - this.lastHeldPos.y) / step;
+    const vz = (pos.z - this.lastHeldPos.z) / step;
+    const blend = 1 - Math.exp(-step * 18);
+    this.heldVelocity.x += (vx - this.heldVelocity.x) * blend;
+    this.heldVelocity.y += (vy - this.heldVelocity.y) * blend;
+    this.heldVelocity.z += (vz - this.heldVelocity.z) * blend;
+    this.lastHeldPos.copy(pos);
+  }
+
+  resetHeldTracking() {
+    if (this.heldVelocity) this.heldVelocity.set(0, 0, 0);
+    this.hasLastHeldPos = false;
+    this.hoverMeshesDirty = true;
   }
 
   caseRoot(obj) {
@@ -390,6 +504,7 @@ export class RoomInteraction {
         RoomInteraction.LOB_DURATION_MIN +
         dist * RoomInteraction.LOB_DURATION_PER_UNIT,
     };
+    this.resetHeldTracking();
     if (this.audio && this.audio.playLobThrow) this.audio.playLobThrow();
     return true;
   }
@@ -413,7 +528,9 @@ export class RoomInteraction {
     );
     if (this.audio && this.audio.playLobSnap) this.audio.playLobSnap();
     this.shelveAndReport(gameCase, slot, true);
+    gameCase.grabbed = false;
     this.povGrabbedCase = null;
+    this.resetHeldTracking();
     this.applyHoverOutline(null);
     this.resetArm(this.renderer.player.rightArm);
   }
@@ -429,11 +546,15 @@ export class RoomInteraction {
     if (this.charging) this.chargeHeldAfterCancel = true;
     this.charging = false;
     this.chargeT = 0;
+    if (this.povGrabbedCase || this.grabbedCase || this.grabbedBallMesh)
+      this.setCrosshairState("holding");
   }
 
   updateCharge(dt) {
     if (!this.charging) return;
     this.chargeT = Math.min(RoomInteraction.CHARGE_MAX_TIME, this.chargeT + dt);
+    if (this.chargeT >= RoomInteraction.CHARGE_TAP_THRESHOLD)
+      this.setCrosshairState("charged");
     const now = performance.now();
     if (
       now - this.chargeTrailT < RoomInteraction.CHARGE_SPARKLE_INTERVAL ||
@@ -500,20 +621,31 @@ export class RoomInteraction {
     if (this.audio) this.audio.playReleasePOV();
     this.makeDynamic(gameCase.body, gameCase.dynamicMass);
     if (camera && this.THREE) {
-      const fwd = new this.THREE.Vector3(0, 0, -1);
+      const fwd = this.throwVelScratch || new this.THREE.Vector3();
+      fwd.set(0, 0, -1);
       fwd.applyQuaternion(camera.quaternion);
       const baseSpeed = gameCase.isBall ? 13 : 7.5;
       fwd.multiplyScalar(baseSpeed * power);
       fwd.y += (gameCase.isBall ? 1.5 : 2.2) * power;
+      if (this.heldVelocity) {
+        fwd.x += this.heldVelocity.x * 0.35;
+        fwd.y += this.heldVelocity.y * 0.25;
+        fwd.z += this.heldVelocity.z * 0.35;
+      }
       this.capThrowLift(fwd, gameCase.body.position.y);
       gameCase.body.velocity.set(fwd.x, fwd.y, fwd.z);
       gameCase.body.maxSpeed = baseSpeed * power;
-      gameCase.body.angularVelocity.set(
+      const spin = this.throwSpinScratch || new this.THREE.Vector3();
+      spin.set(
+        (Math.random() - 0.5) * 3 +
+          (this.heldVelocity ? this.heldVelocity.z * 0.4 : 0),
         (Math.random() - 0.5) * 3,
-        (Math.random() - 0.5) * 3,
-        (Math.random() - 0.5) * 3,
+        (Math.random() - 0.5) * 3 -
+          (this.heldVelocity ? this.heldVelocity.x * 0.4 : 0),
       );
+      gameCase.body.angularVelocity.set(spin.x, spin.y, spin.z);
     }
+    this.resetHeldTracking();
     gameCase.grabbed = false;
     this.povGrabbedCase = null;
     this.clearTargetGlow();
@@ -527,24 +659,38 @@ export class RoomInteraction {
     this.applyHoverOutline(null);
     this.cancelCharge();
     this.chargeHeldAfterCancel = false;
-    if (camera && this.beginLob(camera)) return true;
+    if (camera && this.beginLob(camera)) {
+      this.resetHeldTracking();
+      return true;
+    }
     if (this.audio) this.audio.playReleasePOV();
     const gameCase = this.povGrabbedCase;
     this.makeDynamic(gameCase.body, gameCase.dynamicMass);
     if (camera && this.THREE) {
-      const fwd = new this.THREE.Vector3(0, 0, -1);
+      const fwd = this.throwVelScratch || new this.THREE.Vector3();
+      fwd.set(0, 0, -1);
       fwd.applyQuaternion(camera.quaternion);
       const speed = gameCase.isBall ? 13 : 7.5;
       fwd.multiplyScalar(speed);
       fwd.y += gameCase.isBall ? 1.5 : 2.2;
+      if (this.heldVelocity) {
+        fwd.x += this.heldVelocity.x * 0.45;
+        fwd.y += this.heldVelocity.y * 0.3;
+        fwd.z += this.heldVelocity.z * 0.45;
+      }
       this.capThrowLift(fwd, gameCase.body.position.y);
       gameCase.body.velocity.set(fwd.x, fwd.y, fwd.z);
-      gameCase.body.angularVelocity.set(
+      const spin = this.throwSpinScratch || new this.THREE.Vector3();
+      spin.set(
+        (Math.random() - 0.5) * 3 +
+          (this.heldVelocity ? this.heldVelocity.z * 0.5 : 0),
         (Math.random() - 0.5) * 3,
-        (Math.random() - 0.5) * 3,
-        (Math.random() - 0.5) * 3,
+        (Math.random() - 0.5) * 3 -
+          (this.heldVelocity ? this.heldVelocity.x * 0.5 : 0),
       );
+      gameCase.body.angularVelocity.set(spin.x, spin.y, spin.z);
     }
+    this.resetHeldTracking();
     gameCase.grabbed = false;
     this.povGrabbedCase = null;
     this.resetArm(this.renderer.player.rightArm);
@@ -616,16 +762,7 @@ export class RoomInteraction {
       return true;
     }
     if (this.grabbedBallMesh) {
-      this.makeDynamic(this.ballBody);
-      const fwd = new this.THREE.Vector3(0, 0, -1);
-      fwd.applyQuaternion(camera.quaternion);
-      fwd.multiplyScalar(12);
-      this.capThrowLift(fwd, this.ballBody.position.y);
-      this.applyThrowVelocity(this.ballBody, fwd);
-      this.ballGrabbed = false;
-      this.grabbedBallMesh = null;
-      this.applyHoverOutline(null);
-      this.resetArm(this.renderer.player.rightArm);
+      this.throwHeldBall(camera);
       return true;
     }
     const bookMeshes = this.getBookMeshes();
@@ -701,18 +838,7 @@ export class RoomInteraction {
         holoHits[0].distance < holoMaxDist
       ) {
         const holoDist = holoHits[0].distance;
-        const bookMeshes = this.getBookMeshes();
-        const objects = this.renderer.getInteractiveObjects();
-        const allMeshes = this.renderer.roomObjects || [];
-        const shelfMeshes = this.shelfManager
-          ? this.shelfManager.shelfMeshes || []
-          : [];
-        const everything = [
-          ...bookMeshes,
-          ...objects,
-          ...allMeshes,
-          ...shelfMeshes,
-        ];
+        const everything = this.collectHoverTargets();
         let occluded = false;
         if (everything.length > 0) {
           const blockerHits = this.raycaster.intersectObjects(everything);
@@ -766,19 +892,29 @@ export class RoomInteraction {
       return;
     }
     const now = performance.now();
-    if (now - this.wailaListTime > 250) {
+    const childCount = this.renderer.scene
+      ? this.renderer.scene.children.length
+      : 0;
+    const listAge = now - this.wailaListTime;
+    if (
+      listAge > 250 &&
+      (childCount !== this.wailaChildCount || listAge > 2000)
+    ) {
       this.wailaListTime = now;
+      this.wailaChildCount = childCount;
       if (this.renderer.collectWAILAMeshes) this.renderer.collectWAILAMeshes();
     }
     if (now - this.wailaRayTime > 100) {
       this.wailaRayTime = now;
-      this.raycaster.setFromCamera(new this.THREE.Vector2(0, 0), camera);
+      this.raycaster.setFromCamera(this.centerNDC, camera);
       const wailaMeshes = this.renderer.wailaMeshes;
       if (!wailaMeshes || wailaMeshes.length === 0) {
         this.wailaTitle = null;
         return;
       }
+      this.raycaster.far = RoomInteraction.INTERACT_DIST;
       const hits = this.raycaster.intersectObjects(wailaMeshes, true);
+      this.raycaster.far = Infinity;
       const closeHit = hits.find(
         (h) => h.distance < RoomInteraction.INTERACT_DIST,
       );
@@ -800,9 +936,13 @@ export class RoomInteraction {
   }
 
   getBookMeshes() {
-    const meshes = this.gameCases
-      .filter((b) => !b.grabbed && b !== this.povGrabbedCase)
-      .map((b) => b.mesh);
+    const meshes = this.cachedBookMeshes;
+    meshes.length = 0;
+    const cases = this.gameCases;
+    for (let i = 0; i < cases.length; i++) {
+      const b = cases[i];
+      if (!b.grabbed && b !== this.povGrabbedCase) meshes.push(b.mesh);
+    }
     if (this.ballMesh && !this.ballGrabbed && !this.grabbedBallMesh)
       meshes.push(this.ballMesh);
     return meshes;
@@ -878,22 +1018,20 @@ export class RoomInteraction {
     this.grabbedCase = gameCase;
     this.applyHoverOutline(gameCase.mesh);
     if (this.onGrab) this.onGrab(gameCase);
-    this.grabPlane.set(
-      new this.THREE.Vector3(0, 1, 0),
-      -gameCase.mesh.position.y,
-    );
-    const intersectPoint = new this.THREE.Vector3();
+    this.grabPlane.set(this.planeNormal, -gameCase.mesh.position.y);
     const hit = this.raycaster.ray.intersectPlane(
       this.grabPlane,
-      intersectPoint,
+      this.intersectPoint,
     );
+    if (!this.grabOffset) this.grabOffset = new this.THREE.Vector3();
     if (hit)
-      this.grabOffset = new this.THREE.Vector3()
-        .copy(gameCase.mesh.position)
-        .sub(intersectPoint);
-    else this.grabOffset = new this.THREE.Vector3(0, 0, 0);
-    this.lastGrabPos = gameCase.mesh.position.clone();
+      this.grabOffset.copy(gameCase.mesh.position).sub(this.intersectPoint);
+    else this.grabOffset.set(0, 0, 0);
+    if (!this.lastGrabPos) this.lastGrabPos = new this.THREE.Vector3();
+    this.lastGrabPos.copy(gameCase.mesh.position);
     this.setTargetGlow(gameCase);
+    this.beginHeldTracking(gameCase.mesh.position);
+    if (gameCase.body) this.hookImpact(gameCase.body);
   }
 
   releaseBook() {
@@ -916,6 +1054,7 @@ export class RoomInteraction {
           this.grabOffset = null;
           this.clearTargetGlow();
           this.applyHoverOutline(null);
+          this.resetHeldTracking();
           return;
         }
       }
@@ -943,6 +1082,7 @@ export class RoomInteraction {
     }
     this.grabbedCase = null;
     this.grabOffset = null;
+    this.resetHeldTracking();
   }
 
   shelveAndReport(gameCase, slot, isCorrect) {
@@ -1026,11 +1166,10 @@ export class RoomInteraction {
       0.12,
       Math.min(3 - 0.12, this.grabbedBallMesh.position.y),
     );
-    this.resolveGrabbedColliders(this.grabbedBallMesh.position, {
-      x: 0.28,
-      y: 0.28,
-      z: 0.28,
-    });
+    this.resolveGrabbedColliders(
+      this.grabbedBallMesh.position,
+      BALL_COLLIDER_SIZE,
+    );
     if (this.ballBody)
       this.ballBody.position.set(
         this.grabbedBallMesh.position.x,
@@ -1226,16 +1365,7 @@ export class RoomInteraction {
     }
     if (this.grabbedCase) this.releaseBook();
     if (this.grabbedBallMesh) {
-      this.makeDynamic(this.ballBody);
-      const fwd = new this.THREE.Vector3(0, 0, -1);
-      fwd.applyQuaternion(camera.quaternion);
-      fwd.multiplyScalar(12);
-      this.capThrowLift(fwd, this.ballBody.position.y);
-      this.applyThrowVelocity(this.ballBody, fwd);
-      this.ballGrabbed = false;
-      this.grabbedBallMesh = null;
-      this.applyHoverOutline(null);
-      this.resetArm(this.renderer.player.rightArm);
+      this.throwHeldBall(camera);
       return true;
     }
     if (this.furnitureManager && this.furnitureManager.povGrabbedItem) {
@@ -1308,6 +1438,8 @@ export class RoomInteraction {
     this.setTargetGlow(gameCase);
     this.applyHoverOutline(gameCase.mesh);
     if (this.onGrab) this.onGrab(gameCase);
+    this.beginHeldTracking(gameCase.mesh.position);
+    if (gameCase.body) this.hookImpact(gameCase.body);
   }
 
   launchFocusedGame() {
@@ -1336,36 +1468,72 @@ export class RoomInteraction {
     this.makeKinematic(this.ballBody);
     this.grabbedBallMesh = this.ballMesh;
     this.applyHoverOutline(this.ballMesh);
-    this.grabPlane.set(
-      new this.THREE.Vector3(0, 1, 0),
-      -this.ballMesh.position.y,
-    );
-    const intersectPoint = new this.THREE.Vector3();
+    this.grabPlane.set(this.planeNormal, -this.ballMesh.position.y);
     const hit = this.raycaster.ray.intersectPlane(
       this.grabPlane,
-      intersectPoint,
+      this.intersectPoint,
     );
+    if (!this.grabOffset) this.grabOffset = new this.THREE.Vector3();
     if (hit)
-      this.grabOffset = new this.THREE.Vector3()
-        .copy(this.ballMesh.position)
-        .sub(intersectPoint);
-    else this.grabOffset = new this.THREE.Vector3(0, 0, 0);
-    this.lastGrabPos = this.ballMesh.position.clone();
+      this.grabOffset.copy(this.ballMesh.position).sub(this.intersectPoint);
+    else this.grabOffset.set(0, 0, 0);
+    if (!this.lastGrabPos) this.lastGrabPos = new this.THREE.Vector3();
+    this.lastGrabPos.copy(this.ballMesh.position);
+    this.beginHeldTracking(this.ballMesh.position);
+  }
+
+  throwHeldBall(camera) {
+    if (!this.grabbedBallMesh || !this.ballBody) return;
+    if (this.audio) this.audio.playBallThrow();
+    this.makeDynamic(this.ballBody);
+    const fwd = this.throwVelScratch || new this.THREE.Vector3();
+    fwd.set(0, 0, -1);
+    if (camera) fwd.applyQuaternion(camera.quaternion);
+    fwd.multiplyScalar(12);
+    fwd.y += 1.5;
+    if (this.heldVelocity) {
+      fwd.x += this.heldVelocity.x * 0.45;
+      fwd.y += this.heldVelocity.y * 0.3;
+      fwd.z += this.heldVelocity.z * 0.45;
+    }
+    this.capThrowLift(fwd, this.ballBody.position.y);
+    this.applyThrowVelocity(this.ballBody, fwd);
+    const spin = this.throwSpinScratch || new this.THREE.Vector3();
+    spin.set(
+      (Math.random() - 0.5) * 2 +
+        (this.heldVelocity ? this.heldVelocity.z * 0.4 : 0),
+      (Math.random() - 0.5) * 2,
+      (Math.random() - 0.5) * 2 -
+        (this.heldVelocity ? this.heldVelocity.x * 0.4 : 0),
+    );
+    this.ballBody.angularVelocity.set(spin.x, spin.y, spin.z);
+    this.resetHeldTracking();
+    this.ballGrabbed = false;
+    this.grabbedBallMesh = null;
+    this.applyHoverOutline(null);
+    this.resetArm(this.renderer.player.rightArm);
   }
 
   releaseBall() {
     if (!this.grabbedBallMesh) return;
     if (this.audio) this.audio.playBallThrow();
     this.makeDynamic(this.ballBody);
-    if (this.lastGrabPos) {
-      const throwVel = new this.THREE.Vector3()
+    if (this.lastGrabPos && this.ballMesh) {
+      const throwVel = this.throwVelScratch || new this.THREE.Vector3();
+      throwVel
         .copy(this.ballMesh.position)
         .sub(this.lastGrabPos)
         .multiplyScalar(3);
+      if (this.heldVelocity) {
+        throwVel.x += this.heldVelocity.x * 0.35;
+        throwVel.y += this.heldVelocity.y * 0.2;
+        throwVel.z += this.heldVelocity.z * 0.35;
+      }
       throwVel.y = Math.max(throwVel.y, 2);
       this.capThrowLift(throwVel, this.ballBody.position.y);
       this.ballBody.velocity.set(throwVel.x, throwVel.y, throwVel.z);
     }
+    this.resetHeldTracking();
     this.ballGrabbed = false;
     this.grabbedBallMesh = null;
     this.applyHoverOutline(null);
@@ -1376,6 +1544,8 @@ export class RoomInteraction {
     this.ballBody = body;
     this.ballGrabbed = false;
     this.grabbedBallMesh = null;
+    this.hoverMeshesDirty = true;
+    if (body) this.hookImpact(body);
   }
 
   setHandMeshes(leftHand, rightHand) {
@@ -1385,6 +1555,7 @@ export class RoomInteraction {
 
   setShelfManager(shelfManager) {
     this.shelfManager = shelfManager;
+    this.hoverMeshesDirty = true;
   }
 
   setFurnitureManager(fm) {
@@ -1456,6 +1627,7 @@ export class RoomInteraction {
           handPos,
         );
       }
+      this.updateCaseTag();
       if (t >= 1) this.finishLob();
       return;
     }
@@ -1483,10 +1655,27 @@ export class RoomInteraction {
       const caseBottom = 0.42;
       const heldPos = this.scratchVec3c.copy(targetPos);
       heldPos.y -= caseBottom;
-      const lag = 1 - Math.exp(-dt * 13);
       this.resolveGrabbedColliders(heldPos, this.povGrabbedCase.size);
-      this.povGrabbedCase.mesh.position.lerp(heldPos, lag);
-      this.povGrabbedCase.pos.copy(this.povGrabbedCase.mesh.position);
+      const pos = this.povGrabbedCase.mesh.position;
+      if (!this.heldVelocity) this.heldVelocity = new this.THREE.Vector3();
+      const step = Math.min(dt, 0.05);
+      const stiffness = 58;
+      const damping = 2 * Math.sqrt(stiffness) * 0.92;
+      this.heldVelocity.x +=
+        ((heldPos.x - pos.x) * stiffness - this.heldVelocity.x * damping) *
+        step;
+      this.heldVelocity.y +=
+        ((heldPos.y - pos.y) * stiffness - this.heldVelocity.y * damping) *
+        step;
+      this.heldVelocity.z +=
+        ((heldPos.z - pos.z) * stiffness - this.heldVelocity.z * damping) *
+        step;
+      pos.x += this.heldVelocity.x * step;
+      pos.y += this.heldVelocity.y * step;
+      pos.z += this.heldVelocity.z * step;
+      this.resolveGrabbedColliders(pos, this.povGrabbedCase.size);
+      this.povGrabbedCase.pos.copy(pos);
+      this.povGrabbedCase.body.position.set(pos.x, pos.y, pos.z);
       this.povGrabbedCase.mesh.quaternion.slerp(
         camera.quaternion,
         Math.min(1, dt * 9),
@@ -1503,6 +1692,7 @@ export class RoomInteraction {
           handPos,
         );
       }
+      this.updateCaseTag();
     } else if (this.grabbedBallMesh) {
       if (!this.scratchVec3a) {
         this.scratchVec3a = new this.THREE.Vector3();
@@ -1519,15 +1709,29 @@ export class RoomInteraction {
         .copy(camera.position)
         .add(this.scratchVec3b);
       targetPos.y += 0.15;
-      this.grabbedBallMesh.position.lerp(targetPos, 1 - Math.exp(-dt * 13));
-      if (this.ballBody)
-        this.ballBody.position.set(
-          this.grabbedBallMesh.position.x,
-          this.grabbedBallMesh.position.y,
-          this.grabbedBallMesh.position.z,
-        );
+      const heldPos = this.scratchVec3c.copy(targetPos);
+      this.resolveGrabbedColliders(heldPos, BALL_COLLIDER_SIZE);
+      const bpos = this.grabbedBallMesh.position;
+      if (!this.heldVelocity) this.heldVelocity = new this.THREE.Vector3();
+      const step = Math.min(dt, 0.05);
+      const stiffness = 58;
+      const damping = 2 * Math.sqrt(stiffness) * 0.92;
+      this.heldVelocity.x +=
+        ((heldPos.x - bpos.x) * stiffness - this.heldVelocity.x * damping) *
+        step;
+      this.heldVelocity.y +=
+        ((heldPos.y - bpos.y) * stiffness - this.heldVelocity.y * damping) *
+        step;
+      this.heldVelocity.z +=
+        ((heldPos.z - bpos.z) * stiffness - this.heldVelocity.z * damping) *
+        step;
+      bpos.x += this.heldVelocity.x * step;
+      bpos.y += this.heldVelocity.y * step;
+      bpos.z += this.heldVelocity.z * step;
+      this.resolveGrabbedColliders(bpos, BALL_COLLIDER_SIZE);
+      if (this.ballBody) this.ballBody.position.set(bpos.x, bpos.y, bpos.z);
       if (this.rightHandMesh) {
-        const handPos = this.scratchVec3c.copy(this.grabbedBallMesh.position);
+        const handPos = this.scratchVec3b.copy(bpos);
         this.renderer.player.worldToLocal(handPos);
         this.rightHandMesh.position.copy(handPos);
         this.poseArm(
@@ -1617,6 +1821,46 @@ export class RoomInteraction {
     return Math.abs(h);
   }
 
+  queueHover(event) {
+    this.hoverEvent = event;
+    if (this.hoverRaf) return;
+    this.hoverRaf = requestAnimationFrame(() => {
+      this.hoverRaf = 0;
+      const e = this.hoverEvent;
+      this.hoverEvent = null;
+      if (!e || !this.raycaster || !this.renderer) return;
+      this.onHover(e);
+    });
+  }
+
+  addHoverTarget(mesh) {
+    if (!mesh || this.hoverTargetSet.has(mesh)) return;
+    this.hoverTargetSet.add(mesh);
+    this.hoverTargets.push(mesh);
+  }
+
+  addHoverTargets(list) {
+    if (!list) return;
+    for (let i = 0; i < list.length; i++) this.addHoverTarget(list[i]);
+  }
+
+  collectHoverTargets() {
+    this.hoverTargets.length = 0;
+    this.hoverTargetSet.clear();
+    const cases = this.gameCases;
+    for (let i = 0; i < cases.length; i++) {
+      const gc = cases[i];
+      if (gc.grabbed || gc === this.povGrabbedCase) continue;
+      this.addHoverTarget(gc.mesh);
+    }
+    if (this.ballMesh && !this.ballGrabbed && !this.grabbedBallMesh)
+      this.addHoverTarget(this.ballMesh);
+    this.addHoverTargets(this.renderer.getInteractiveObjects());
+    this.addHoverTargets(this.renderer.roomObjects);
+    if (this.shelfManager) this.addHoverTargets(this.shelfManager.shelfMeshes);
+    return this.hoverTargets;
+  }
+
   onHover(event) {
     if (this.renderer) this.renderer.hologramFrozen = false;
     if (this.editorManager && this.editorManager.isEditActive()) {
@@ -1629,23 +1873,38 @@ export class RoomInteraction {
       this.applyHoverOutline(heldMesh);
       if (!this.povGrabbedCase) this.canvas.style.cursor = "default";
       this.updateCaseTag();
+      this.setCrosshairState(this.charging ? "charged" : "holding");
       return;
     }
-    if (this.controls.isLocked) this.mouse.set(0, 0);
-    else this.updateMouse(event);
+    const now = performance.now();
+    const locked = this.controls && this.controls.isLocked;
+    if (locked) {
+      if (now - this.hoverRayTime < 60) return;
+      this.mouse.set(0, 0);
+      const cam = this.renderer.camera;
+      const camMoved =
+        Math.abs(cam.position.x - this.hoverLastCamX) > 0.002 ||
+        Math.abs(cam.position.y - this.hoverLastCamY) > 0.002 ||
+        Math.abs(cam.position.z - this.hoverLastCamZ) > 0.002 ||
+        Math.abs((this.controls.yaw || 0) - this.hoverLastCamYaw) > 0.001 ||
+        Math.abs((this.controls.pitch || 0) - this.hoverLastCamPitch) > 0.001;
+      if (!camMoved && !this.hoverMeshesDirty) return;
+      this.hoverLastCamX = cam.position.x;
+      this.hoverLastCamY = cam.position.y;
+      this.hoverLastCamZ = cam.position.z;
+      this.hoverLastCamYaw = this.controls.yaw || 0;
+      this.hoverLastCamPitch = this.controls.pitch || 0;
+    } else {
+      this.updateMouse(event);
+    }
+    this.hoverRayTime = now;
+    this.hoverMeshesDirty = false;
     this.raycaster.setFromCamera(this.mouse, this.renderer.camera);
-    const bookMeshes = this.getBookMeshes();
-    const objects = this.renderer.getInteractiveObjects();
-    const allMeshes = this.renderer.roomObjects || [];
-    const shelfMeshes = this.shelfManager
-      ? this.shelfManager.shelfMeshes || []
-      : [];
-    const everything = [
-      ...bookMeshes,
-      ...objects,
-      ...allMeshes,
-      ...shelfMeshes,
-    ];
+    const everything = this.collectHoverTargets();
+    let generalHits = null;
+    if (everything.length > 0) {
+      generalHits = this.raycaster.intersectObjects(everything, true);
+    }
     const holoScreen = this.renderer.monitorScreen;
     const holoRenderer = this.renderer.hologramRenderer;
     if (holoScreen && holoRenderer) {
@@ -1660,13 +1919,11 @@ export class RoomInteraction {
         holoHits[0].distance < holoMaxDist
       ) {
         const holoDist = holoHits[0].distance;
-        let occluded = false;
-        if (everything.length > 0) {
-          const blockerHits = this.raycaster.intersectObjects(everything);
-          if (blockerHits.length > 0 && blockerHits[0].distance < holoDist)
-            occluded = true;
-        }
-        if (!occluded) {
+        const blockedByGeneral =
+          generalHits &&
+          generalHits.length > 0 &&
+          generalHits[0].distance < holoDist;
+        if (!blockedByGeneral) {
           const item = holoRenderer.getItemAtUV(
             holoHits[0].uv.x,
             holoHits[0].uv.y,
@@ -1676,56 +1933,61 @@ export class RoomInteraction {
             if (this.renderer) this.renderer.hologramFrozen = true;
             if (!this.controls.isLocked) this.canvas.style.cursor = "pointer";
             this.applyHoverOutline(null);
+            this.setCrosshairState("hover");
             return;
           }
         }
       }
     }
     let found = false;
-    if (everything.length > 0) {
-      const intersects = this.raycaster.intersectObjects(everything, true);
-      if (intersects.length > 0) {
-        const hit = intersects[0].object;
-        const root = this.caseRoot(hit);
-        const caseRoot =
-          root &&
-          root !== this.ballMesh &&
-          (root.userData.isCase || root.userData.isBook)
-            ? root
-            : null;
-        const hitCase = caseRoot
-          ? this.gameCases.find((b) => b.mesh === caseRoot)
+    if (generalHits && generalHits.length > 0) {
+      const hit = generalHits[0].object;
+      const root = this.caseRoot(hit);
+      const caseRoot =
+        root &&
+        root !== this.ballMesh &&
+        (root.userData.isCase || root.userData.isBook)
+          ? root
           : null;
-        const isCase = !!hitCase;
-        if (root === this.ballMesh || isCase) {
-          if (!this.controls.isLocked) this.canvas.style.cursor = "grab";
-        } else {
-          if (!this.controls.isLocked)
-            this.canvas.style.cursor = hit.userData.interactive
-              ? "pointer"
-              : "default";
-        }
-        found = true;
-        const outlineHit =
-          root === this.ballMesh || isCase || this.collectInteractiveRoot(hit)
-            ? hit
-            : null;
-        this.applyHoverOutline(outlineHit);
-        if (this.onHoverChange) {
-          const target =
-            root === this.ballMesh
-              ? "ball"
-              : isCase && hitCase
-                ? "case"
-                : hit.userData.interactive
-                  ? "interactive"
-                  : "object";
-          if (target !== this.hoverTarget) {
-            this.hoverTarget = target;
-            this.onHoverChange(target);
-          }
+      const hitCase = caseRoot
+        ? this.gameCases.find((b) => b.mesh === caseRoot)
+        : null;
+      const isCase = !!hitCase;
+      if (root === this.ballMesh || isCase) {
+        if (!this.controls.isLocked) this.canvas.style.cursor = "grab";
+      } else {
+        if (!this.controls.isLocked)
+          this.canvas.style.cursor = hit.userData.interactive
+            ? "pointer"
+            : "default";
+      }
+      found = true;
+      const outlineHit =
+        root === this.ballMesh || isCase || this.collectInteractiveRoot(hit)
+          ? hit
+          : null;
+      this.applyHoverOutline(outlineHit);
+      if (this.onHoverChange) {
+        const target =
+          root === this.ballMesh
+            ? "ball"
+            : isCase && hitCase
+              ? "case"
+              : hit.userData.interactive
+                ? "interactive"
+                : "object";
+        if (target !== this.hoverTarget) {
+          this.hoverTarget = target;
+          this.onHoverChange(target);
         }
       }
+      const crosshair =
+        root === this.ballMesh || isCase
+          ? "grabbable"
+          : hit.userData.interactive
+            ? "hover"
+            : "default";
+      this.setCrosshairState(crosshair);
     }
     if (!found) {
       this.applyHoverOutline(null);
@@ -1734,6 +1996,7 @@ export class RoomInteraction {
         this.hoverTarget = null;
         this.onHoverChange(null);
       }
+      this.setCrosshairState("default");
     }
     this.updateCaseTag();
   }
@@ -1753,6 +2016,14 @@ export class RoomInteraction {
   }
 
   destroy() {
+    if (this.hoverRaf) cancelAnimationFrame(this.hoverRaf);
+    this.hoverRaf = 0;
+    this.hoverEvent = null;
+    if (this.canvas && this.mouseMoveHandler)
+      this.canvas.removeEventListener("mousemove", this.mouseMoveHandler);
+    this.mouseMoveHandler = null;
+    if (this.hoverTargets) this.hoverTargets.length = 0;
+    if (this.hoverTargetSet) this.hoverTargetSet.clear();
     this.callbacks.clear();
     this.prefixCallbacks = [];
     this.gameCases = [];
