@@ -1,8 +1,12 @@
 let didReloadForUpdate = false;
 
+let updateReloadTimer = null;
+
 let toastShown = false;
 
-function showUpdateToast(waiting) {
+const FALLBACK_RELOAD_MS = 4000;
+
+function showUpdateToast(registration, waiting) {
   if (toastShown) return;
   toastShown = true;
   const bar = document.createElement("div");
@@ -22,7 +26,15 @@ function showUpdateToast(waiting) {
   dismiss.textContent = "Later";
   apply.onclick = () => {
     didReloadForUpdate = true;
-    waiting.postMessage({ type: "SKIP_WAITING" });
+    const target = registration.waiting || waiting;
+    if (!target) {
+      window.location.reload();
+      return;
+    }
+    target.postMessage({ type: "SKIP_WAITING" });
+    updateReloadTimer = setTimeout(() => {
+      window.location.reload();
+    }, FALLBACK_RELOAD_MS);
   };
   dismiss.onclick = () => bar.remove();
   bar.append(text, apply, dismiss);
@@ -33,7 +45,7 @@ function onNewServiceWorker(registration) {
   const waiting = registration.waiting;
   if (!waiting) return;
   if (!navigator.serviceWorker.controller) return;
-  showUpdateToast(waiting);
+  showUpdateToast(registration, waiting);
 }
 
 export function registerPWA() {
@@ -61,7 +73,9 @@ export function registerPWA() {
       if (registration.waiting) onNewServiceWorker(registration);
 
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (didReloadForUpdate) window.location.reload();
+        if (!didReloadForUpdate) return;
+        if (updateReloadTimer) clearTimeout(updateReloadTimer);
+        window.location.reload();
       });
 
       const tryUpdate = () => registration.update().catch(() => {});
