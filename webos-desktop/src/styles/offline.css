@@ -36,3 +36,97 @@
   background: var(--text-secondary);
   transition: width 0.15s linear;
 }
+.yk-update {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 10px 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: #1e1e1e;
+  color: #eee;
+  font:
+    14px/20px system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: yk-update-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.yk-update[hidden] {
+  display: none;
+}
+.yk-update__text {
+  margin-right: 4px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.yk-update__btn {
+  flex: none;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #aaa;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.yk-update__btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #eee;
+}
+.yk-update__btn--primary {
+  background: #4a90e2;
+  color: #fff;
+}
+.yk-update__btn--primary:hover {
+  background: #3f7fcb;
+  color: #fff;
+}
+.yk-update__btn:focus-visible {
+  outline: 2px solid #8bbcf2;
+  outline-offset: 2px;
+}
+@keyframes yk-update-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yk-update {
+    animation: none;
+  }
+  .yk-update__btn {
+    transition: none;
+  }
+}
+@media (max-width: 420px) {
+  .yk-update {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
+  }
+  .yk-update__text {
+    flex: 1;
+    white-space: normal;
+  }
+}
