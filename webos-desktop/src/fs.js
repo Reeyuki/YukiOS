@@ -215,11 +215,11 @@ export const defaultStorage = {
         kind: FileKind.IMAGE,
         icon: defaultWallpaperUrl("win11.webp"),
       },
-      "xp.webp": {
+      "windows-xp-bliss.webp": {
         type: "file",
-        content: defaultWallpaperUrl("xp.webp"),
+        content: defaultWallpaperUrl("windows-xp-bliss.webp"),
         kind: FileKind.IMAGE,
-        icon: defaultWallpaperUrl("xp.webp"),
+        icon: defaultWallpaperUrl("windows-xp-bliss.webp"),
       },
       "corndog.jpg": {
         type: "file",
