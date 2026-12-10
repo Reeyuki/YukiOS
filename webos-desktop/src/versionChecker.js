@@ -9,7 +9,6 @@ const RELEASES_PAGE = "https://github.com/reeyuki/yukios/releases/latest";
 const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const TRAY_ID = "versionChecker";
 const BOOT_RELOAD_KEY = "yukios.bootUpdateReload";
-const AUTO_UPDATE_HOSTS = new Set(["yukios.pages.dev", "yukios.netlify.app"]);
 
 function isNewer(remote, current) {
   const clean = (v) => v.replace(/^v/i, "").split(".").map(Number);
@@ -132,7 +131,6 @@ class VersionChecker {
 
   async checkForBootUpdate() {
     if (isElectronApp() || import.meta.env?.VITE_DEV_BUILD) return;
-    if (!AUTO_UPDATE_HOSTS.has(window.location.hostname)) return;
     try {
       const remoteVersion = await fetchRemoteVersion();
       if (!remoteVersion || !isNewer(remoteVersion, YUKIOS_VERSION)) return;
