@@ -1,6 +1,9 @@
 import { os, StorageKeys } from "../../../../framework.js";
 import { WALLPAPER_NAME_URL_PAIRS } from "../../../../wallpaperConfig.js";
-import { resolveWallpaperUrl } from "../../../../shared/assetResolver.js";
+import {
+  resolveWallpaperUrl,
+  resolveWallpaperPreviewUrl,
+} from "../../../../shared/assetResolver.js";
 import {
   action,
   custom,
@@ -32,6 +35,11 @@ function wallpaperSrc(url) {
   return resolveWallpaperUrl(url) || url;
 }
 
+function wallpaperPreviewSrc(url) {
+  if (typeof url !== "string" || !url) return "";
+  return resolveWallpaperPreviewUrl(url) || wallpaperSrc(url);
+}
+
 function readCurrentWallpaper() {
   const stored = os.storage.get(StorageKeys.wallpaperKey);
   if (typeof stored !== "string") return "";
@@ -43,17 +51,24 @@ function readCurrentWallpaper() {
 }
 
 function collectWallpaperThumbnails(current) {
-  const currentSrc = wallpaperSrc(current);
+  const currentPreviewSrc = wallpaperPreviewSrc(current);
   const items = WALLPAPER_NAME_URL_PAIRS.slice(
     0,
     WALLPAPER_THUMBNAIL_COUNT,
   ).map((pair) => ({
-    url: wallpaperSrc(pair.url),
+    url: wallpaperPreviewSrc(pair.url),
     raw: pair.url,
     name: pair.name,
   }));
-  if (currentSrc && !items.some((item) => item.url === currentSrc)) {
-    items.unshift({ url: currentSrc, raw: current, name: "Current wallpaper" });
+  if (
+    currentPreviewSrc &&
+    !items.some((item) => item.url === currentPreviewSrc)
+  ) {
+    items.unshift({
+      url: currentPreviewSrc,
+      raw: current,
+      name: "Current wallpaper",
+    });
   }
   return items.slice(0, WALLPAPER_THUMBNAIL_COUNT);
 }
@@ -69,7 +84,7 @@ function renderPersonalisationHero() {
     .map(
       (item) =>
         `<img src="${escapeHtml(item.url)}" data-wallpaper="${escapeHtml(item.raw)}" alt="${escapeHtml(item.name)}" title="${escapeHtml(item.name)}"${
-          item.url === currentSrc ? ' class="selected"' : ""
+          item.url === wallpaperPreviewSrc(current) ? ' class="selected"' : ""
         } />`,
     )
     .join("");

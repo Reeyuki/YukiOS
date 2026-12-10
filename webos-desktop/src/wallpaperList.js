@@ -207,7 +207,6 @@ export const videos2 = [
   "https://motionbgs.com/media/9536/battle-beast-invincible.1920x1080.mp4",
   "https://motionbgs.com/media/9542/void-king-ascension.1920x1080.mp4",
   "https://motionbgs.com/media/9543/elder-tree-passage.1920x1080.mp4",
-  "https://motionbgs.com/media/9547/han-li.1920x1080.mp4",
   "https://motionbgs.com/media/9552/thragg-mark-invincible.1920x1080.mp4",
   "https://motionbgs.com/media/9556/bridge-to-cloud-temple.1920x1080.mp4",
   "https://motionbgs.com/media/9575/fantasy-ocean-home.1920x1080.mp4",

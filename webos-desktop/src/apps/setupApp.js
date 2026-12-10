@@ -2,6 +2,7 @@ import "../styles/setup.css";
 import { performanceManager } from "../shared/performanceManager.js";
 import {
   resolveWallpaperUrl,
+  resolveWallpaperPreviewUrl,
   resolveIconUrl,
   resolvePapirusUrl,
 } from "../shared/assetResolver.js";
@@ -586,7 +587,7 @@ export class SetupApp extends BaseApp {
               .map(
                 (wp) => `
               <div class="wallpaper-thumb ${this.userChoices.wallpaper === wp ? "active" : ""}" data-wallpaper="${wp}" data-type="builtin">
-                <img data-src="${resolveWallpaperUrl("static/wallpapers/" + wp)}" alt="${wp}" loading="lazy">
+                <img data-src="${resolveWallpaperPreviewUrl("static/wallpapers/" + wp)}" alt="${wp}" loading="lazy">
                 <div class="wallpaper-overlay">
                   <i class="fas fa-check"></i>
                 </div>

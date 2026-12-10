@@ -1,0 +1,17 @@
+{
+  "date": "December 10, 2026",
+  "label": "Wallpaper Previews",
+  "sections": [
+    {
+      "icon": "fas fa-image",
+      "title": "Wallpaper Engine",
+      "items": [
+        [
+          "fas fa-th-large",
+          "Lighter Wallpaper Grid",
+          "Wallpaper cards now load small previews instead of full images."
+        ]
+      ]
+    }
+  ]
+}
