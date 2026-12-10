@@ -6,8 +6,9 @@ const WALLPAPER_ENGINE_SERVICE = "wallpaperEngineApp";
 const WALLPAPER_ENGINE_HOST_ID = "wallpaper-engine-host";
 
 function wallpaperCardHtml(item, isFav) {
-  const thumb = item.thumbnail
-    ? `<img class="we-win11-thumb" src="${item.thumbnail}" alt="${item.name}" loading="lazy" />`
+  const thumbSrc = item.preview || item.thumbnail;
+  const thumb = thumbSrc
+    ? `<img class="we-win11-thumb" src="${thumbSrc}" alt="${item.name}" loading="lazy" />`
     : `<div class="we-win11-thumb we-win11-thumb--placeholder"><i class="fas fa-${item.type === "vanta" ? "magic" : "image"}"></i></div>`;
   const starIcon = isFav ? "fas fa-star" : "far fa-star";
   return `

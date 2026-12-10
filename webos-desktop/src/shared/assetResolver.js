@@ -584,6 +584,37 @@ export function resolveWallpaperUrl(url) {
   return url;
 }
 
+export function resolveWallpaperPreviewUrl(url) {
+  if (typeof url !== "string") return null;
+  if (url.startsWith("blob:") || url.startsWith("data:")) return null;
+
+  let pathname = null;
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    try {
+      const parsed = new URL(url);
+      if (
+        isCdnHostname(parsed.hostname) &&
+        parsed.pathname.startsWith("/static/wallpapers/")
+      ) {
+        pathname = parsed.pathname;
+      }
+    } catch {}
+  } else if (
+    url.startsWith("/static/wallpapers/") ||
+    url.startsWith("static/wallpapers/")
+  ) {
+    pathname = url.startsWith("/") ? url : `/${url}`;
+  }
+  if (!pathname) return null;
+
+  const relativePath = pathname.slice("/static/wallpapers/".length);
+  if (!relativePath || relativePath.startsWith("previews/")) {
+    return resolveYukiAsset(pathname);
+  }
+  const previewName = relativePath.replace(/\.[^/]+$/, ".webp");
+  return resolveYukiAsset(`/static/wallpapers/previews/${previewName}`);
+}
+
 export async function resolveUrl(url, isCdnGh = false) {
   if (!url) return url;
   if (url.startsWith("blob:") || url.startsWith("data:")) return url;

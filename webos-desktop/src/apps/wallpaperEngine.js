@@ -9,7 +9,10 @@ import {
 } from "../wallpaperConfig.js";
 import { videos, videos2 } from "../wallpaperList.js";
 import { vantaPresets } from "../vantaPresets.js";
-import { resolveWallpaperUrl } from "../shared/assetResolver.js";
+import {
+  resolveWallpaperUrl,
+  resolveWallpaperPreviewUrl,
+} from "../shared/assetResolver.js";
 import { FileKind, isVideoFile } from "../shared/fileKindDetector.js";
 
 import {
@@ -558,6 +561,7 @@ export class WallpaperEngineApp extends BaseApp {
       type: "static",
       src: wp.url,
       thumbnail: resolveWallpaperUrl(wp.url),
+      preview: resolveWallpaperPreviewUrl(wp.url),
       isVideo: false,
       meta: { source: "Built-in" },
     }));
@@ -570,6 +574,7 @@ export class WallpaperEngineApp extends BaseApp {
       type: "mac",
       src: wp.url,
       thumbnail: resolveWallpaperUrl(wp.url),
+      preview: resolveWallpaperPreviewUrl(wp.url),
       isVideo: false,
       meta: { source: "macOS" },
     }));
@@ -582,6 +587,7 @@ export class WallpaperEngineApp extends BaseApp {
       type: "chromeos",
       src: wp.url,
       thumbnail: resolveWallpaperUrl(wp.url),
+      preview: resolveWallpaperPreviewUrl(wp.url),
       isVideo: false,
       meta: { source: "ChromeOS" },
     }));
@@ -796,7 +802,8 @@ export class WallpaperEngineApp extends BaseApp {
           : item.type === "static"
             ? "Static"
             : "";
-    const thumb = item.thumbnail || (item.type === "vanta" ? "" : "");
+    const thumb =
+      item.preview || item.thumbnail || (item.type === "vanta" ? "" : "");
 
     card.innerHTML = `
       <div class="we-card-thumb">
@@ -822,6 +829,8 @@ export class WallpaperEngineApp extends BaseApp {
       !thumb.startsWith("blob:") &&
       !thumb.startsWith("data:")
     ) {
+      const fullThumb = item.thumbnail || "";
+      let activeSrc = thumb;
       let retries = 0;
       const maxRetries = 1;
       const reloadDelay = 2500;
@@ -831,6 +840,16 @@ export class WallpaperEngineApp extends BaseApp {
         if (!target || target.tagName !== "IMG") return;
         if (!card.contains(target)) return;
         if (pending) return;
+        if (
+          activeSrc !== fullThumb &&
+          fullThumb &&
+          !fullThumb.startsWith("blob:") &&
+          !fullThumb.startsWith("data:")
+        ) {
+          activeSrc = fullThumb;
+          target.src = fullThumb;
+          return;
+        }
         if (retries >= maxRetries) {
           target.style.display = "none";
           const existing = card.querySelector(".we-card-img-placeholder");
@@ -851,8 +870,8 @@ export class WallpaperEngineApp extends BaseApp {
         const failedImg = target;
         setTimeout(() => {
           pending = false;
-          const sep = thumb.includes("?") ? "&" : "?";
-          failedImg.src = `${thumb}${sep}retry=${retries}&t=${Date.now()}`;
+          const sep = activeSrc.includes("?") ? "&" : "?";
+          failedImg.src = `${activeSrc}${sep}retry=${retries}&t=${Date.now()}`;
         }, reloadDelay);
       };
       const onLoad = (e) => {
