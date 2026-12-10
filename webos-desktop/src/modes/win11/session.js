@@ -82,18 +82,23 @@ export function applyWin11Settings({ playStartup = false } = {}) {
 export function disableWin11Settings() {
   win11Session.exit();
   hideWin11BootScreen();
-  const prevPos = os.storage.get(StorageKeys.win11PrevTaskbar) || "bottom";
-  const restorePos = ["top", "bottom", "left", "right"].includes(prevPos)
-    ? prevPos
-    : "bottom";
-  os.storage.set(StorageKeys.taskbarPosition, restorePos);
-  taskbarPositionManager.setPosition(restorePos);
+  const wasWin11Active =
+    !!os.storage.get(StorageKeys.win11PrevTaskbar) ||
+    !!os.storage.get(StorageKeys.win11PrevAlign);
+  if (wasWin11Active) {
+    const prevPos = os.storage.get(StorageKeys.win11PrevTaskbar) || "bottom";
+    const restorePos = ["top", "bottom", "left", "right"].includes(prevPos)
+      ? prevPos
+      : "bottom";
+    os.storage.set(StorageKeys.taskbarPosition, restorePos);
+    taskbarPositionManager.setPosition(restorePos);
+    const prevAlign = os.storage.get(StorageKeys.win11PrevAlign) || "left";
+    const restoreAlign = ["left", "center", "right"].includes(prevAlign)
+      ? prevAlign
+      : "left";
+    taskbarPositionManager.setAlignment(restoreAlign);
+  }
   os.storage.remove(StorageKeys.win11PrevTaskbar);
-  const prevAlign = os.storage.get(StorageKeys.win11PrevAlign) || "left";
-  const restoreAlign = ["left", "center", "right"].includes(prevAlign)
-    ? prevAlign
-    : "left";
-  taskbarPositionManager.setAlignment(restoreAlign);
   os.storage.remove(StorageKeys.win11PrevAlign);
   const prevHeader = os.storage.get(StorageKeys.win11PrevHeader);
   if (prevHeader) {

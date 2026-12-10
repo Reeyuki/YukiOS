@@ -355,6 +355,7 @@ export const StorageKeys = {
   appCustomIcons: "yukiOS_app_custom_icons",
   appCustomTitles: "yukiOS_app_custom_titles",
   macPrevTaskbar: "yukiOS_mac_prev_taskbar",
+  macPrevAlign: "yukiOS_mac_prev_align",
   papirusVariant: "yukiOS_papirus_variant",
   papirusEnabled: "yukiOS_papirus_enabled",
   iconPack: "yukiOS_icon_pack",

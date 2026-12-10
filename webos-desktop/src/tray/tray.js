@@ -197,12 +197,19 @@ class TrayManager {
     }));
   }
 
+  papirusIconClass(effective) {
+    const category = String(effective).slice("papirus:".length).split("/")[0];
+    const mono =
+      category === "actions" || category === "status" || category === "panel";
+    return `papirus-icon papirus-icon--16${mono ? " papirus-icon--mono" : ""}`;
+  }
+
   buildIconContentHtml(icon, label) {
     const effective = getEffectiveIcon(icon);
     const isPapirus =
       typeof effective === "string" && effective.startsWith("papirus:");
     if (isPapirus) {
-      return `<img src="${resolveIconUrl(effective)}" alt="${label}" class="papirus-icon papirus-icon--16" />`;
+      return `<img src="${resolveIconUrl(effective)}" alt="${label}" class="${this.papirusIconClass(effective)}" />`;
     }
     const isUrl =
       typeof effective === "string" &&
@@ -325,7 +332,7 @@ class TrayManager {
       const overflowIcon = getEffectiveIcon("papirus:actions/go-up");
       const overflowIconHtml =
         typeof overflowIcon === "string" && overflowIcon.startsWith("papirus:")
-          ? `<img src="${resolveIconUrl(overflowIcon)}" class="papirus-icon papirus-icon--16" alt="" />`
+          ? `<img src="${resolveIconUrl(overflowIcon)}" class="${this.papirusIconClass(overflowIcon)}" alt="" />`
           : `<i class="${overflowIcon}"></i>`;
       btn.innerHTML = `${overflowIconHtml}<span class="tray-overflow-count">${overflow.length}</span>`;
       btn.addEventListener("click", (e) => {
@@ -552,7 +559,7 @@ class TrayManager {
       const overflowIconHtml2 =
         typeof overflowIcon2 === "string" &&
         overflowIcon2.startsWith("papirus:")
-          ? `<img src="${resolveIconUrl(overflowIcon2)}" class="papirus-icon papirus-icon--16" alt="" />`
+          ? `<img src="${resolveIconUrl(overflowIcon2)}" class="${this.papirusIconClass(overflowIcon2)}" alt="" />`
           : `<i class="${overflowIcon2}"></i>`;
       btn.innerHTML = `${overflowIconHtml2}<span class="tray-overflow-count">${overflow.length}</span>`;
       btn.addEventListener("click", (e) => {

@@ -20,6 +20,7 @@ import {
   setStyle,
 } from "../shared/domUtils.js";
 import { StorageKeys, os } from "../framework.js";
+import { taskbarPositionManager } from "../desktopui/taskbarPositionManager.js";
 import { modeManager, MODES } from "../modeManager.js";
 import { createAdaptiveInterval } from "../shared/pollThrottle.js";
 import { Achievements } from "../achievements.js";
@@ -157,31 +158,9 @@ export class TaskbarSystem {
   }
 
   updateTaskbarAlignment() {
-    const taskbarWindows = $("#taskbar-windows");
-    if (taskbarWindows) {
-      const taskbarAlignment =
-        os.storage.get(StorageKeys.taskbarAlignment) || "left";
-      const taskbar = $("#taskbar");
-
-      if (taskbar) {
-        const isHorizontal =
-          taskbar.classList.contains("position-bottom") ||
-          taskbar.classList.contains("position-top");
-
-        if (isHorizontal) {
-          const justifyMap = {
-            left: "flex-start",
-            center: "center",
-            right: "flex-end",
-          };
-          taskbarWindows.style.justifyContent =
-            justifyMap[taskbarAlignment] || "flex-start";
-        } else {
-          taskbarWindows.style.justifyContent = "";
-          taskbarWindows.style.alignItems = "center";
-        }
-      }
-    }
+    taskbarPositionManager.applyAlignment(
+      os.storage.get(StorageKeys.taskbarAlignment) || "left",
+    );
   }
 
   buildTaskbarIcon(iconValue, title, color) {
@@ -468,32 +447,7 @@ export class TaskbarSystem {
 
     $("#taskbar-windows").appendChild(taskbarItem);
     this.applyTaskbarOrder();
-
-    const taskbarWindows = $("#taskbar-windows");
-    if (taskbarWindows) {
-      const taskbarAlignment =
-        os.storage.get(StorageKeys.taskbarAlignment) || "left";
-      const taskbar = $("#taskbar");
-
-      if (taskbar) {
-        const isHorizontal =
-          taskbar.classList.contains("position-bottom") ||
-          taskbar.classList.contains("position-top");
-
-        if (isHorizontal) {
-          const justifyMap = {
-            left: "flex-start",
-            center: "center",
-            right: "flex-end",
-          };
-          taskbarWindows.style.justifyContent =
-            justifyMap[taskbarAlignment] || "flex-start";
-        } else {
-          taskbarWindows.style.justifyContent = "";
-          taskbarWindows.style.alignItems = "center";
-        }
-      }
-    }
+    this.updateTaskbarAlignment();
   }
 
   scheduleHideTaskbarPreview() {
@@ -727,6 +681,31 @@ export class TaskbarSystem {
           }
         } catch {}
       }
+      const iconRemaps = {
+        aniwatchApp: {
+          from: "papirus:actions/media-playback-start",
+          to: resolveIconUrl("static/icons/favicons/aniwatch.webp"),
+        },
+        launchpadApp: {
+          from: "papirus:actions/view-grid",
+          to: "papirus:apps/chrome-app-list",
+        },
+      };
+      let iconsRemapped = false;
+      pinnedData = pinnedData.map((item) => {
+        const remap = iconRemaps[item.appId];
+        if (
+          remap &&
+          (item.iconValue === remap.from || item.rawIcon === remap.from)
+        ) {
+          iconsRemapped = true;
+          return { ...item, iconValue: remap.to, rawIcon: remap.to };
+        }
+        return item;
+      });
+      if (iconsRemapped) {
+        os.storage.set(StorageKeys.pinnedTaskbarItems, pinnedData);
+      }
       const migrationKey =
         StorageKeys.defaultsCreatedPrefix + "pinnedTaskbarItems";
       const defaultApps = [
@@ -762,14 +741,14 @@ export class TaskbarSystem {
           winId: "aniwatch-pinned",
           appId: "aniwatchApp",
           title: "Aniwatch Anime",
-          iconValue: "papirus:actions/media-playback-start",
+          iconValue: resolveIconUrl("static/icons/favicons/aniwatch.webp"),
           color: null,
         },
         {
           winId: "launchpad-pinned",
           appId: "launchpadApp",
           title: "Launchpad",
-          iconValue: "papirus:actions/view-grid",
+          iconValue: "papirus:apps/chrome-app-list",
           color: null,
         },
       ];

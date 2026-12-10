@@ -1086,24 +1086,33 @@ html[data-icon-pack="papirus"] .start-cat {
   background: var(--brand);
 }
 
-.start-footer-actions .start-cat {
-  width: 34px;
-  height: 34px;
+html .start-footer-actions .start-cat {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
   margin: 0;
   padding: 0;
   gap: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
   justify-content: center;
   font-size: 0;
   flex-shrink: 0;
-  color: var(--tx2);
+  color: var(--text-primary);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .start-footer-actions .start-cat .start-cat-mono {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   background: currentColor;
 }
 
 .start-footer-actions .start-cat:hover {
+  background: color-mix(in srgb, var(--brand) 20%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 35%, transparent);
   color: var(--brand);
 }

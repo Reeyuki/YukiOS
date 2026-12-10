@@ -17,6 +17,8 @@ export class TaskbarPositionManager {
     this.dragBound = false;
     this.dragState = null;
     this.dragSuppressClick = false;
+    this.centerShiftObserver = null;
+    this.alignmentSubscribed = false;
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => this.init());
@@ -68,6 +70,14 @@ export class TaskbarPositionManager {
     os.storage.subscribe(StorageKeys.taskbarPosition, () =>
       this.restorePersistedPosition(),
     );
+    if (!this.alignmentSubscribed) {
+      this.alignmentSubscribed = true;
+      os.storage.subscribe(StorageKeys.taskbarAlignment, () => {
+        this.applyAlignment(
+          os.storage.get(StorageKeys.taskbarAlignment) || "left",
+        );
+      });
+    }
   }
 
   setupEventListeners() {
@@ -310,28 +320,108 @@ export class TaskbarPositionManager {
     );
   }
 
+  applyAlignment(alignment) {
+    const effectiveAlignment = this.alignments.includes(alignment)
+      ? alignment
+      : "left";
+    const taskbar = $("#taskbar");
+    const taskbarWindows = $("#taskbar-windows");
+    if (!taskbar || !taskbarWindows) return false;
+    const isHorizontal =
+      taskbar.classList.contains("position-bottom") ||
+      taskbar.classList.contains("position-top");
+    if (isHorizontal) {
+      taskbarWindows.style.alignItems = "";
+      const justifyMap = {
+        left: "flex-start",
+        center: "center",
+        right: "flex-end",
+      };
+      taskbarWindows.style.justifyContent =
+        justifyMap[effectiveAlignment] || "flex-start";
+    } else {
+      taskbarWindows.style.justifyContent = "";
+      taskbarWindows.style.alignItems = "center";
+      taskbarWindows.style.transform = "";
+    }
+    this.ensureCenterShiftObserver();
+    this.syncTrueCenterShift();
+    return true;
+  }
+
+  isSpecialTaskbarMode() {
+    const root = document.documentElement;
+    return (
+      root.classList.contains("win11-mode") ||
+      root.classList.contains("mac-mode") ||
+      root.classList.contains("chromeos-mode") ||
+      document.body.classList.contains("mac-mode") ||
+      document.body.classList.contains("tiling-active")
+    );
+  }
+
+  syncTrueCenterShift() {
+    const taskbar = $("#taskbar");
+    const taskbarWindows = $("#taskbar-windows");
+    if (!taskbar || !taskbarWindows) return;
+    const alignment = os.storage.get(StorageKeys.taskbarAlignment) || "left";
+    const isHorizontal =
+      taskbar.classList.contains("position-bottom") ||
+      taskbar.classList.contains("position-top");
+    if (
+      alignment !== "center" ||
+      !isHorizontal ||
+      this.isSpecialTaskbarMode()
+    ) {
+      taskbarWindows.style.transform = "";
+      return;
+    }
+    taskbarWindows.style.transform = "";
+    const taskbarRect = taskbar.getBoundingClientRect();
+    const windowsRect = taskbarWindows.getBoundingClientRect();
+    if (!taskbarRect.width || !windowsRect.width) return;
+    const zoom = parseFloat(getComputedStyle(taskbar).zoom) || 1;
+    const shift =
+      (taskbarRect.left +
+        taskbarRect.width / 2 -
+        (windowsRect.left + windowsRect.width / 2)) /
+      zoom;
+    taskbarWindows.style.transform =
+      Math.abs(shift) < 0.5 ? "" : `translateX(${shift}px)`;
+  }
+
+  ensureCenterShiftObserver() {
+    if (this.centerShiftObserver) return;
+    const taskbar = $("#taskbar");
+    const taskbarWindows = $("#taskbar-windows");
+    if (!taskbar || !taskbarWindows || typeof ResizeObserver === "undefined")
+      return;
+    this.centerShiftObserver = new ResizeObserver(() =>
+      this.syncTrueCenterShift(),
+    );
+    this.centerShiftObserver.observe(taskbar);
+    this.centerShiftObserver.observe(taskbarWindows);
+    const tray = $("#system-tray");
+    if (tray) this.centerShiftObserver.observe(tray);
+    const startButton = $("#start-button");
+    if (startButton) this.centerShiftObserver.observe(startButton);
+    const workspaceBar = $("#workspace-bar");
+    if (workspaceBar) this.centerShiftObserver.observe(workspaceBar);
+  }
+
   setAlignment(alignment) {
     if (!this.alignments.includes(alignment)) return;
     os.storage.set(StorageKeys.taskbarAlignment, alignment);
-    const taskbar = $("#taskbar");
-    const taskbarWindows = $("#taskbar-windows");
-    if (taskbar && taskbarWindows) {
-      const isHorizontal =
-        taskbar.classList.contains("position-bottom") ||
-        taskbar.classList.contains("position-top");
-      if (isHorizontal) {
-        const justifyMap = {
-          left: "flex-start",
-          center: "center",
-          right: "flex-end",
-        };
-        taskbarWindows.style.justifyContent =
-          justifyMap[alignment] || "flex-start";
-      } else {
-        taskbarWindows.style.justifyContent = "";
-        taskbarWindows.style.alignItems = "center";
-      }
-    }
+    this.applyAlignment(alignment);
+    try {
+      import("../account/session.js").then(({ isLoggedIn }) => {
+        import("../account/syncEngine.js").then(
+          ({ isSyncEnabledPref, syncPush }) => {
+            if (isLoggedIn() && isSyncEnabledPref()) syncPush().catch(() => {});
+          },
+        );
+      });
+    } catch {}
     os.events.emit(BusEvents.SETTINGS_CHANGED, {
       key: StorageKeys.taskbarAlignment,
       value: alignment,
@@ -353,28 +443,6 @@ export class TaskbarPositionManager {
         );
       });
     } catch {}
-    const currentAlignment =
-      os.storage.get(StorageKeys.taskbarAlignment) || "left";
-    const taskbar = $("#taskbar");
-    const taskbarWindows = $("#taskbar-windows");
-    if (taskbar && taskbarWindows) {
-      const isHorizontal =
-        taskbar.classList.contains("position-bottom") ||
-        taskbar.classList.contains("position-top");
-      if (isHorizontal) {
-        taskbarWindows.style.alignItems = "";
-        const justifyMap = {
-          left: "flex-start",
-          center: "center",
-          right: "flex-end",
-        };
-        taskbarWindows.style.justifyContent =
-          justifyMap[currentAlignment] || "flex-start";
-      } else {
-        taskbarWindows.style.justifyContent = "";
-        taskbarWindows.style.alignItems = "center";
-      }
-    }
   }
 
   applyPosition(position) {
@@ -407,25 +475,7 @@ export class TaskbarPositionManager {
     this.updateCSSProperties(position);
     const currentAlignment =
       os.storage.get(StorageKeys.taskbarAlignment) || "left";
-    const taskbarWindows = $("#taskbar-windows");
-    if (taskbarWindows) {
-      const isHorizontal =
-        taskbar.classList.contains("position-bottom") ||
-        taskbar.classList.contains("position-top");
-      if (isHorizontal) {
-        taskbarWindows.style.alignItems = "";
-        const justifyMap = {
-          left: "flex-start",
-          center: "center",
-          right: "flex-end",
-        };
-        taskbarWindows.style.justifyContent =
-          justifyMap[currentAlignment] || "flex-start";
-      } else {
-        taskbarWindows.style.justifyContent = "";
-        taskbarWindows.style.alignItems = "center";
-      }
-    }
+    this.applyAlignment(currentAlignment);
     this.initialized = true;
     return true;
   }
