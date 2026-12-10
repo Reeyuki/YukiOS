@@ -128,7 +128,7 @@ const bubblesSaver = {
       ctx.strokeStyle = `hsla(${hue},100%,88%,.8)`;
       ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.arc(x, y, r - 0.7, 0, 6.283);
+      ctx.arc(x, y, Math.max(0, r - 0.7), 0, 6.283);
       ctx.stroke();
       ctx.save();
       ctx.translate(x - r * 0.56, y - r * 0.56);

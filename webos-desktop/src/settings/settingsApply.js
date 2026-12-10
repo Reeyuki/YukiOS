@@ -253,8 +253,9 @@ export const FONT_MAP = {
   rubik: {
     family: "Rubik",
     stack: '"Rubik", sans-serif',
-    url: "https://gcore.jsdelivr.net/gh/google/fonts/ofl/rubik/Rubik-Regular.ttf",
-    format: "truetype",
+    url: "https://gcore.jsdelivr.net/fontsource/fonts/rubik:vf@latest/latin-wght-normal.woff2",
+    format: "woff2-variations",
+    weight: "300 900",
   },
   sora: {
     family: "Sora",

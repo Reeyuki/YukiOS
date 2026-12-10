@@ -13,6 +13,7 @@ const SHELL_EXCLUDE = [
   /^offline-manifest\.js$/,
   /^offline-packs\.json$/,
   /^_headers$/,
+  /^_redirects$/,
   /^googlef.*\.html$/,
   /^robots\.txt$/,
   /^sitemap\.xml$/,
