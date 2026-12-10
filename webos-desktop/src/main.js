@@ -296,6 +296,13 @@ async function start() {
     setTimeout(() => {
       handleSteamUrlParam(appLauncher, windowManager);
     }, 0);
+  } else if (steamUserParam) {
+    setTimeout(() => {
+      appLauncher.launch("steamApp", false, {
+        steamPage: "profile",
+        steamUserId: steamUserParam.slice(0, 64),
+      });
+    }, 0);
   } else if (app) {
     setTimeout(() => {
       appLauncher.launch(app);

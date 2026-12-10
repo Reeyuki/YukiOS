@@ -224,6 +224,12 @@ export class GameLauncher {
         return { appId, title: name, url: fullUrl, thumb };
       });
 
+      const countEl = target.querySelector(".steam-grid-total-count");
+      if (countEl) {
+        const mainCount = this.renderer.getGames().length;
+        countEl.textContent = `${(mainCount + this.renderer.archiveGamesCache.length).toLocaleString()} games`;
+      }
+
       const activeTag = this.renderer.activeTag || "";
       const renderGames = activeTag
         ? this.renderer.archiveGamesCache.filter((g) =>

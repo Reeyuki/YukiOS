@@ -655,6 +655,7 @@ export class GameRenderer {
 
     const shellHtml = `
       <div class="steam-grid-controls-bar" style="margin-bottom: 20px; display: flex; justify-content: flex-end; align-items: center; gap: 15px;">
+        <span class="steam-grid-total-count steam-control-label"></span>
         <div class="steam-grid-filters">
           <span class="steam-control-label">Sort by</span>
           ${renderSelectMenu("steam-sort-select", SORT_OPTIONS, this.renderer.sortBy, "steam-sort-menu")}
@@ -697,6 +698,12 @@ export class GameRenderer {
     `;
 
     target.innerHTML = shellHtml;
+
+    const totalCountEl = target.querySelector(".steam-grid-total-count");
+    if (totalCountEl) {
+      const archiveCount = this.renderer.archiveGamesCache?.length || 0;
+      totalCountEl.textContent = `${(allGames.length + archiveCount).toLocaleString()} games`;
+    }
 
     target.querySelectorAll(".steam-tag-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -821,12 +828,39 @@ export class GameRenderer {
         this.renderer.currentArchiveGame.appId,
       );
 
-    target.querySelectorAll(".steam-section-header").forEach((header) => {
-      header.onclick = () => {
-        SteamDataManager.toggleCollapsed(header.dataset.title);
-        this.renderGrid(container, onLaunch, focusCollection);
-      };
-    });
+    target
+      .querySelectorAll(
+        "#steam-sections-host .steam-section-header, .steam-whats-new-header",
+      )
+      .forEach((header) => {
+        header.onclick = () => {
+          const title = header.dataset.title;
+          SteamDataManager.toggleCollapsed(title);
+          const nowExpanded = !SteamDataManager.getCollapsed().includes(title);
+          const icon = header.querySelector("i");
+          if (icon) {
+            icon.className = `fas ${nowExpanded ? "fa-chevron-down" : "fa-chevron-right"}`;
+          }
+          const body = header.parentElement.querySelector(
+            ".steam-game-grid, .steam-whats-new-list",
+          );
+          if (!body) return;
+          if (!nowExpanded) {
+            body.style.display = "none";
+            return;
+          }
+          const isNewsList = body.classList.contains("steam-whats-new-list");
+          body.style.display = isNewsList ? "flex" : "grid";
+          if (
+            !isNewsList &&
+            body.children.length === 0 &&
+            body.classList.contains("steam-game-grid")
+          ) {
+            const section = this.currentSections.find((s) => s.title === title);
+            if (section) this.fillGridLazy(body, section.games);
+          }
+        };
+      });
   }
   getReeyukiBadge(game) {
     if (!HIGHLIGHTED_GAMES.has(game.app)) return "";

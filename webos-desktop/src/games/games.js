@@ -5,6 +5,7 @@ import { GameLauncher } from "./GameLauncher.js";
 import { GameUI } from "./GameUI.js";
 import { LargeModeAudio } from "./steamAudio.js";
 import { resolveGhUrl, resolveIconUrl } from "../shared/assetResolver.js";
+import { getCoverThumbnail } from "../shared/coverThumbnail.js";
 import { resolveAvatarUrl } from "../social/avatarResolver.js";
 import { CDN_CONFIG } from "../shared/cdnConfig.js";
 import { getAppRegistry } from "../appRegistry.js";
@@ -113,8 +114,15 @@ const imgObserver = new IntersectionObserver(
       if (!entry.isIntersecting) return;
       const img = entry.target;
       if (img.dataset.src) {
-        img.src = img.dataset.src;
+        const src = img.dataset.src;
         delete img.dataset.src;
+        if (img.dataset.coverThumb) {
+          getCoverThumbnail(src).then((thumb) => {
+            if (img.isConnected) img.src = thumb;
+          });
+        } else {
+          img.src = src;
+        }
       }
       imgObserver.unobserve(img);
     });

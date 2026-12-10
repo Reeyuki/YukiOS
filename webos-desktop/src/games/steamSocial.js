@@ -9,6 +9,8 @@ import {
 } from "../social/socialApi.js";
 import {
   getLiveUserId,
+  ensureLiveUserId,
+  registerLiveIdentity,
   avatarUrlForIndex,
   getAccountStatus,
 } from "../social/userIdentity.js";
@@ -481,6 +483,7 @@ function buildBioBlockHtml(user, editable) {
   return `
     <div class="${lineCls}">${lineText}</div>
     <button type="button" class="steam-profile-edit-btn"><i class="fas fa-pen"></i> Edit Profile</button>
+    <button type="button" class="steam-profile-edit-btn steam-profile-copylink-btn"><i class="fas fa-link"></i> Copy Profile Link</button>
   `;
 }
 
@@ -871,6 +874,29 @@ function bindProfileEvents(root, user, opts) {
   if (nameEditBtn) bindEvent(nameEditBtn, "click", openEditPage);
   const frameChangeBtn = $(".steam-profile-frame-change", root);
   if (frameChangeBtn) bindEvent(frameChangeBtn, "click", openEditPage);
+
+  const copyLinkBtn = $(".steam-profile-copylink-btn", root);
+  if (copyLinkBtn) {
+    bindEvent(copyLinkBtn, "click", async () => {
+      if (isSocialDisabled() || copyLinkBtn.disabled) return;
+      copyLinkBtn.disabled = true;
+      const id = await ensureLiveUserId();
+      if (!id) {
+        copyLinkBtn.disabled = false;
+        return;
+      }
+      registerLiveIdentity(id).catch(() => {});
+      navigator.clipboard
+        .writeText(`https://yukios.pages.dev/u/${id}`)
+        .catch(() => {});
+      const originalHtml = copyLinkBtn.innerHTML;
+      copyLinkBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+      setTimeout(() => {
+        copyLinkBtn.innerHTML = originalHtml;
+        copyLinkBtn.disabled = false;
+      }, 1500);
+    });
+  }
 }
 
 function applyProfileUpdate(user, name, bio, avatar) {
