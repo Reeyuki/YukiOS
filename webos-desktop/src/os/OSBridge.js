@@ -22,6 +22,9 @@ export class NotificationAPI {
       options?.appSource,
       options?.category,
       options?.silent,
+      options?.variant,
+      options?.badge,
+      options?.actions,
     );
   }
 

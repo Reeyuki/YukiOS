@@ -184,6 +184,9 @@ export class NotificationCenter {
     appSource = null,
     category = null,
     silent = false,
+    variant = null,
+    badge = null,
+    actions = null,
   ) {
     const enabled = this.getSetting("notificationsEnabled", true);
     if (!enabled) return null;
@@ -217,6 +220,11 @@ export class NotificationCenter {
       appSource,
       category,
       silent,
+      variant,
+      badge,
+      actions: Array.isArray(actions)
+        ? actions.filter((a) => a && typeof a.label === "string")
+        : null,
     };
 
     if (this.doNotDisturb) {
@@ -269,29 +277,54 @@ export class NotificationCenter {
       error: "ntf-toast--fail",
     };
     const showAnim = this.getSetting("notificationsPopAnimation", true);
+    const isCartridge = notif.variant === "cartridge";
     const toast = createElement("div", {
-      className: `ntf-toast ${typeMap[notif.type] || "ntf-toast--info"}${showAnim ? "" : " ntf-toast--no-animation"}`,
+      className: `ntf-toast ${typeMap[notif.type] || "ntf-toast--info"}${isCartridge ? " ntf-toast--cartridge" : ""}${showAnim ? "" : " ntf-toast--no-animation"}`,
     });
 
-    const iconHtml = this.buildNotificationIconHtml(
-      notif,
-      "ntf-toast__glyph ntf-toast__glyph-img",
-      "ntf-toast__glyph",
-    );
+    if (isCartridge) {
+      const actionButtons = (notif.actions || [])
+        .map(
+          (action, index) =>
+            `<button class="ntf-cart__btn${action.primary ? " ntf-cart__btn--primary" : ""}" data-ntf-action="${index}" type="button">${escapeHtml(action.label)}</button>`,
+        )
+        .join("");
+      setHTML(
+        toast,
+        `
+        <div class="ntf-cart__head">
+          <span class="ntf-cart__brand">${escapeHtml(notif.appSource || "YukiOS")}</span>
+          <span class="ntf-cart__ver">${escapeHtml(notif.badge || "")}</span>
+        </div>
+        <div class="ntf-cart__body">
+          <div class="ntf-cart__title">${escapeHtml(notif.title)}</div>
+          <div class="ntf-cart__msg">${escapeHtml(notif.message ?? "")}</div>
+          ${actionButtons ? `<div class="ntf-cart__actions">${actionButtons}</div>` : ""}
+        </div>
+        <button class="ntf-toast__close" title="Dismiss">×</button>
+      `,
+      );
+    } else {
+      const iconHtml = this.buildNotificationIconHtml(
+        notif,
+        "ntf-toast__glyph ntf-toast__glyph-img",
+        "ntf-toast__glyph",
+      );
 
-    setHTML(
-      toast,
-      `
-      <div class="ntf-toast__glyph-wrap">${iconHtml}</div>
-      <div class="ntf-toast__body">
-        ${notif.appSource ? `<div class="ntf-toast__source">${escapeHtml(notif.appSource)}</div>` : ""}
-        <div class="ntf-toast__heading">${escapeHtml(notif.title)}</div>
-        <div class="ntf-toast__text">${escapeHtml(notif.message ?? "")}</div>
-      </div>
-      <button class="ntf-toast__close" title="Dismiss">×</button>
-      <div class="ntf-toast__progress"></div>
-    `,
-    );
+      setHTML(
+        toast,
+        `
+        <div class="ntf-toast__glyph-wrap">${iconHtml}</div>
+        <div class="ntf-toast__body">
+          ${notif.appSource ? `<div class="ntf-toast__source">${escapeHtml(notif.appSource)}</div>` : ""}
+          <div class="ntf-toast__heading">${escapeHtml(notif.title)}</div>
+          <div class="ntf-toast__text">${escapeHtml(notif.message ?? "")}</div>
+        </div>
+        <button class="ntf-toast__close" title="Dismiss">×</button>
+        <div class="ntf-toast__progress"></div>
+      `,
+      );
+    }
 
     container.appendChild(toast);
 
@@ -312,6 +345,17 @@ export class NotificationCenter {
     };
 
     $(".ntf-toast__close", toast).addEventListener("click", removeToast);
+
+    toast.querySelectorAll("[data-ntf-action]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const action = (notif.actions || [])[Number(btn.dataset.ntfAction)];
+        if (action && typeof action.onSelect === "function") {
+          action.onSelect();
+        }
+        removeToast();
+      });
+    });
 
     const removeTimeout = this.getSetting("notificationsRemoveTimeout", true);
     if (removeTimeout) {
@@ -378,7 +422,7 @@ export class NotificationCenter {
           }
         },
       },
-      { axis: "x", ignoreFrom: ".ntf-toast__close" },
+      { axis: "x", ignoreFrom: ".ntf-toast__close, .ntf-cart__btn" },
     );
   }
 
@@ -644,6 +688,8 @@ export class NotificationCenter {
             appSource: n.appSource ?? null,
             category: n.category ?? null,
             silent: Boolean(n.silent),
+            variant: n.variant ?? null,
+            badge: n.badge ?? null,
           }))
           .filter((n) => !isNaN(n.timestamp.getTime()));
       this.notifications = normalize(rawNotifications);

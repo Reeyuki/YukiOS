@@ -239,9 +239,11 @@ async function start() {
   const app = urlParams.get("app");
   const swf = parseBool(urlParams.get("swf"));
   const steamParam = urlParams.get("steam");
+  const steamUserParam = urlParams.get("steamUser");
   const redParam = urlParams.has("red");
 
   initSystemSfx();
+  versionChecker.checkForBootUpdate();
   const sessionPromise = sessionManager.showLogin();
   await boot.hide();
   await sessionPromise;

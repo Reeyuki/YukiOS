@@ -672,3 +672,105 @@ html.chromeos-mode #ntf-panel {
   border: 1px solid black !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5) !important;
 }
+
+.ntf-toast.ntf-toast--cartridge {
+  --cart-ink: #343a36;
+  --cart-paper: #f4f0e5;
+  --cart-head: #d9d5c8;
+  --cart-coral: #bd624e;
+  --cart-coral-ink: #fffaf2;
+  --cart-shadow: rgba(0, 0, 0, 0.55);
+  width: 300px;
+  padding: 0;
+  gap: 0;
+  background: var(--cart-paper);
+  border: 2px solid var(--cart-ink);
+  border-radius: 4px;
+  box-shadow: 5px 5px 0 var(--cart-shadow);
+  color: var(--cart-ink);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+.ntf-toast.ntf-toast--cartridge .ntf-toast__close {
+  top: 6px;
+  right: 8px;
+  color: var(--cart-ink);
+  opacity: 0.45;
+}
+
+.ntf-toast.ntf-toast--cartridge .ntf-toast__close:hover {
+  opacity: 1;
+  background: rgba(52, 58, 54, 0.1);
+}
+
+.ntf-cart__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--cart-head);
+  border-bottom: 2px solid var(--cart-ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ntf-cart__ver {
+  padding: 2px 7px;
+  background: var(--cart-ink);
+  color: var(--cart-paper);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.ntf-cart__body {
+  padding: 14px 14px 12px;
+}
+
+.ntf-cart__title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ntf-cart__msg {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #62675e;
+}
+
+.ntf-cart__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ntf-cart__btn {
+  min-height: 28px;
+  padding: 0 12px;
+  border: 2px solid var(--cart-ink);
+  border-radius: 2px;
+  background: var(--cart-paper);
+  box-shadow: 2px 2px 0 var(--cart-ink);
+  color: var(--cart-ink);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ntf-cart__btn--primary {
+  background: var(--cart-coral);
+  color: var(--cart-coral-ink);
+}
+
+.ntf-cart__btn:active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
