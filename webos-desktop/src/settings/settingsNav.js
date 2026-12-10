@@ -28,6 +28,13 @@ export const SETTINGS_GROUPS = [
         target: "sc-display",
       },
       {
+        id: "screen-saver",
+        title: "Screen Saver",
+        icon: "fas fa-lock",
+        pane: "pane-appearance",
+        target: "sc-screensaver",
+      },
+      {
         id: "wallpaper",
         title: "Wallpaper",
         icon: "fas fa-images",

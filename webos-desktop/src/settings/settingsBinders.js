@@ -74,10 +74,10 @@ import { applyAnimationSettings } from "../windowManager/AnimationSystem.js";
 import { getResolutionLabel } from "../resolution/resolutionManager.js";
 import { downloadPage } from "../utils/utils.js";
 import {
-  getParticleEffect,
   setParticleEffect,
   getParticleOptions,
   setParticleOptions,
+  createParticlePreview,
 } from "../desktopEffects/particleEffects.js";
 export function bindNavigation(win) {
   const layout = $(".yuki-settings-layout", win);
@@ -2136,12 +2136,50 @@ export function bindQuickSettings(
 }
 
 function bindParticleSettings(win, showSaved) {
-  const effectSelect = $("#settingsParticleEffect", win);
-  if (!effectSelect) return;
+  const previewGrid = $("#particlePreviewGrid", win);
+  if (!previewGrid) return;
 
-  bindEvent(effectSelect, "change", () => {
-    setParticleEffect(getSelectMenuValue("settingsParticleEffect", win));
-    showSaved?.();
+  const previews = new Map();
+  $$("[data-particle-preview]", win).forEach((canvasEl) => {
+    previews.set(
+      canvasEl.dataset.particlePreview,
+      createParticlePreview(canvasEl, canvasEl.dataset.particlePreview),
+    );
+  });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.target.isConnected) {
+            observer.disconnect();
+            previews.forEach((preview) => preview.stop());
+            return;
+          }
+          const preview = previews.get(entry.target.dataset.particlePreview);
+          if (!preview) continue;
+          if (entry.isIntersecting) preview.start();
+          else preview.stop();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    $$("[data-particle-preview]", win).forEach((canvasEl) =>
+      observer.observe(canvasEl),
+    );
+  } else {
+    previews.forEach((preview) => preview.start());
+  }
+
+  $$("[data-particle-effect]", win).forEach((tile) => {
+    bindEvent(tile, "click", () => {
+      const id = tile.dataset.particleEffect;
+      setParticleEffect(id);
+      $$("[data-particle-effect]", win).forEach((el) =>
+        el.classList.toggle("active", el.dataset.particleEffect === id),
+      );
+      showSaved?.();
+    });
   });
 
   const bindRange = (id, valueId, key, format = (v) => String(v)) => {
