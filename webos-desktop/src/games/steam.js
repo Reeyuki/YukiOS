@@ -705,7 +705,7 @@ export function initStorePage(
       card.className = "store-game-card";
       card.innerHTML = `
   <div class="store-game-card-img">
-    <img data-src="${g.icon}" alt="${g.title}" />
+    <img data-src="${g.icon}" data-cover-thumb="1" alt="${g.title}" />
     <div class="store-port-corner">Webport</div>
   </div>
 

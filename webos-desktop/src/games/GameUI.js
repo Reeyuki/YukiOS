@@ -121,7 +121,7 @@ export class GameUI {
     item.className = "sidebar-game-item";
     item.dataset.app = appId;
     item.innerHTML = icon
-      ? `<img data-src="${icon}" /><span>${title}</span>`
+      ? `<img data-src="${icon}" data-cover-thumb="1" /><span>${title}</span>`
       : `<i class="fas fa-gamepad" style="font-size:16px;color:var(--text-secondary);flex-shrink:0;"></i><span>${title}</span>`;
 
     item.addEventListener("click", () => {
@@ -1195,7 +1195,7 @@ export class GameUI {
           item.className = "sidebar-game-item";
           item.dataset.app = appId;
           item.innerHTML = icon
-            ? `<img data-src="${icon}" /><span>${title}</span>`
+            ? `<img data-src="${icon}" data-cover-thumb="1" /><span>${title}</span>`
             : `<i class="fas fa-gamepad" style="font-size:16px;color:var(--text-secondary);flex-shrink:0;"></i><span>${title}</span>`;
           item.addEventListener("click", () => {
             steamAudio.playSelect();

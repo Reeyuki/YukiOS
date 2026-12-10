@@ -20,6 +20,7 @@ import {
 } from "../../games/steamOverviewData.js";
 import { STEAM_NEWS_ITEMS } from "../../games/steamNewsData.js";
 import { resolveIconHtml } from "../../shared/iconUtils.js";
+import { bindCoverThumbnails } from "../../shared/coverThumbnail.js";
 import {
   renderFriendsListPanel,
   renderRequestsPanel,
@@ -119,7 +120,7 @@ const buildRecentGamesHtml = (games) => {
         ${games
           .map((game, index) => {
             const artHtml = isUrlIcon(game.icon)
-              ? `<img src="${game.icon}" alt="${esc(game.title)}" loading="lazy" decoding="async">`
+              ? `<img data-cover-src="${game.icon}" alt="${esc(game.title)}" loading="lazy" decoding="async">`
               : `<i class="deck-tile-icon ${game.icon}"></i>`;
             const glowVar = isUrlIcon(game.icon)
               ? ` style="--tile-art:url('${game.icon}')"`
@@ -325,6 +326,7 @@ export class SteamDeckLayout {
     root.classList.toggle("home", !isLibraryStart);
     if (isLibraryStart) setHTML(root, buildShellHtml());
     else setHTML(root, buildHomeHtml(this.manager.getContinuePlaying()));
+    bindCoverThumbnails(root);
     this.syncRefs(root);
     this.railDimmer.addEventListener("click", () =>
       this.manager.closeRail({ hideSound: true }),
@@ -802,7 +804,10 @@ export class SteamDeckLayout {
         grid,
         chunk,
         manager,
-        () => onPage?.(),
+        () => {
+          bindCoverThumbnails(grid);
+          onPage?.();
+        },
         sentinel,
         { eager, eagerBase, token },
       );
@@ -1069,7 +1074,7 @@ export class SteamDeckLayout {
       ? `loading="eager" fetchpriority="high" decoding="async"`
       : `loading="lazy" fetchpriority="low" decoding="async"`;
     const artHtml = isUrlIcon(icon)
-      ? `<img src="${icon}" alt="${esc(entry.title)}" ${imgAttrs}>`
+      ? `<img data-cover-src="${icon}" alt="${esc(entry.title)}" ${imgAttrs}>`
       : `<i class="deck-tile-icon ${icon}"></i>`;
     const glowVar = isUrlIcon(icon) ? ` style="--tile-art:url('${icon}')"` : "";
     return `
@@ -1082,7 +1087,7 @@ export class SteamDeckLayout {
 
   buildGameTileHtml(game) {
     const artHtml = isUrlIcon(game.icon)
-      ? `<img src="${game.icon}" alt="${esc(game.title)}" loading="lazy" decoding="async">`
+      ? `<img data-cover-src="${game.icon}" alt="${esc(game.title)}" loading="lazy" decoding="async">`
       : `<i class="deck-tile-icon ${game.icon}"></i>`;
     const glowVar = isUrlIcon(game.icon)
       ? ` style="--tile-art:url('${game.icon}')"`
@@ -1178,6 +1183,7 @@ export class SteamDeckLayout {
       setHTML(el, buildNewsFeedHtml());
     }
     el.insertAdjacentHTML("beforeend", '<div class="deck-home-spacer"></div>');
+    bindCoverThumbnails(el);
     this.manager.collectFocus();
     this.manager.updateFocus();
   }
@@ -1253,7 +1259,7 @@ export class SteamDeckLayout {
     };
     const recentMin = SteamDataManager.getRecentMinutes(appId);
     const artHtml = isUrlIcon(entry.icon)
-      ? `<img src="${entry.icon}" alt="${esc(entry.title)}" loading="lazy" decoding="async">`
+      ? `<img data-cover-src="${entry.icon}" data-cover-size="640" alt="${esc(entry.title)}" loading="lazy" decoding="async">`
       : `<i class="deck-detail-icon ${entry.icon}"></i>`;
     const tab = manager.detailTab || "activity";
     setHTML(
@@ -1291,6 +1297,7 @@ export class SteamDeckLayout {
       </div>
     `,
     );
+    bindCoverThumbnails(this.detailEl);
     this.detailEl.classList.add("open");
     this.renderDetailContent(tab, entry, isFavorite, gameStats);
   }
