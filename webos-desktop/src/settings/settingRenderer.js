@@ -13,10 +13,6 @@ import {
 } from "../shared/themeEngine.js";
 import { StorageKeys, os, MODES, bindEvent } from "../framework.js";
 import {
-  resolveHeaderStyleId,
-  getHeaderStyle,
-} from "../windowManager/headerStyles.js";
-import {
   renderSelectMenu,
   getSelectMenuValue,
   setSelectMenuValue,
@@ -26,7 +22,11 @@ import {
   PANIC_PRESETS,
   DEFAULT_DECOY,
 } from "../stealth/tabCloak.js";
-import { renderRangeSlider } from "../shared/rangeSlider.js";
+import {
+  renderRangeSlider,
+  getRangeSliderValue,
+  setRangeSliderValue,
+} from "../shared/rangeSlider.js";
 import { renderAccountsSettings } from "./accountsPanel.js";
 import { renderTilingSettings } from "./pane-tiling.js";
 import { renderShortcutsSettings } from "./pane-shortcuts.js";
@@ -114,7 +114,9 @@ function renderToggleSetting(s) {
 
 function renderSelectSetting(s) {
   const id = settingId(s.key);
-  const val = readSettingValue(s) ?? (s.options && s.options[0] ? s.options[0].value : "");
+  const val =
+    readSettingValue(s) ??
+    (s.options && s.options[0] ? s.options[0].value : "");
   return renderSelectMenu(id, s.options, val);
 }
 
@@ -143,7 +145,7 @@ function renderAnySetting(s) {
 
 function renderDeclarativeSettings(list) {
   return (
-    `<div class="settings-card" style="margin-top:16px;">` +
+    `<div class="settings-card">` +
     list.map(renderAnySetting).join("") +
     `</div>`
   );
@@ -152,7 +154,7 @@ function renderDeclarativeSettings(list) {
 function renderDeclarativePane(d) {
   return `
     <div id="${d.id}" class="settings-category-pane">
-      <div class="settings-category-header">${escapeHtml(d.title)}</div>
+      ${renderPaneHeader(d.id, escapeHtml(d.title), d.icon)}
       ${renderDeclarativeSettings(d.settings)}
     </div>
   `;
@@ -176,24 +178,32 @@ export function bindDeclarativeSettings(rootEl, list, ctx) {
       case "toggle": {
         const el = rootEl.querySelector(`#${id}`);
         if (!el) break;
-        el.checked = read() === true || read() === "true" || read() === 1 || read() === "1";
+        el.checked =
+          read() === true ||
+          read() === "true" ||
+          read() === 1 ||
+          read() === "1";
         bindEvent(el, "change", () => saveAndApply(el.checked));
         applySetting(s, read());
         break;
       }
       case "select": {
         setSelectMenuValue(id, read(), rootEl);
-        rootEl.querySelector(`#${id}`)?.addEventListener("change", () =>
-          saveAndApply(getSelectMenuValue(id, rootEl))
-        );
+        rootEl
+          .querySelector(`#${id}`)
+          ?.addEventListener("change", () =>
+            saveAndApply(getSelectMenuValue(id, rootEl)),
+          );
         applySetting(s, read());
         break;
       }
       case "slider": {
         setRangeSliderValue(id, read(), rootEl);
-        rootEl.querySelector(`#${id}`)?.addEventListener("change", () =>
-          saveAndApply(getRangeSliderValue(id, rootEl))
-        );
+        rootEl
+          .querySelector(`#${id}`)
+          ?.addEventListener("change", () =>
+            saveAndApply(getRangeSliderValue(id, rootEl)),
+          );
         applySetting(s, read());
         break;
       }
@@ -210,7 +220,7 @@ function sysinfoRow(label, value, monospace) {
 
 function sysinfoSection(icon, title, rows) {
   return `
-    <div class="settings-card" style="margin-top: 16px;">
+    <div class="settings-card">
       <div class="settings-card-header"><i class="${icon}"></i> ${title}</div>
       <div class="sysinfo-list">
         ${rows.join("")}
@@ -227,7 +237,7 @@ function renderParticleSettingsCard() {
   ];
 
   return `
-      <div class="settings-card" id="sc-particles" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-particles">
         <div class="settings-card-header"><i class="fas fa-snowflake"></i> Desktop Particles</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -415,7 +425,7 @@ export function buildSettingsHTML(settings, wm) {
     : "";
   return `
   <div class="window-header${headerClass}">
-    <span><i class="fas fa-cog" style="color:white;margin-right:6px;font-size:25px;vertical-align:middle;"></i>Settings</span>
+    <span><i class="fas fa-cog settings-window-icon"></i>Settings</span>
     ${wm.getWindowControls()}
   </div>
   <div class="window-content" style="padding: 0; gap: 0;">
@@ -470,37 +480,58 @@ function navIconHtml(icon) {
   return `<i class="${eff}"></i>`;
 }
 
+function renderNavEntry(item, groupKey) {
+  const ds = item.target ? ` data-scroll="${item.target}"` : "";
+  const dl = item.launch ? ` data-launch="${item.launch}"` : "";
+  const dg = groupKey ? ` data-group="${groupKey}"` : "";
+  const di = item.id ? ` data-id="${item.id}"` : "";
+  const cls = groupKey
+    ? "yuki-settings-nav-item"
+    : "yuki-settings-nav-item yuki-settings-nav-solo";
+  return `<li class="${cls}"${dg}${di} data-target="${item.pane}"${ds}${dl}>${navIconHtml(item.icon)}<span>${item.title}</span></li>`;
+}
+
+function renderNavGroup(group, groupKey, compact) {
+  if (group.items.length === 1) {
+    return renderNavEntry({
+      ...group.items[0],
+      title: group.title,
+      icon: group.icon,
+    });
+  }
+  const expanded = compact ? "" : "expanded";
+  const entries = group.items
+    .map((item) => renderNavEntry(item, groupKey))
+    .join("");
+  return `<li class="yuki-settings-nav-group ${expanded}" data-group="${groupKey}">${navIconHtml(group.icon)}<span>${group.title}</span><i class="fas fa-chevron-right yuki-nav-group-chevron"></i></li><ul class="yuki-settings-sublist" data-group="${groupKey}">${entries}</ul>`;
+}
+
+function modeNavGroup(key, title, icon, pane) {
+  return { key, title, icon, items: [{ title, icon, pane }] };
+}
+
 function renderNavList(
   tilingActive,
   chromeOsActive,
   compact,
   win11Active = false,
 ) {
-  let html = `<li class="active yuki-settings-quick" data-target="${QUICK_SETTINGS_ID}">${navIconHtml("fas fa-cog")}<span>Quick Settings</span></li>`;
-  SETTINGS_GROUPS.forEach((group, gi) => {
-    const key = `g${gi}`;
-    html += `<li class="yuki-settings-nav-group ${compact ? "" : "expanded"}" data-group="${key}">${navIconHtml(group.icon)}<span>${group.title}</span><i class="fas fa-chevron-right yuki-nav-group-chevron"></i></li>`;
-    html += `<ul class="yuki-settings-sublist" data-group="${key}">`;
-    for (const item of group.items) {
-      const ds = item.target ? ` data-scroll="${item.target}"` : "";
-      const dl = item.launch ? ` data-launch="${item.launch}"` : "";
-      html += `<li class="yuki-settings-nav-item" data-group="${key}" data-id="${item.id}" data-target="${item.pane}"${ds}${dl}>${navIconHtml(item.icon)}<span>${item.title}</span></li>`;
-    }
-    html += `</ul>`;
-  });
-  if (tilingActive) {
-    html += `<li class="yuki-settings-nav-group ${compact ? "" : "expanded"}" data-group="g-tiling">${navIconHtml("fas fa-th-large")}<span>Window Management</span><i class="fas fa-chevron-right yuki-nav-group-chevron"></i></li>`;
-    html += `<ul class="yuki-settings-sublist" data-group="g-tiling"><li class="yuki-settings-nav-item" data-group="g-tiling" data-target="pane-tiling">${navIconHtml("fas fa-th-large")}<span>Tiling</span></li></ul>`;
-  }
-  if (chromeOsActive) {
-    html += `<li class="yuki-settings-nav-group ${compact ? "" : "expanded"}" data-group="g-chromeos"><i class="fab fa-chrome"></i><span>Chrome OS</span><i class="fas fa-chevron-right yuki-nav-group-chevron"></i></li>`;
-    html += `<ul class="yuki-settings-sublist" data-group="g-chromeos"><li class="yuki-settings-nav-item" data-group="g-chromeos" data-target="pane-chromeos"><i class="fab fa-chrome"></i><span>Chrome OS</span></li></ul>`;
-  }
-  if (win11Active) {
-    html += `<li class="yuki-settings-nav-group ${compact ? "" : "expanded"}" data-group="g-win11"><i class="fab fa-windows"></i><span>Windows 11</span><i class="fas fa-chevron-right yuki-nav-group-chevron"></i></li>`;
-    html += `<ul class="yuki-settings-sublist" data-group="g-win11"><li class="yuki-settings-nav-item" data-group="g-win11" data-target="pane-win11"><i class="fab fa-windows"></i><span>Windows 11</span></li></ul>`;
-  }
-  return html;
+  const modeGroups = [
+    tilingActive &&
+      modeNavGroup("g-tiling", "Tiling", "fas fa-th-large", "pane-tiling"),
+    chromeOsActive &&
+      modeNavGroup("g-chromeos", "Chrome OS", "fab fa-chrome", "pane-chromeos"),
+    win11Active &&
+      modeNavGroup("g-win11", "Windows 11", "fab fa-windows", "pane-win11"),
+  ].filter(Boolean);
+  const quick = `<li class="active yuki-settings-quick" data-target="${QUICK_SETTINGS_ID}">${navIconHtml("fas fa-cog")}<span>Quick Settings</span></li>`;
+  const groups = SETTINGS_GROUPS.map((group, gi) =>
+    renderNavGroup(group, `g${gi}`, compact),
+  );
+  const modes = modeGroups.map((group) =>
+    renderNavGroup(group, group.key, compact),
+  );
+  return quick + [...groups, ...modes].join("");
 }
 
 function renderIconPackChooser(currentPack, prefix = "quick") {
@@ -513,14 +544,14 @@ function renderIconPackChooser(currentPack, prefix = "quick") {
     (s) => `<i class="${s.fa}" style="font-size:18px;"></i>`,
   ).join("");
   return `
-    <div class="settings-card" id="sc-iconpack-${prefix}" style="margin-top:12px;">
+    <div class="settings-card" id="sc-iconpack-${prefix}">
       <div class="settings-card-header"><i class="fas fa-icons"></i> Icon Pack</div>
       <div class="settings-row settings-row--stacked">
         <div class="settings-label-group">
           <span class="settings-label-title">Choose Icon Style</span>
           <span class="settings-label-desc">Papirus is the default colorful set. Click a style to preview and apply instantly.</span>
         </div>
-        <div class="icon-pack-chooser" id="iconpack-${prefix}" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;width:100%;">
+        <div class="icon-pack-chooser settings-choice-grid" id="iconpack-${prefix}">
           <button class="icon-pack-option ${isPapirus ? "active" : ""}" data-icon-pack="papirus" data-pack-target="${prefix}" style="display:flex;flex-direction:column;align-items:center;padding:10px;border:1.5px solid ${isPapirus ? "var(--brand)" : "var(--glass-border)"};border-radius:8px;background:${isPapirus ? "color-mix(in srgb, var(--brand) 12%, transparent)" : "var(--glass)"};cursor:pointer;gap:6px;">
             <span class="icon-pack-label" style="font-weight:600;font-size:13px;"><svg style="width:1em;height:1em;margin-right:6px;vertical-align:middle;" viewBox="0 0 512 512" fill="currentColor"><path d="M512 256c0 .9 0 1.8 0 2.7c-.4 36.5-33.6 61.3-70.1 61.3H344c-26.5 0-48 21.5-48 48c0 3.4 .4 6.7 1 9.9c2.1 10.2 6.5 20 10.8 29.9c6.1 13.8 12.1 27.5 12.1 42c0 31.8-21.6 60.7-53.4 62c-3.5 .1-7 .2-10.6 .2C114.6 512 0 397.4 0 256S114.6 0 256 0S512 114.6 512 256zM128 288a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zm0-96a32 32 0 1 0 0-64 32 32 0 1 0 0 64zM288 96a32 32 0 1 0 -64 0 32 32 0 1 0 64 0zm96 96a32 32 0 1 0 0-64 32 32 0 1 0 0 64z"></path></svg>Papirus</span>
             <div class="icon-pack-preview" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px;background:var(--bg-secondary,rgba(0,0,0,0.15));border-radius:6px;margin:4px 0;min-height:38px;align-items:center;">${papirusIcons}</div>
@@ -551,14 +582,14 @@ function renderContextMenuChooser() {
         </div>
       </div>`;
   return `
-    <div class="settings-card" id="sc-contextmenu" style="margin-top:12px;">
+    <div class="settings-card" id="sc-contextmenu">
       <div class="settings-card-header"><i class="fas fa-list-ul"></i> Context Menu</div>
       <div class="settings-row settings-row--stacked">
         <div class="settings-label-group">
           <span class="settings-label-title">Choose Context Menu Style</span>
           <span class="settings-label-desc">Preview each style live. Click a style to apply it across desktop menus.</span>
         </div>
-        <div class="cm-style-chooser" id="cmstyle-appearance" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;width:100%;">
+        <div class="cm-style-chooser settings-choice-grid" id="cmstyle-appearance">
           <button class="cm-style-option ${isYukios ? "active" : ""}" data-cm-style="${CM_STYLES.YUKIOS}" style="display:flex;flex-direction:column;align-items:center;padding:10px;border:1.5px solid ${isYukios ? "var(--brand)" : "var(--glass-border)"};border-radius:8px;background:${isYukios ? "color-mix(in srgb, var(--brand) 12%, transparent)" : "var(--glass)"};cursor:pointer;gap:6px;">
             <span class="cm-style-label" style="font-weight:600;font-size:13px;"><i class="fas fa-desktop" style="margin-right:6px;"></i>YukiOS CM Style</span>
             ${mock(CM_STYLES.YUKIOS)}
@@ -669,7 +700,7 @@ export function renderQuickSettings(s) {
 
   return `
     <div id="${QUICK_SETTINGS_ID}" class="settings-category-pane active">
-      <div class="settings-category-header">Quick Settings</div>
+      ${renderPaneHeader(QUICK_SETTINGS_ID, "Quick Settings")}
 
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-palette"></i> Theme</div>
@@ -682,7 +713,7 @@ export function renderQuickSettings(s) {
 
       ${renderIconPackChooser(getIconPack(), "quick")}
 
-      <div class="settings-card" style="margin-top: 12px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-gauge-high"></i> System Behavior &amp; Animation</div>
         <div class="settings-row settings-row--stacked">
           <div class="settings-label-group">
@@ -727,7 +758,7 @@ export function renderQuickSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 12px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-star"></i> Most Used Pages</div>
         <div class="quick-link-grid">
           ${linkHtml}
@@ -743,7 +774,7 @@ export function renderQuickSettings(s) {
 export function renderGeneralBehaviorSettings(s) {
   return `
     <div id="pane-general" class="settings-category-pane">
-      <div class="settings-category-header">General Behavior</div>
+      ${renderPaneHeader("pane-general", "General Behavior")}
 
       <div class="settings-card" id="sc-general">
         <div class="settings-card-header"><i class="fas fa-sliders-h"></i> General Behavior</div>
@@ -806,8 +837,8 @@ export function renderGeneralBehaviorSettings(s) {
 
 export function renderSystemSettings(s) {
   return `
-    <div id="pane-system" class="settings-category-pane active">
-      <div class="settings-category-header">System</div>
+    <div id="pane-system" class="settings-category-pane">
+      ${renderPaneHeader("pane-system", "System")}
 
       <div class="settings-card" id="sc-boot">
         <div class="settings-card-header"><i class="fas fa-power-off"></i> Boot &amp; Session</div>
@@ -839,9 +870,9 @@ export function renderSystemSettings(s) {
 export function renderPrivacySettings(s) {
   return `
     <div id="pane-privacy" class="settings-category-pane">
-      <div class="settings-category-header">Privacy &amp; Security</div>
+      ${renderPaneHeader("pane-privacy", "Privacy &amp; Security")}
 
-      <div class="settings-card" id="sc-privacy" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-privacy">
         <div class="settings-card-header"><i class="fas fa-shield-alt"></i> Privacy &amp; Analytics</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -885,7 +916,7 @@ export function renderPrivacySettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-lock"></i> Screen Locking</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -903,9 +934,9 @@ export function renderPrivacySettings(s) {
 export function renderCloakSettings() {
   return `
     <div id="pane-cloak" class="settings-category-pane">
-      <div class="settings-category-header">Tab Cloak &amp; Panic</div>
+      ${renderPaneHeader("pane-cloak", "Tab Cloak &amp; Panic")}
 
-      <div class="settings-card" id="sc-cloak" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-cloak">
         <div class="settings-card-header"><i class="fas fa-user-secret"></i> Tab Cloak &amp; Panic</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1040,7 +1071,7 @@ export function renderCloakSettings() {
 export function renderNotificationsSettings(s) {
   return `
     <div id="pane-notifications" class="settings-category-pane">
-      <div class="settings-category-header">Notifications</div>
+      ${renderPaneHeader("pane-notifications", "Notifications")}
 
       <div class="settings-card" id="sc-notifications">
         <div class="settings-card-header"><i class="fas fa-bell"></i> Notifications</div>
@@ -1127,7 +1158,7 @@ export function renderNotificationsSettings(s) {
 export function renderDesktopSettings(s) {
   return `
     <div id="pane-desktop" class="settings-category-pane">
-      <div class="settings-category-header">Desktop</div>
+      ${renderPaneHeader("pane-desktop", "Desktop")}
 
       <div class="settings-card" id="sc-layout">
         <div class="settings-card-header"><i class="fas fa-arrows-alt"></i> Layout &amp; Alignment</div>
@@ -1196,7 +1227,7 @@ export function renderDesktopSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-icons" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-icons">
         <div class="settings-card-header"><i class="fas fa-icons"></i> Icons &amp; Taskbar</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1220,7 +1251,7 @@ export function renderDesktopSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-startmenu" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-startmenu">
         <div class="settings-card-header"><i class="fas fa-bars"></i> Start Menu</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1267,7 +1298,7 @@ export function renderDesktopSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-tray" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-tray">
         <div class="settings-card-header"><i class="fas fa-window-minimize"></i> System Tray</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1290,7 +1321,7 @@ export function renderDesktopSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-switcher" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-switcher">
         <div class="settings-card-header"><i class="fas fa-exchange-alt"></i> Window Switcher (Alt+Q)</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1335,7 +1366,7 @@ export function renderDesktopSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-dock" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-dock">
         <div class="settings-card-header"><i class="fab fa-apple"></i> Dock</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1480,11 +1511,11 @@ export function renderAppearanceSettings(s) {
 
   return `
     <div id="pane-appearance" class="settings-category-pane">
-      <div class="settings-category-header">Appearance</div>
+      ${renderPaneHeader("pane-appearance", "Appearance")}
       ${renderIconPackChooser(getIconPack(), "appearance")}
       ${renderContextMenuChooser()}
 
-      <div class="settings-card" id="sc-sidebar" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-sidebar">
         <div class="settings-card-header"><i class="fas fa-bars"></i> Sidebar</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1532,7 +1563,7 @@ export function renderAppearanceSettings(s) {
 
       ${renderParticleSettingsCard()}
 
-      <div class="settings-card" id="sc-style" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-style">
         <div class="settings-card-header"><i class="fas fa-palette"></i> Style &amp; Transparency</div>
 
         <div class="settings-row settings-row--stacked">
@@ -1610,7 +1641,7 @@ export function renderAppearanceSettings(s) {
           </div>
         </div>
       </div>
-      <div class="settings-card" style="margin-top:16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-star"></i> Featured Themes</div>
         <div class="settings-row settings-row--stacked">
           <div class="settings-label-group"><span class="settings-label-title">Featured</span><span class="settings-label-desc">Curated themes ready to apply in one click</span></div>
@@ -1618,7 +1649,7 @@ export function renderAppearanceSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-headers" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-headers">
         <div class="settings-card-header"><i class="fas fa-window-maximize"></i> Window Headers</div>
         <div class="settings-row header-style-row">
           <div class="settings-label-group">
@@ -1642,7 +1673,7 @@ export function renderAppearanceSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-animations" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-animations">
         <div class="settings-card-header"><i class="fas fa-wand-magic-sparkles"></i> Window Animations</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -1820,7 +1851,7 @@ export function renderAppearanceSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" id="sc-cursor" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-cursor">
         <div class="settings-card-header"><i class="fas fa-mouse-pointer"></i> Custom Cursor</div>
         <div class="settings-row settings-row--stacked">
           <div class="settings-label-group">
@@ -1997,7 +2028,7 @@ export function renderAppearanceSettings(s) {
 export function renderAutostartSettings() {
   return `
     <div id="pane-autostart" class="settings-category-pane">
-      <div class="settings-category-header">Autostart</div>
+      ${renderPaneHeader("pane-autostart", "Autostart")}
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-power-off"></i> Launch on Startup</div>
         <p class="autostart-intro">Choose which system apps open automatically when YukiOS starts.</p>
@@ -2015,7 +2046,7 @@ export function renderAutostartSettings() {
 export function renderDataSettings() {
   return `
     <div id="pane-data" class="settings-category-pane">
-      <div class="settings-category-header">Data &amp; Storage</div>
+      ${renderPaneHeader("pane-data", "Data &amp; Storage")}
 
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-copy"></i> Import / Export</div>
@@ -2035,7 +2066,7 @@ export function renderDataSettings() {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-download"></i> Save YukiOS</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -2046,7 +2077,7 @@ export function renderDataSettings() {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-undo-alt"></i> Revert Options</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -2086,7 +2117,7 @@ export function renderNetworkSettings(s) {
 
   return `
     <div id="pane-network" class="settings-category-pane">
-      <div class="settings-category-header">Network</div>
+      ${renderPaneHeader("pane-network", "Network")}
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-server"></i> Content Delivery Network</div>
         <div class="settings-row">
@@ -2102,7 +2133,7 @@ export function renderNetworkSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-shield-alt"></i> WISP Server</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -2127,7 +2158,7 @@ export function renderNetworkSettings(s) {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-exchange-alt"></i> Transport Protocol</div>
         <div class="settings-row">
           <div class="settings-label-group">
@@ -2179,7 +2210,7 @@ export function renderAudioSettings(s) {
   );
   return `
     <div id="pane-audio" class="settings-category-pane">
-      <div class="settings-category-header">Audio</div>
+      ${renderPaneHeader("pane-audio", "Audio")}
 
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-volume-up"></i> Volume Control</div>
@@ -2297,7 +2328,7 @@ export function renderCreditsSettings() {
 export function renderAboutSettings() {
   return `
     <div id="pane-about" class="settings-category-pane">
-      <div class="settings-category-header">About</div>
+      ${renderPaneHeader("pane-about", "About")}
 
       <div class="settings-card">
         <div class="settings-card-header"><i class="fas fa-info-circle"></i> OS Information</div>
@@ -2319,7 +2350,7 @@ export function renderAboutSettings() {
         </div>
       </div>
 
-      <div class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card">
         <div class="settings-card-header"><i class="fab fa-discord"></i> Community</div>
         <div class="settings-row">
           <div class="settings-label-group">

@@ -1,0 +1,32 @@
+{
+  "date": "December 10, 2026",
+  "label": "Settings refresh",
+  "sections": [
+    {
+      "icon": "fas fa-sliders-h",
+      "title": "Settings",
+      "items": [
+        [
+          "fas fa-heading",
+          "Page headers",
+          "Every settings page opens with an icon and a short summary."
+        ],
+        [
+          "fas fa-toggle-on",
+          "Sharper controls",
+          "Toggles, segmented choices and value badges follow your accent color."
+        ],
+        [
+          "fas fa-sitemap",
+          "Cleaner sidebar",
+          "Subpages hang from a guide line so you always see where you are."
+        ],
+        [
+          "fas fa-palette",
+          "Theme previews",
+          "Quick Settings shows a tiny window mockup inside each theme card."
+        ]
+      ]
+    }
+  ]
+}
