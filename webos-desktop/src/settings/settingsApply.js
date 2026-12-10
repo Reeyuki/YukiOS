@@ -175,9 +175,18 @@ export function applyMikuCursor(enabled) {
     return;
   }
   if (existing) return;
+  const cursor = (role, x, y, fallback) =>
+    `url("${resolveIconUrl(`static/cursors/miku/${role}.webp`)}") ${x} ${y}, ${fallback}`;
   const el = createElement("style");
   el.id = styleId;
-  el.textContent = `html, body, body * { cursor: url("${resolveIconUrl("static/icons/cursor.webp")}"), auto; }`;
+  el.textContent = `
+    html, body, body * { cursor: ${cursor("default", 0, 0, "auto")} !important; }
+    a, button, select, label, summary, [role="button"] { cursor: ${cursor("pointer", 5, 1, "pointer")} !important; }
+    input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"] { cursor: ${cursor("text", 15, 16, "text")} !important; }
+    [aria-busy="true"] { cursor: ${cursor("wait", 0, 0, "wait")} !important; }
+    :disabled { cursor: ${cursor("not-allowed", 15, 15, "not-allowed")} !important; }
+    [draggable="true"] { cursor: ${cursor("move", 15, 16, "move")} !important; }
+  `;
   document.head.appendChild(el);
 }
 
