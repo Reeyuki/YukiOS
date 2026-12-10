@@ -35,6 +35,41 @@
   height: 64px;
 }
 
+/* Monochrome Papirus action glyphs bake #444444 (ColorScheme-Text) into the
+   SVG, so CSS `color` on an <img> never reaches them. Silhouette them to
+   match the surrounding chrome instead: white on dark themes, black on
+   themes whose --text-primary is dark (keep this list in sync with
+   themes.css). Intended for lock-screen/session chrome over the dimmed
+   wallpaper backdrop. */
+.papirus-icon--mono {
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+  transition:
+    filter 0.2s ease,
+    opacity 0.2s ease;
+}
+
+html[data-theme="light"] .papirus-icon--mono,
+html[data-theme="arctic"] .papirus-icon--mono,
+html[data-theme="sakura"] .papirus-icon--mono,
+html[data-theme="nordic"] .papirus-icon--mono,
+html[data-theme="gameboy"] .papirus-icon--mono,
+html[data-theme="frutiger-aero"] .papirus-icon--mono,
+html[data-theme="solarized-light"] .papirus-icon--mono,
+html[data-theme="github-light"] .papirus-icon--mono,
+html[data-theme="minimal-gray"] .papirus-icon--mono,
+html[data-theme="paper"] .papirus-icon--mono,
+html[data-theme="windows-fluent"] .papirus-icon--mono,
+html[data-theme="material-you"] .papirus-icon--mono,
+html[data-theme="sepia"] .papirus-icon--mono,
+html[data-theme="mint"] .papirus-icon--mono,
+html[data-theme="cream"] .papirus-icon--mono,
+html[data-theme="neumorphism"] .papirus-icon--mono,
+html[data-theme="y2k"] .papirus-icon--mono,
+html[data-theme="nier"] .papirus-icon--mono {
+  filter: brightness(0);
+}
+
 .window-header .papirus-icon {
   width: 16px;
   height: 16px;
