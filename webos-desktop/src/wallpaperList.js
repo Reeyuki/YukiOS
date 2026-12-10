@@ -250,7 +250,6 @@ export const videos2 = [
   "https://motionbgs.com/media/9755/honda-civic-ek9-spirit.1920x1080.mp4",
   "https://motionbgs.com/media/9756/frostfang-barioth-armor-mhw-iceborne.1920x1080.mp4",
   "https://motionbgs.com/media/9760/azure-horizon.1920x1080.mp4",
-  "https://motionbgs.com/media/9767/nikola-niko-kovac.1920x1080.mp4",
   "https://motionbgs.com/media/9778/homelander-above-earth.1920x1080.mp4",
   "https://motionbgs.com/media/9796/wistoria-wand-and-sword.1920x1080.mp4",
   "https://motionbgs.com/media/9800/michael-jackson-neon-moonwalk.1920x1080.mp4",

@@ -73,7 +73,7 @@ export const ANIMATION_OPTIONS = {
 };
 
 export const ANIMATION_DEFAULTS = {
-  open: "scaleFromSource",
+  open: "springPop",
   close: "scaleDownCenter",
   minimize: "taskbarShrink",
   restore: "fromTaskbar",
@@ -102,7 +102,7 @@ export const ANIMATION_PRESETS = [
   {
     id: "smooth",
     label: "Smooth (Default)",
-    open: "scaleFromSource",
+    open: "springPop",
     close: "scaleDownCenter",
     minimize: "taskbarShrink",
     restore: "fromTaskbar",

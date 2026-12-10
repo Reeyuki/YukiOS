@@ -196,10 +196,7 @@ export function removeAppAnimationOverride(appId) {
 function getOpenAnim(win) {
   return (
     getAppOverride(win, "open") ||
-    getRawSetting(
-      StorageKeys.windowOpenAnimation,
-      OPEN_ANIMATIONS.scaleFromSource,
-    )
+    getRawSetting(StorageKeys.windowOpenAnimation, OPEN_ANIMATIONS.springPop)
   );
 }
 
@@ -590,11 +587,7 @@ function openSpec(anim, win) {
     case OPEN_ANIMATIONS.slideLeft:
       return S(reveal({ transform: tf({ x: 36 }) }, rest, 0.4), 340, EASE.out);
     case OPEN_ANIMATIONS.slideRight:
-      return S(
-        reveal({ transform: tf({ x: -36 }) }, rest, 0.4),
-        340,
-        EASE.out,
-      );
+      return S(reveal({ transform: tf({ x: -36 }) }, rest, 0.4), 340, EASE.out);
     case OPEN_ANIMATIONS.glassBlurin:
       return S(
         reveal(
@@ -813,11 +806,7 @@ function restoreSpec(anim, win) {
 function minimizeSpec(anim, win) {
   const rest = { transform: tf() };
   const fallback = () =>
-    S(
-      conceal(rest, { transform: tf({ y: 28, s: 0.94 }) }, 0.3),
-      260,
-      EASE.in,
-    );
+    S(conceal(rest, { transform: tf({ y: 28, s: 0.94 }) }, 0.3), 260, EASE.in);
 
   switch (anim) {
     case MINIMIZE_ANIMATIONS.instant:
@@ -890,11 +879,7 @@ function closeSpec(anim, win) {
     case CLOSE_ANIMATIONS.fadeOut:
       return S(fadeOutFrames(), 180, "cubic-bezier(0.4,0,0.6,1)");
     case CLOSE_ANIMATIONS.slideDown:
-      return S(
-        conceal(rest, { transform: tf({ y: 40 }) }, 0.3),
-        240,
-        EASE.in,
-      );
+      return S(conceal(rest, { transform: tf({ y: 40 }) }, 0.3), 240, EASE.in);
     case CLOSE_ANIMATIONS.burn:
       return S(
         [
@@ -1405,7 +1390,8 @@ function playFlip(win, from, to) {
   const sx = from.width / to.width;
   const sy = from.height / to.height;
   const distance =
-    Math.hypot(dx, dy) + Math.hypot(from.width - to.width, from.height - to.height);
+    Math.hypot(dx, dy) +
+    Math.hypot(from.width - to.width, from.height - to.height);
   const duration = clamp(220 + distance * 0.25, 240, 420) * getAnimationSpeed();
 
   win.style.transformOrigin = "0px 0px";
@@ -1454,7 +1440,11 @@ function installFlipGuards() {
     () => {
       requestAnimationFrame(() => {
         document.querySelectorAll(".window").forEach((w) => {
-          if (w._flipObserver && w._flipLast === null && !isWindowInteracting(w)) {
+          if (
+            w._flipObserver &&
+            w._flipLast === null &&
+            !isWindowInteracting(w)
+          ) {
             w._flipLast = readLayoutRect(w);
           }
         });
@@ -1738,8 +1728,6 @@ function readWobbleParams() {
 const WOBBLE_STEP = 1 / 180;
 
 const wobbleMap = new WeakMap();
-
-
 
 function anchors(w, h) {
   return [

@@ -1760,7 +1760,7 @@ export function renderAppearanceSettings(s) {
           ${renderSelectMenu(
             "settingsOpenAnimation",
             ANIMATION_OPTIONS.open,
-            os.storage.get(StorageKeys.windowOpenAnimation) || "scaleCenter",
+            os.storage.get(StorageKeys.windowOpenAnimation) || "springPop",
           )}
         </div>
         <div class="settings-row">
