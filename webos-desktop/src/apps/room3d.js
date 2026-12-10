@@ -255,6 +255,47 @@ export class Room3DApp extends BaseApp {
     await this.interaction.init(THREE);
     this.interaction.onLaunchGame = (gameId) => os.app.launch(gameId);
     this.setupInteractionCallbacks();
+    this.interaction.onCrosshairChange = (state) => {
+      const isHover = state === "hover" || state === "grabbable";
+      const isHolding = state === "holding";
+      const isCharged = state === "charged";
+      if (this.crosshairEl) {
+        this.crosshairEl.classList.toggle("room3d-crosshair--hover", isHover);
+        this.crosshairEl.classList.toggle(
+          "room3d-crosshair--holding",
+          isHolding,
+        );
+        this.crosshairEl.classList.toggle(
+          "room3d-crosshair--charged",
+          isCharged,
+        );
+      }
+      if (this.overlay && typeof this.overlay.setCrosshair === "function") {
+        this.overlay.setCrosshair({
+          visible: state !== "default",
+          style: isHover || isHolding || isCharged ? "cross" : "dot",
+          color: isCharged
+            ? "rgba(255,120,120,0.95)"
+            : isHolding
+              ? "rgba(255,220,120,0.95)"
+              : isHover
+                ? "rgba(140,255,180,0.95)"
+                : "rgba(255,255,255,0.85)",
+        });
+      }
+    };
+    this.interaction.onImpactShake = (intensity, info) => {
+      if (this.controls && typeof this.controls.addShake === "function") {
+        this.controls.addShake(Math.max(0.15, intensity * 2));
+      }
+      if (this.audio && typeof this.audio.playImpact === "function") {
+        const pos =
+          info && info.body && info.body.position ? info.body.position : null;
+        const impact =
+          info && typeof info.impact === "number" ? info.impact : intensity * 6;
+        this.audio.playImpact(impact, pos);
+      }
+    };
 
     const overlayCanvas = root.querySelector("#room3d-overlay");
     this.overlay = new CanvasOverlay(overlayCanvas, {
@@ -265,6 +306,12 @@ export class Room3DApp extends BaseApp {
     this.overlay.show = (mode) => {
       this.hideHint();
       origShow(mode);
+      if (this.audio) this.audio.setMusicDucked(true);
+    };
+    const origHide = this.overlay.hide.bind(this.overlay);
+    this.overlay.hide = () => {
+      origHide();
+      if (this.audio) this.audio.setMusicDucked(false);
     };
 
     this.gameCaseManager = new GameCaseManager(
@@ -288,6 +335,9 @@ export class Room3DApp extends BaseApp {
     this.gameCaseManager.physics.world.addBody(this.rainbowBall.body);
     this.gameCaseManager.ballBody = this.rainbowBall.body;
     this.interaction.setBallMesh(this.rainbowBall.mesh, this.rainbowBall.body);
+    if (this.interaction && typeof this.interaction.hookImpact === "function") {
+      this.interaction.hookImpact(this.rainbowBall.body);
+    }
 
     if (
       this.renderer.player &&
@@ -327,8 +377,16 @@ export class Room3DApp extends BaseApp {
     );
     this.interaction.setFurnitureManager(this.furnitureManager);
 
-    const savedFurniturePos = rmStore.get("furniturePositions");
-    if (savedFurniturePos) {
+    const savedRoomLayout = rmStore.get("roomLayoutSnapshot");
+    const savedFurniturePos =
+      savedRoomLayout && savedRoomLayout.furniture
+        ? savedRoomLayout.furniture
+        : rmStore.get("furniturePositions");
+    if (
+      savedFurniturePos &&
+      this.furnitureManager &&
+      typeof this.furnitureManager.restorePositions === "function"
+    ) {
       this.furnitureManager.restorePositions(savedFurniturePos);
     }
 
@@ -351,8 +409,15 @@ export class Room3DApp extends BaseApp {
     for (const item of this.decorManager.getAllItems()) {
       this.decorManager.spawn(item.id);
     }
-    const savedDecorStates = rmStore.get("activeDecorations");
-    if (savedDecorStates) {
+    const savedDecorStates =
+      savedRoomLayout && savedRoomLayout.decor
+        ? savedRoomLayout.decor
+        : rmStore.get("activeDecorations");
+    if (
+      savedDecorStates &&
+      this.decorManager &&
+      typeof this.decorManager.restoreStates === "function"
+    ) {
       this.decorManager.restoreStates(savedDecorStates);
     }
 
@@ -440,6 +505,7 @@ export class Room3DApp extends BaseApp {
         if (overlayEl)
           overlayEl.classList.remove("room3d-editor-overlay--active");
         this.editorUI.hide();
+        if (this.saveRoomState) this.saveRoomState();
         if (this.savedCameraPos) {
           const fwd = new THREE.Vector3(0, 0, -1);
           fwd.x =
@@ -626,6 +692,14 @@ export class Room3DApp extends BaseApp {
     };
 
     this.renderer.onUpdate((delta) => {
+      if (
+        this.audio &&
+        this.renderer &&
+        this.renderer.camera &&
+        typeof this.audio.updateListener === "function"
+      ) {
+        this.audio.updateListener(this.renderer.camera);
+      }
       if (this.editorManager && this.editorManager.isEditActive()) {
         if (this.editorManager.equippedItem) {
           this.editorManager.updateGhostPosition(
@@ -673,20 +747,29 @@ export class Room3DApp extends BaseApp {
           showLaunch,
         );
       }
-      if (this.audio && this.controls && this.controls.isLocked) {
-        const moving =
-          this.controls.keys.forward ||
-          this.controls.keys.backward ||
-          this.controls.keys.left ||
-          this.controls.keys.right;
-        const sprint = this.controls.keys.sprint || false;
-        if (moving) {
-          const now = performance.now();
-          const interval = sprint ? 320 : 460;
-          if (now - this.audio.footstepTimer > interval) {
-            this.audio.playFootstep(sprint);
-            this.audio.footstepTimer = now;
-          }
+      if (this.audio && this.renderer && this.renderer.camera) {
+        if (this.controls && typeof this.audio.updateFootsteps === "function") {
+          const moving =
+            (this.controls.keys &&
+              (this.controls.keys.forward ||
+                this.controls.keys.backward ||
+                this.controls.keys.left ||
+                this.controls.keys.right)) ||
+            (typeof this.controls.gaitSpeed === "number" &&
+              this.controls.gaitSpeed > 0.05);
+          this.audio.updateFootsteps({
+            isMoving: !!moving && !!this.controls.isLocked,
+            sprint: !!(this.controls.keys && this.controls.keys.sprint),
+            crouch: !!(this.controls.keys && this.controls.keys.crouch),
+            walkPhase:
+              typeof this.controls.walkPhase === "number"
+                ? this.controls.walkPhase
+                : undefined,
+            speed:
+              typeof this.controls.gaitSpeed === "number"
+                ? this.controls.gaitSpeed
+                : undefined,
+          });
         }
       }
       if (this.overlay && this.renderer && this.interaction) {
@@ -698,6 +781,15 @@ export class Room3DApp extends BaseApp {
         this.overlay.setHeldBookGenre(held ? held.genre : null);
       }
       this.gameCaseManager.update(delta);
+      if (this.gameCaseManager && this.gameCaseManager.gameCases) {
+        if (!this.shatteredCaseIds) this.shatteredCaseIds = new WeakSet();
+        for (const gc of this.gameCaseManager.gameCases) {
+          if (gc && gc.shattered && !this.shatteredCaseIds.has(gc)) {
+            this.shatteredCaseIds.add(gc);
+            this.triggerRoomAchievement("fragile_case_shatter");
+          }
+        }
+      }
       if (
         this.rainbowBall &&
         this.rainbowBall.body &&
@@ -780,6 +872,9 @@ export class Room3DApp extends BaseApp {
       this.hideHint();
       this.saveRoomState();
       if (this.audio) this.audio.playGameStart();
+      if (this.overlay && typeof this.overlay.setSettings === "function") {
+        this.overlay.setSettings(this.roomSettings);
+      }
       this.gameState.start(20);
       this.gameCaseManager.startGameMode(this.gameState);
       this.shelfManager.setGameMode(true);
@@ -791,6 +886,16 @@ export class Room3DApp extends BaseApp {
           this.triggerRoomAchievement("perfect_sort");
         if (this.gameState.elapsed < 120)
           this.triggerRoomAchievement("speed_shelver");
+        if (
+          this.roomAchievements &&
+          typeof this.roomAchievements.setBestTimeIfBetter === "function"
+        ) {
+          const elapsed =
+            results && typeof results.elapsedSeconds === "number"
+              ? results.elapsedSeconds
+              : this.gameState.elapsed;
+          this.roomAchievements.setBestTimeIfBetter(elapsed);
+        }
         if (this.controls && this.controls.isLocked) this.controls.unlock();
         this.overlay.show("completion");
         if (this.audio) this.audio.playGameComplete();
@@ -832,10 +937,61 @@ export class Room3DApp extends BaseApp {
 
     this.triggerRoomAchievement = (id) => {
       const def = this.roomAchievements.trigger(id);
-      if (def && this.overlay) {
+      if (
+        def &&
+        this.overlay &&
+        typeof this.overlay.showAchievementToast === "function"
+      ) {
         this.overlay.showAchievementToast(def.title, def.desc, def.rarity);
       }
+      return def;
     };
+    if (this.renderer && typeof this.renderer.toggleDayNight === "function") {
+      const origToggleDayNight = this.renderer.toggleDayNight.bind(
+        this.renderer,
+      );
+      this.renderer.toggleDayNight = (...args) => {
+        const result = origToggleDayNight(...args);
+        this.triggerRoomAchievement("day_night_toggle");
+        return result;
+      };
+    }
+    if (this.interaction && typeof this.interaction.sitOnChair === "function") {
+      const origSitOnChair = this.interaction.sitOnChair.bind(this.interaction);
+      this.interaction.sitOnChair = (...args) => {
+        const ok = origSitOnChair(...args);
+        if (ok) this.triggerRoomAchievement("chair_sit");
+        return ok;
+      };
+    }
+    if (this.interaction && typeof this.interaction.grabBall === "function") {
+      const origGrabBall = this.interaction.grabBall.bind(this.interaction);
+      this.interaction.grabBall = (...args) => {
+        const wasGrabbed = !!this.interaction.ballGrabbed;
+        const result = origGrabBall(...args);
+        if (!wasGrabbed && this.interaction.ballGrabbed) {
+          this.triggerRoomAchievement("rainbow_ball_catch");
+        }
+        return result;
+      };
+    }
+    this.redecorateCount = 0;
+    if (
+      this.editorManager &&
+      typeof this.editorManager.placeAt === "function"
+    ) {
+      const origPlaceAt = this.editorManager.placeAt.bind(this.editorManager);
+      this.editorManager.placeAt = (...args) => {
+        const result = origPlaceAt(...args);
+        if (result !== false) {
+          this.redecorateCount += 1;
+          if (this.redecorateCount >= 3) {
+            this.triggerRoomAchievement("redecorate_three");
+          }
+        }
+        return result;
+      };
+    }
 
     this.showHint = () => {};
 
@@ -859,14 +1015,27 @@ export class Room3DApp extends BaseApp {
           const bp = this.rainbowBall.mesh.position;
           rmStore.set("ballPosition", { x: bp.x, y: bp.y, z: bp.z });
         }
-        if (this.furnitureManager) {
-          rmStore.set(
-            "furniturePositions",
-            this.furnitureManager.getPositions(),
-          );
+        const furniturePositions =
+          this.furnitureManager &&
+          typeof this.furnitureManager.getPositions === "function"
+            ? this.furnitureManager.getPositions()
+            : null;
+        const decorStates =
+          this.decorManager &&
+          typeof this.decorManager.getActiveStates === "function"
+            ? this.decorManager.getActiveStates()
+            : null;
+        if (furniturePositions) {
+          rmStore.set("furniturePositions", furniturePositions);
         }
-        if (this.decorManager) {
-          rmStore.set("activeDecorations", this.decorManager.getActiveStates());
+        if (decorStates) {
+          rmStore.set("activeDecorations", decorStates);
+        }
+        if (furniturePositions || decorStates) {
+          rmStore.set("roomLayoutSnapshot", {
+            furniture: furniturePositions || {},
+            decor: decorStates || {},
+          });
         }
         if (
           this.sceneSerializer &&
@@ -882,6 +1051,11 @@ export class Room3DApp extends BaseApp {
         /* ignore */
       }
     };
+    if (this.furnitureManager) {
+      this.furnitureManager.onSave = () => {
+        if (this.saveRoomState) this.saveRoomState();
+      };
+    }
 
     this.autoSaveInterval = setInterval(() => {
       this.saveRoomState();
@@ -1014,12 +1188,18 @@ export class Room3DApp extends BaseApp {
           this.roomSettings.gameplay.genreHints =
             !this.roomSettings.gameplay.genreHints;
           rmStore.set("settings", this.roomSettings);
+          if (this.overlay && typeof this.overlay.setSettings === "function") {
+            this.overlay.setSettings(this.roomSettings);
+          }
           this.overlay.render();
           break;
         }
         case "settings_gameplay_timer": {
           this.roomSettings.gameplay.timer = !this.roomSettings.gameplay.timer;
           rmStore.set("settings", this.roomSettings);
+          if (this.overlay && typeof this.overlay.setSettings === "function") {
+            this.overlay.setSettings(this.roomSettings);
+          }
           this.overlay.render();
           break;
         }

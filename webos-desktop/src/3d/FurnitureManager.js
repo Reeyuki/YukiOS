@@ -1,3 +1,5 @@
+import { toonifyScene, disposeObject3D } from "./ArtStyle.js";
+
 export class FurnitureManager {
   constructor(THREE, scene, renderer, interaction, onSave) {
     this.THREE = THREE;
@@ -8,14 +10,19 @@ export class FurnitureManager {
 
     this.items = new Map();
     this.povGrabbedItem = null;
+    this.scratchForward = new THREE.Vector3();
+    this.scratchTarget = new THREE.Vector3();
   }
 
   registerFurniture(id, mesh, defaultPos, options = {}) {
+    const basePos = defaultPos.clone
+      ? defaultPos.clone()
+      : new this.THREE.Vector3(defaultPos.x, defaultPos.y, defaultPos.z);
     const item = {
       id,
       mesh,
-      defaultPos: defaultPos.clone(),
-      currentPos: defaultPos.clone(),
+      defaultPos: basePos.clone(),
+      currentPos: basePos.clone(),
       options: {
         label: options.label || id,
         yOffset: options.yOffset || 0,
@@ -23,9 +30,10 @@ export class FurnitureManager {
       },
     };
 
-    mesh.position.copy(defaultPos);
+    mesh.position.copy(basePos);
     this.items.set(id, item);
     this.scene.add(mesh);
+    toonifyScene(this.THREE, mesh);
 
     return item;
   }
@@ -54,14 +62,13 @@ export class FurnitureManager {
   }
 
   updatePovGrabbed(camera) {
-    if (!this.povGrabbedItem) return;
-    const forward = new this.THREE.Vector3(0, 0, -1);
-    forward.applyQuaternion(camera.quaternion);
-
+    if (!this.povGrabbedItem || !camera) return;
     const distance = 0.9;
-    const targetPos = camera.position
-      .clone()
-      .add(forward.multiplyScalar(distance));
+    const forward = this.scratchForward
+      .set(0, 0, -1)
+      .applyQuaternion(camera.quaternion)
+      .multiplyScalar(distance);
+    const targetPos = this.scratchTarget.copy(camera.position).add(forward);
     targetPos.y = Math.max(0.5, targetPos.y);
 
     this.povGrabbedItem.mesh.position.copy(targetPos);
@@ -80,11 +87,20 @@ export class FurnitureManager {
     if (!positions) return;
     for (const [id, pos] of Object.entries(positions)) {
       const item = this.items.get(id);
-      if (item) {
+      if (item && pos) {
         item.mesh.position.set(pos.x, pos.y, pos.z);
         item.currentPos.set(pos.x, pos.y, pos.z);
       }
     }
+  }
+
+  getSnapshot() {
+    return { positions: this.getPositions() };
+  }
+
+  restoreSnapshot(snapshot) {
+    if (!snapshot) return;
+    this.restorePositions(snapshot.positions);
   }
 
   getAllItems() {
@@ -93,51 +109,38 @@ export class FurnitureManager {
 
   destroy() {
     for (const item of this.items.values()) {
-      this.scene.remove(item.mesh);
+      if (item && item.mesh) {
+        if (this.scene) this.scene.remove(item.mesh);
+        disposeObject3D(item.mesh);
+        item.mesh = null;
+      }
     }
     this.items.clear();
     this.povGrabbedItem = null;
     this.onSave = null;
+    this.scene = null;
+    this.renderer = null;
+    this.interaction = null;
+    this.THREE = null;
   }
 
   spawnFurniture(id, mesh, position, options = {}) {
     const existing = this.items.get(id);
     if (existing) {
       this.scene.remove(existing.mesh);
+      if (existing.mesh !== mesh) disposeObject3D(existing.mesh);
     }
-    const item = {
-      id,
-      mesh,
-      defaultPos: position.clone
-        ? position.clone()
-        : new this.THREE.Vector3(position.x, position.y, position.z),
-      currentPos: position.clone
-        ? position.clone()
-        : new this.THREE.Vector3(position.x, position.y, position.z),
-      options: {
-        label: options.label || id,
-        yOffset: options.yOffset || 0,
-        size: options.size || 0.5,
-      },
-    };
-    mesh.position.copy(position);
-    this.items.set(id, item);
-    this.scene.add(mesh);
-    return item;
+    const pos = position.clone
+      ? position
+      : new this.THREE.Vector3(position.x, position.y, position.z);
+    return this.registerFurniture(id, mesh, pos, options);
   }
 
   deleteFurniture(id) {
     const item = this.items.get(id);
     if (!item) return;
     this.scene.remove(item.mesh);
-    if (item.mesh.geometry) item.mesh.geometry.dispose();
-    if (item.mesh.material) {
-      if (Array.isArray(item.mesh.material)) {
-        for (const mat of item.mesh.material) mat.dispose();
-      } else {
-        item.mesh.material.dispose();
-      }
-    }
+    disposeObject3D(item.mesh);
     this.items.delete(id);
     if (this.povGrabbedItem && this.povGrabbedItem.id === id) {
       this.povGrabbedItem = null;

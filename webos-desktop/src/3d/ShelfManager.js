@@ -182,7 +182,7 @@ export class ShelfManager {
       const glowMat = new T.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
-        opacity: 0,
+        opacity: 0.18,
         side: T.DoubleSide,
       });
       const glowMesh = new T.Mesh(glowGeo, glowMat);
@@ -190,6 +190,7 @@ export class ShelfManager {
       glowMesh.rotation.set(0, labelYaw, 0);
       glowMesh.userData.isGlow = true;
       glowMesh.userData.basePos = labelPos.clone();
+      glowMesh.userData.baseOpacity = 0.18;
       this.scene.add(glowMesh);
       this.categoryGlowMeshes.push(glowMesh);
       if (!this.shelfGlows[i]) this.shelfGlows[i] = [];
@@ -201,10 +202,14 @@ export class ShelfManager {
     if (!this.gameMode) return;
     for (let i = 0; i < this.shelfData.length; i++) {
       if (this.shelfData[i].genre === genre) {
-        this.categoryGlowMeshes[i].material.opacity = 0.6;
+        const glow = this.categoryGlowMeshes[i];
+        if (!glow) continue;
+        glow.material.opacity = 0.6;
         setTimeout(() => {
-          if (this.categoryGlowMeshes[i])
-            this.categoryGlowMeshes[i].material.opacity = 0;
+          if (this.categoryGlowMeshes[i]) {
+            this.categoryGlowMeshes[i].material.opacity =
+              this.categoryGlowMeshes[i].userData.baseOpacity ?? 0.18;
+          }
         }, duration);
       }
     }
@@ -215,10 +220,14 @@ export class ShelfManager {
     for (let i = 0; i < this.shelfData.length; i++) {
       const home = this.shelfData[i];
       if (home.homeTypes && home.homeTypes.includes(type)) {
-        this.categoryGlowMeshes[i].material.opacity = 0.6;
+        const glow = this.categoryGlowMeshes[i];
+        if (!glow) continue;
+        glow.material.opacity = 0.6;
         setTimeout(() => {
-          if (this.categoryGlowMeshes[i])
-            this.categoryGlowMeshes[i].material.opacity = 0;
+          if (this.categoryGlowMeshes[i]) {
+            this.categoryGlowMeshes[i].material.opacity =
+              this.categoryGlowMeshes[i].userData.baseOpacity ?? 0.18;
+          }
         }, duration);
       }
     }
@@ -234,14 +243,18 @@ export class ShelfManager {
           !(shelf.homeTypes && shelf.homeTypes.includes(key))
         )
           continue;
-        this.categoryGlowMeshes[i].material.opacity = 0.4;
-        if (!this.targetHomeGlowIndices.includes(i))
-          this.targetHomeGlowIndices.push(i);
+        if (this.categoryGlowMeshes[i]) {
+          this.categoryGlowMeshes[i].material.opacity = 0.4;
+          if (!this.targetHomeGlowIndices.includes(i))
+            this.targetHomeGlowIndices.push(i);
+        }
       }
     } else {
       for (const idx of this.targetHomeGlowIndices) {
-        if (this.categoryGlowMeshes[idx])
-          this.categoryGlowMeshes[idx].material.opacity = 0;
+        if (this.categoryGlowMeshes[idx]) {
+          this.categoryGlowMeshes[idx].material.opacity =
+            this.categoryGlowMeshes[idx].userData.baseOpacity ?? 0.18;
+        }
       }
       this.targetHomeGlowIndices = [];
     }
@@ -309,22 +322,48 @@ export class ShelfManager {
 
   clearLabels() {
     for (const mesh of this.labelMeshes) {
-      this.scene.remove(mesh);
-      if (mesh.material.map) mesh.material.map.dispose();
-      mesh.material.dispose();
-      mesh.geometry.dispose();
+      if (!mesh) continue;
+      if (this.scene) this.scene.remove(mesh);
+      if (mesh.material && mesh.material.map) mesh.material.map.dispose();
+      if (mesh.material) mesh.material.dispose();
+      if (mesh.geometry) mesh.geometry.dispose();
     }
     this.labelMeshes = [];
     for (const mesh of this.categoryGlowMeshes) {
-      this.scene.remove(mesh);
-      if (mesh.material.map) mesh.material.map.dispose();
-      mesh.material.dispose();
-      mesh.geometry.dispose();
+      if (!mesh) continue;
+      if (this.scene) this.scene.remove(mesh);
+      if (mesh.material && mesh.material.map) mesh.material.map.dispose();
+      if (mesh.material) mesh.material.dispose();
+      if (mesh.geometry) mesh.geometry.dispose();
     }
     this.categoryGlowMeshes = [];
     this.shelfLabels = [];
     this.shelfGlows = [];
     this.shelfCategories = {};
+  }
+
+  disposeShelfMeshes() {
+    for (const mesh of this.shelfMeshes) {
+      if (!mesh) continue;
+      if (this.scene) this.scene.remove(mesh);
+      if (mesh.geometry) mesh.geometry.dispose();
+    }
+    for (const body of this.shelfBodies) {
+      if (!body) continue;
+      try {
+        this.physicsWorld.removeBody(body);
+      } catch {}
+    }
+    if (this.woodMat) {
+      this.woodMat.dispose();
+      this.woodMat = null;
+    }
+    if (this.darkWoodMat) {
+      this.darkWoodMat.dispose();
+      this.darkWoodMat = null;
+    }
+    this.shelfMeshes = [];
+    this.shelfBodies = [];
   }
 
   build(savedShelves, mapId) {
@@ -340,14 +379,7 @@ export class ShelfManager {
       this.slots.length > 0
     ) {
       this.clearLabels();
-      for (const mesh of this.shelfMeshes) this.scene.remove(mesh);
-      for (const body of this.shelfBodies) {
-        try {
-          this.physicsWorld.removeBody(body);
-        } catch {}
-      }
-      this.shelfMeshes = [];
-      this.shelfBodies = [];
+      this.disposeShelfMeshes();
       this.slots = [];
       this.shelfData = [];
       this.shelfLabels = [];
@@ -614,6 +646,23 @@ export class ShelfManager {
     }
   }
 
+  getSlotsByShelf() {
+    if (
+      this.slotGroupSource !== this.slots ||
+      this.slotGroupCount !== this.slots.length
+    ) {
+      const groups = [];
+      for (const slot of this.slots) {
+        if (!groups[slot.shelfIndex]) groups[slot.shelfIndex] = [];
+        groups[slot.shelfIndex].push(slot);
+      }
+      this.slotGroups = groups;
+      this.slotGroupSource = this.slots;
+      this.slotGroupCount = this.slots.length;
+    }
+    return this.slotGroups;
+  }
+
   update(delta) {
     if (this.movingShelvesEnabled) {
       const now = performance.now();
@@ -621,8 +670,10 @@ export class ShelfManager {
         const container = this.shelfData[s];
         if (Math.abs(container.rotY % Math.PI) > 1e-6) continue;
         const offset = Math.sin(now / 900 + s * 1.7) * 0.06;
-        for (const slot of this.slots) {
-          if (slot.shelfIndex === s) {
+        const shelfSlots = this.getSlotsByShelf()[s];
+        if (shelfSlots) {
+          for (let i = 0; i < shelfSlots.length; i++) {
+            const slot = shelfSlots[i];
             slot.position.x = slot.basePosition.x + offset;
           }
         }
@@ -683,18 +734,20 @@ export class ShelfManager {
 
   destroy() {
     this.clearLabels();
-    for (const mesh of this.shelfMeshes) {
-      this.scene.remove(mesh);
-    }
-    for (const body of this.shelfBodies) {
-      try {
-        this.physicsWorld.removeBody(body);
-      } catch {}
-    }
-    this.shelfMeshes = [];
-    this.shelfBodies = [];
+    this.disposeShelfMeshes();
     this.slots = [];
     this.shelfData = [];
     this.animatingCases = [];
+    this.shelfLabels = [];
+    this.shelfGlows = [];
+    this.categoryGlowMeshes = [];
+    this.labelMeshes = [];
+    this.slotGroups = null;
+    this.slotGroupSource = null;
+    this.slotGroupCount = 0;
+    this.targetHomeGlowIndices = [];
+    this.scene = null;
+    this.physicsWorld = null;
+    this.THREE = null;
   }
 }

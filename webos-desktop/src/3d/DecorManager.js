@@ -1,4 +1,5 @@
 import { createElement } from "../shared/domUtils.js";
+import { toonifyScene, disposeObject3D } from "./ArtStyle.js";
 
 export class DecorManager {
   constructor(THREE, scene, renderer) {
@@ -34,6 +35,7 @@ export class DecorManager {
           }
         });
         this.scene.add(mesh);
+        toonifyScene(T, mesh);
         this.items.push({
           id: def.id,
           title: def.title,
@@ -115,21 +117,33 @@ export class DecorManager {
     }
   }
 
+  getSnapshot() {
+    return {
+      positions: this.getPositions(),
+      states: this.getActiveStates(),
+    };
+  }
+
+  restoreSnapshot(snapshot) {
+    if (!snapshot) return;
+    if (snapshot.states) this.restoreStates(snapshot.states);
+    if (snapshot.positions) this.restorePositions(snapshot.positions);
+  }
+
   destroy() {
     for (const item of this.items) {
-      this.scene.remove(item.mesh);
-      if (item.mesh.geometry) item.mesh.geometry.dispose();
-      if (item.mesh.material) {
-        if (Array.isArray(item.mesh.material)) {
-          for (const mat of item.mesh.material) mat.dispose();
-        } else {
-          item.mesh.material.dispose();
-        }
+      if (item && item.mesh) {
+        if (this.scene) this.scene.remove(item.mesh);
+        disposeObject3D(item.mesh);
+        item.mesh = null;
       }
     }
     this.items = [];
     this.definitions = [];
     this.activeDecorations = {};
+    this.scene = null;
+    this.renderer = null;
+    this.THREE = null;
   }
 
   defineDefaultItems() {
@@ -146,6 +160,11 @@ export class DecorManager {
         canvas.width = 256;
         canvas.height = 192;
         const ctx = canvas.getContext("2d");
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        };
 
         const grad = ctx.createLinearGradient(0, 0, 256, 192);
         grad.addColorStop(0, "#0a0a18");
@@ -158,14 +177,14 @@ export class DecorManager {
         ctx.lineWidth = 1.5;
         for (let i = 0; i < 25; i++) {
           ctx.beginPath();
-          ctx.moveTo(Math.random() * 256, Math.random() * 192);
+          ctx.moveTo(rand() * 256, rand() * 192);
           ctx.bezierCurveTo(
-            Math.random() * 256,
-            Math.random() * 192,
-            Math.random() * 256,
-            Math.random() * 192,
-            Math.random() * 256,
-            Math.random() * 192,
+            rand() * 256,
+            rand() * 192,
+            rand() * 256,
+            rand() * 192,
+            rand() * 256,
+            rand() * 192,
           );
           ctx.stroke();
         }
@@ -340,14 +359,7 @@ export class DecorManager {
     if (idx === -1) return;
     const item = this.items[idx];
     this.scene.remove(item.mesh);
-    if (item.mesh.geometry) item.mesh.geometry.dispose();
-    if (item.mesh.material) {
-      if (Array.isArray(item.mesh.material)) {
-        for (const mat of item.mesh.material) mat.dispose();
-      } else {
-        item.mesh.material.dispose();
-      }
-    }
+    disposeObject3D(item.mesh);
     this.items.splice(idx, 1);
     const defIdx = this.definitions.findIndex((d) => d.id === id);
     if (defIdx !== -1) this.definitions.splice(defIdx, 1);
@@ -360,6 +372,7 @@ export class DecorManager {
     const existing = this.items.find((i) => i.id === id);
     if (existing) {
       this.scene.remove(existing.mesh);
+      disposeObject3D(existing.mesh);
       const idx = this.items.indexOf(existing);
       this.items.splice(idx, 1);
     }
@@ -374,6 +387,7 @@ export class DecorManager {
       }
     });
     this.scene.add(mesh);
+    toonifyScene(T, mesh);
     this.items.push({
       id: def.id,
       title: def.title,

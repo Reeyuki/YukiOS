@@ -22,6 +22,13 @@ export class CanvasOverlay {
     this.achievementsScrollY = 0;
     this.toastQueue = [];
     this.toastActive = false;
+    this.crosshair = {
+      visible: false,
+      style: "dot",
+      color: "rgba(255,255,255,0.85)",
+    };
+    this.dirty = true;
+    this.feedbackRaf = null;
 
     this.resizeBound = () => {
       const w = this.parentEl.clientWidth;
@@ -29,7 +36,8 @@ export class CanvasOverlay {
       if (this.canvas.width !== w || this.canvas.height !== h) {
         this.canvas.width = w;
         this.canvas.height = h;
-        if (this.visible) this.render();
+        this.dirty = true;
+        if (this.visible) this.render(false);
       }
     };
     window.addEventListener("resize", this.resizeBound);
@@ -58,12 +66,14 @@ export class CanvasOverlay {
         const scrollableBottom = H - 60;
         const contentEnd = this.settingsContentEnd || 0;
         const maxScroll = Math.max(0, contentEnd - scrollableBottom + 20);
-        this.settingsScrollY += e.deltaY * 0.5;
-        this.settingsScrollY = Math.max(
+        const next = Math.max(
           0,
-          Math.min(maxScroll, this.settingsScrollY),
+          Math.min(maxScroll, this.settingsScrollY + e.deltaY * 0.5),
         );
-        this.render();
+        if (next === this.settingsScrollY) return;
+        this.settingsScrollY = next;
+        this.dirty = true;
+        this.render(false);
       } else if (this.mode === "achievements") {
         e.preventDefault();
         const H = this.canvas.height;
@@ -75,12 +85,14 @@ export class CanvasOverlay {
           0,
           contentEnd - scrollTop - scrollHeight + 20,
         );
-        this.achievementsScrollY += e.deltaY * 0.5;
-        this.achievementsScrollY = Math.max(
+        const next = Math.max(
           0,
-          Math.min(maxScroll, this.achievementsScrollY),
+          Math.min(maxScroll, this.achievementsScrollY + e.deltaY * 0.5),
         );
-        this.render();
+        if (next === this.achievementsScrollY) return;
+        this.achievementsScrollY = next;
+        this.dirty = true;
+        this.render(false);
       }
     };
   }
@@ -103,8 +115,9 @@ export class CanvasOverlay {
         passive: false,
       });
     }
+    this.dirty = true;
     this.resizeBound();
-    this.render();
+    if (this.dirty) this.render(false);
   }
 
   hide() {
@@ -115,6 +128,8 @@ export class CanvasOverlay {
     this.canvas.style.pointerEvents = "none";
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.buttons = [];
+    this.dirty = true;
+    this.stopFeedbackAnimation();
   }
 
   isVisible() {
@@ -123,6 +138,63 @@ export class CanvasOverlay {
 
   getMode() {
     return this.mode;
+  }
+
+  markDirty() {
+    this.dirty = true;
+  }
+
+  requestRender(force = false) {
+    if (!force && !this.dirty) return;
+    this.render(force);
+  }
+
+  setCrosshair(next = {}) {
+    const prev = this.crosshair;
+    const merged = { ...prev, ...next };
+    if (
+      prev.visible === merged.visible &&
+      prev.style === merged.style &&
+      prev.color === merged.color
+    ) {
+      return;
+    }
+    this.crosshair = merged;
+    this.dirty = true;
+    this.render();
+  }
+
+  getCrosshair() {
+    return { ...this.crosshair };
+  }
+
+  startFeedbackAnimation() {
+    if (this.feedbackRaf) return;
+    const tick = () => {
+      if (!this.placementFeedback) {
+        this.feedbackRaf = null;
+        return;
+      }
+      const age = (performance.now() - this.placementFeedback.timestamp) / 1000;
+      if (age >= 1.5) {
+        this.placementFeedback = null;
+        this.dirty = true;
+        this.render(false);
+        this.feedbackRaf = null;
+        return;
+      }
+      this.dirty = true;
+      this.render(false);
+      this.feedbackRaf = requestAnimationFrame(tick);
+    };
+    this.feedbackRaf = requestAnimationFrame(tick);
+  }
+
+  stopFeedbackAnimation() {
+    if (this.feedbackRaf) {
+      cancelAnimationFrame(this.feedbackRaf);
+      this.feedbackRaf = null;
+    }
   }
 
   handleEKey() {
@@ -147,13 +219,18 @@ export class CanvasOverlay {
     return null;
   }
 
-  render() {
+  render(force = true) {
+    if (!force && !this.dirty) return;
+    this.dirty = false;
     const W = this.canvas.width;
     const H = this.canvas.height;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, W, H);
     if (this.hoverTitle) {
       this.drawWAILA(ctx, W, H);
+    }
+    if (this.crosshair.visible && this.visible && this.mode === "gameHud") {
+      this.drawCrosshair(ctx, W, H);
     }
     if (!this.visible) return;
     if (this.mode === "pause") this.drawPause(ctx, W, H);
@@ -437,27 +514,38 @@ export class CanvasOverlay {
 
   setGameState(gs) {
     this.gameState = gs;
+    this.dirty = true;
   }
 
   setSettings(s) {
     this.settings = s;
+    this.dirty = true;
   }
 
   showPlacementFeedback(correct) {
     this.placementFeedback = { correct, timestamp: performance.now() };
+    this.dirty = true;
+    this.render(false);
+    this.startFeedbackAnimation();
   }
 
   setHeldBookGenre(genre) {
+    if (this.heldBookGenre === genre) return;
     this.heldBookGenre = genre;
+    this.dirty = true;
+    if (this.visible && this.mode === "gameHud") this.render(false);
   }
 
   setHoverTitle(title) {
+    if (this.hoverTitle === title) return;
     this.hoverTitle = title;
-    this.render();
+    this.dirty = true;
+    this.render(false);
   }
 
   setAchievementsData(items) {
     this.achievementsData = items;
+    this.dirty = true;
   }
 
   showAchievementToast(title, desc, rarity) {
@@ -710,6 +798,7 @@ export class CanvasOverlay {
   }
 
   destroy() {
+    this.stopFeedbackAnimation();
     window.removeEventListener("resize", this.resizeBound);
     document.removeEventListener("mousemove", this.onMouseMoveBound);
     this.canvas.removeEventListener("click", this.onClickBound);
@@ -1322,6 +1411,35 @@ export class CanvasOverlay {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(title, bx + padX, by + boxH / 2);
+  }
+
+  drawCrosshair(ctx, W, H) {
+    const x = (W / 2) | 0;
+    const y = (H / 2) | 0;
+    const color = this.crosshair.color || "rgba(255,255,255,0.85)";
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    if (this.crosshair.style === "cross") {
+      const size = 8;
+      const gap = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - size, y);
+      ctx.lineTo(x - gap, y);
+      ctx.moveTo(x + gap, y);
+      ctx.lineTo(x + size, y);
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x, y - gap);
+      ctx.moveTo(x, y + gap);
+      ctx.lineTo(x, y + size);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   roundRect(ctx, x, y, w, h, r) {

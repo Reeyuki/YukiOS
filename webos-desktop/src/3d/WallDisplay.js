@@ -56,6 +56,7 @@ export class WallDisplay {
 
   open() {
     if (this.active) return;
+    this.removeAllMeshes();
     this.active = true;
     this.tab = "all";
     this.page = 0;
@@ -66,6 +67,8 @@ export class WallDisplay {
 
   close() {
     if (!this.active) return;
+    this.active = false;
+    this.removeAllMeshes();
   }
 
   buildItems() {
@@ -294,8 +297,31 @@ export class WallDisplay {
   updatePageButtons() {
     const totalPages = Math.ceil(this.items.length / PER_PAGE) || 1;
     if (this.pageButtons.length >= 2) {
-      this.pageButtons[0].visible = true;
+      this.pageButtons[0].visible = this.page > 0;
       this.pageButtons[1].visible = this.page < totalPages - 1;
+    }
+  }
+
+  updatePageButtonTextures() {
+    const T = this.THREE;
+    for (const btn of this.pageButtons) {
+      if (btn.material.map) continue;
+      const bc = createElement("canvas");
+      bc.width = 32;
+      bc.height = 32;
+      const bctx = bc.getContext("2d");
+      bctx.fillStyle = "#00ddff";
+      bctx.font = "bold 18px sans-serif";
+      bctx.textAlign = "center";
+      bctx.textBaseline = "middle";
+      if (btn.userData.objectId === "wallPagePrev") {
+        bctx.fillText("\u25C0", 16, 18);
+      } else {
+        bctx.fillText("\u25B6", 16, 18);
+      }
+      const btex = new T.CanvasTexture(bc);
+      btn.material.map = btex;
+      btn.material.needsUpdate = true;
     }
   }
 
@@ -338,6 +364,7 @@ export class WallDisplay {
 
   clearCards() {
     for (const card of this.cards) {
+      card.disposed = true;
       this.group.remove(card.mesh);
       card.mesh.geometry.dispose();
       card.mesh.material.dispose();
@@ -395,35 +422,7 @@ export class WallDisplay {
       }
     }
 
-    const pageLabelCanvas = createElement("canvas");
-    pageLabelCanvas.width = 128;
-    pageLabelCanvas.height = 24;
-    const plc = pageLabelCanvas.getContext("2d");
-    const totalPages = Math.ceil(this.items.length / PER_PAGE) || 1;
-    plc.fillStyle = "rgba(255,255,255,0.3)";
-    plc.font = "10px sans-serif";
-    plc.textAlign = "center";
-    plc.textBaseline = "middle";
-    plc.fillText(`Page ${this.page + 1}/${totalPages}`, 64, 13);
-
-    for (const btn of this.pageButtons) {
-      const bc = createElement("canvas");
-      bc.width = 32;
-      bc.height = 32;
-      const bctx = bc.getContext("2d");
-      bctx.fillStyle = "#00ddff";
-      bctx.font = "bold 18px sans-serif";
-      bctx.textAlign = "center";
-      bctx.textBaseline = "middle";
-      if (btn.userData.objectId === "wallPagePrev") {
-        bctx.fillText("\u25C0", 16, 18);
-      } else {
-        bctx.fillText("\u25B6", 16, 18);
-      }
-      const btex = new T.CanvasTexture(bc);
-      btn.material.map = btex;
-      btn.material.needsUpdate = true;
-    }
+    this.updatePageButtonTextures();
   }
 
   createCardTexture(game) {
@@ -485,7 +484,7 @@ export class WallDisplay {
 
   updateCardWithImage(cardItem) {
     const img = this.images.get(cardItem.game.id);
-    if (!img) return;
+    if (!img || cardItem.disposed) return;
 
     const canvas = createElement("canvas");
     canvas.width = CANVAS_W;
@@ -619,8 +618,22 @@ export class WallDisplay {
     }
   }
 
+  disposeMesh(mesh) {
+    if (!mesh) return;
+    if (mesh.geometry) mesh.geometry.dispose();
+    const material = mesh.material;
+    if (material) {
+      if (material.map) material.map.dispose();
+      material.dispose();
+    }
+  }
+
   removeAllMeshes() {
+    this.clearCards();
     if (this.group) {
+      this.group.traverse((obj) => {
+        if (obj.isMesh) this.disposeMesh(obj);
+      });
       this.scene.remove(this.group);
       this.group = null;
     }
@@ -637,7 +650,6 @@ export class WallDisplay {
         }
       }
     }
-    this.cards = [];
     this.tabButtons = [];
     this.pageButtons = [];
     this.closeBtn = null;

@@ -351,21 +351,34 @@ export class GameCaseManager {
 
   trashCase(gameCase) {
     gameCase.grabbed = false;
-    this.scene.remove(gameCase.mesh);
-    this.physics.removeBody(gameCase.body);
-    if (gameCase.tex) {
-      if (gameCase.mesh.material.map) gameCase.mesh.material.map.dispose();
+    if (gameCase.mesh) this.scene.remove(gameCase.mesh);
+    if (gameCase.body) this.physics.removeBody(gameCase.body);
+    if (gameCase.mesh && gameCase.mesh.material) {
+      const map = gameCase.mesh.material.map;
+      if (map && typeof map.dispose === "function") map.dispose();
+      if (
+        gameCase.tex &&
+        gameCase.tex !== map &&
+        typeof gameCase.tex.dispose === "function"
+      ) {
+        gameCase.tex.dispose();
+      }
       gameCase.mesh.material.dispose();
-      gameCase.mesh.geometry.dispose();
+      if (gameCase.mesh.geometry) gameCase.mesh.geometry.dispose();
+    } else if (gameCase.tex && typeof gameCase.tex.dispose === "function") {
+      gameCase.tex.dispose();
     }
+    gameCase.tex = null;
+    gameCase.mesh = null;
+    gameCase.body = null;
     const bIdx = this.gameCases.indexOf(gameCase);
     if (bIdx !== -1) this.gameCases.splice(bIdx, 1);
     this.trashed.push(gameCase.gameId);
 
-    if (this.interaction.povGrabbedCase === gameCase) {
+    if (this.interaction && this.interaction.povGrabbedCase === gameCase) {
       this.interaction.povGrabbedCase = null;
     }
-    if (this.interaction.grabbedCase === gameCase) {
+    if (this.interaction && this.interaction.grabbedCase === gameCase) {
       this.interaction.grabbedCase = null;
     }
   }
@@ -410,35 +423,25 @@ export class GameCaseManager {
   }
 
   drawTexture(game, ctx, canvas) {
-    const h = hashId(game.id);
-    let hue, sat, lit;
-
-    if (this.gameMode) {
-      const genre = GAME_GENRES[game.id] || "casual";
-      const genreInfo = GENRES[genre];
-      const genreColor = genreInfo ? genreInfo.color : 0x44cc88;
-      const r2 = ((genreColor >> 16) & 0xff) / 255;
-      const g2 = ((genreColor >> 8) & 0xff) / 255;
-      const b2 = (genreColor & 0xff) / 255;
-      const max = Math.max(r2, g2, b2);
-      const min = Math.min(r2, g2, b2);
-      const d = max - min;
-      let h2 = 0;
-      if (d > 0) {
-        if (max === r2) h2 = ((g2 - b2) / d) % 6;
-        else if (max === g2) h2 = (b2 - r2) / d + 2;
-        else h2 = (r2 - g2) / d + 4;
-        h2 = Math.round(h2 * 60);
-        if (h2 < 0) h2 += 360;
-      }
-      hue = h2;
-      sat = 55;
-      lit = 28;
-    } else {
-      hue = h % 360;
-      sat = 45 + (h % 20);
-      lit = 25 + (h % 15);
+    const genre = this.getGenreForGame(game.id);
+    const genreInfo = GENRES[genre];
+    const genreColor = genreInfo ? genreInfo.color : 0x44cc88;
+    const r2 = ((genreColor >> 16) & 0xff) / 255;
+    const g2 = ((genreColor >> 8) & 0xff) / 255;
+    const b2 = (genreColor & 0xff) / 255;
+    const max = Math.max(r2, g2, b2);
+    const min = Math.min(r2, g2, b2);
+    const d = max - min;
+    let hue = 0;
+    if (d > 0) {
+      if (max === r2) hue = ((g2 - b2) / d) % 6;
+      else if (max === g2) hue = (b2 - r2) / d + 2;
+      else hue = (r2 - g2) / d + 4;
+      hue = Math.round(hue * 60);
+      if (hue < 0) hue += 360;
     }
+    const sat = 55;
+    const lit = 28;
 
     ctx.clearRect(0, 0, TEXTURE_W, TEXTURE_H);
 
@@ -474,20 +477,16 @@ export class GameCaseManager {
       24,
     );
 
-    if (this.gameMode) {
-      const genre = this.getGenreForGame(game.id);
-      const genreInfo = GENRES[genre];
-      const genreLabel = genreInfo ? genreInfo.label : genre;
-      ctx.fillStyle = "#fff";
-      ctx.font = "bold 18px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(
-        "[" + genreLabel.toUpperCase() + "]",
-        TEXTURE_W / 2,
-        TEXTURE_H - 64,
-      );
-    }
+    const genreLabel = genreInfo ? genreInfo.label : genre;
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(
+      "[" + genreLabel.toUpperCase() + "]",
+      TEXTURE_W / 2,
+      TEXTURE_H - 64,
+    );
 
     const tex = new this.THREE.CanvasTexture(canvas);
     tex.needsUpdate = true;
@@ -512,10 +511,25 @@ export class GameCaseManager {
     canvas.height = TEXTURE_H;
     const ctx = canvas.getContext("2d");
 
-    const h = hashId(gameCase.gameId);
-    const hue = h % 360;
-    const sat = 45 + (h % 20);
-    const lit = 25 + (h % 15);
+    const genre = this.getGenreForGame(gameCase.gameId);
+    const genreInfo = GENRES[genre];
+    const genreColor = genreInfo ? genreInfo.color : 0x44cc88;
+    const r2 = ((genreColor >> 16) & 0xff) / 255;
+    const g2 = ((genreColor >> 8) & 0xff) / 255;
+    const b2 = (genreColor & 0xff) / 255;
+    const max = Math.max(r2, g2, b2);
+    const min = Math.min(r2, g2, b2);
+    const d = max - min;
+    let hue = 0;
+    if (d > 0) {
+      if (max === r2) hue = ((g2 - b2) / d) % 6;
+      else if (max === g2) hue = (b2 - r2) / d + 2;
+      else hue = (r2 - g2) / d + 4;
+      hue = Math.round(hue * 60);
+      if (hue < 0) hue += 360;
+    }
+    const sat = 55;
+    const lit = 28;
 
     ctx.fillStyle = `hsl(${hue}, ${sat}%, ${lit}%)`;
     ctx.fillRect(0, 0, TEXTURE_W, TEXTURE_H);
@@ -547,10 +561,23 @@ export class GameCaseManager {
       24,
     );
 
+    const genreLabel = genreInfo ? genreInfo.label : genre;
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText(
+      "[" + genreLabel.toUpperCase() + "]",
+      TEXTURE_W / 2,
+      TEXTURE_H - 64,
+    );
+
     const newTex = new this.THREE.CanvasTexture(canvas);
     newTex.needsUpdate = true;
-    gameCase.mesh.material.map = newTex;
-    gameCase.mesh.material.needsUpdate = true;
+    if (gameCase.mesh && gameCase.mesh.material) {
+      gameCase.mesh.material.map = newTex;
+      gameCase.mesh.material.needsUpdate = true;
+    }
     if (gameCase.tex && gameCase.tex !== newTex) gameCase.tex.dispose();
     gameCase.tex = newTex;
   }
@@ -718,9 +745,20 @@ export class GameCaseManager {
       }
       this.scene.remove(gameCase.mesh);
       this.physics.removeBody(gameCase.body);
-      if (gameCase.mesh.material.map) gameCase.mesh.material.map.dispose();
+      const map = gameCase.mesh.material.map;
+      if (map && typeof map.dispose === "function") map.dispose();
+      if (
+        gameCase.tex &&
+        gameCase.tex !== map &&
+        typeof gameCase.tex.dispose === "function"
+      ) {
+        gameCase.tex.dispose();
+      }
       gameCase.mesh.material.dispose();
       gameCase.mesh.geometry.dispose();
+      gameCase.tex = null;
+      gameCase.mesh = null;
+      gameCase.body = null;
     }
     this.gameCases.length = 0;
 
@@ -1090,36 +1128,71 @@ export class GameCaseManager {
   }
 
   destroy() {
+    const disposeCase = (gameCase) => {
+      if (!gameCase) return;
+      if (gameCase.body && this.physics) this.physics.removeBody(gameCase.body);
+      if (gameCase.mesh && this.scene) this.scene.remove(gameCase.mesh);
+      if (gameCase.mesh && gameCase.mesh.material) {
+        const map = gameCase.mesh.material.map;
+        if (map && typeof map.dispose === "function") map.dispose();
+        if (
+          gameCase.tex &&
+          gameCase.tex !== map &&
+          typeof gameCase.tex.dispose === "function"
+        ) {
+          gameCase.tex.dispose();
+        }
+        if (typeof gameCase.mesh.material.dispose === "function") {
+          gameCase.mesh.material.dispose();
+        }
+        if (
+          gameCase.mesh.geometry &&
+          typeof gameCase.mesh.geometry.dispose === "function"
+        ) {
+          gameCase.mesh.geometry.dispose();
+        }
+      } else if (gameCase.tex && typeof gameCase.tex.dispose === "function") {
+        gameCase.tex.dispose();
+      }
+      gameCase.tex = null;
+      gameCase.mesh = null;
+      gameCase.body = null;
+      gameCase.loadedIcon = null;
+    };
+
     for (const gameCase of this.gameCases) {
-      this.physics.removeBody(gameCase.body);
-      this.scene.remove(gameCase.mesh);
-      if (gameCase.mesh.material.map) gameCase.mesh.material.map.dispose();
-      gameCase.mesh.material.dispose();
-      gameCase.mesh.geometry.dispose();
+      disposeCase(gameCase);
     }
     for (const gameCase of this.spawnQueue) {
-      this.physics.removeBody(gameCase.body);
-      if (gameCase.mesh.material.map) gameCase.mesh.material.map.dispose();
-      gameCase.mesh.material.dispose();
-      gameCase.mesh.geometry.dispose();
+      disposeCase(gameCase);
     }
     for (const flash of this.flashes) {
-      this.scene.remove(flash.mesh);
-      flash.mesh.geometry.dispose();
-      flash.mesh.material.dispose();
+      if (!flash || !flash.mesh) continue;
+      if (this.scene) this.scene.remove(flash.mesh);
+      if (flash.mesh.geometry) flash.mesh.geometry.dispose();
+      if (flash.mesh.material) flash.mesh.material.dispose();
+      flash.mesh = null;
     }
     for (const sparkle of this.sparkles) {
-      this.scene.remove(sparkle.points);
-      sparkle.points.geometry.dispose();
-      sparkle.points.material.dispose();
+      if (!sparkle || !sparkle.points) continue;
+      if (this.scene) this.scene.remove(sparkle.points);
+      if (sparkle.points.geometry) sparkle.points.geometry.dispose();
+      if (sparkle.points.material) sparkle.points.material.dispose();
+      sparkle.points = null;
     }
     this.flashes = [];
     this.sparkles = [];
-    this.physics.destroy();
+    if (this.physics) this.physics.destroy();
     this.gameCases = [];
     this.spawnQueue = [];
     this.gamePool = [];
     this.trashed = [];
+    this.ballBody = null;
+    this.gameState = null;
+    this.scene = null;
+    this.bounds = null;
+    this.interaction = null;
+    this.THREE = null;
   }
 
   dispose() {

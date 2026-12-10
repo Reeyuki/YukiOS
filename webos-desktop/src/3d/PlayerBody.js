@@ -22,6 +22,10 @@ export class PlayerBody {
     this.prevPos = new THREE.Vector3();
     this.lastTime = this.startTime / 1000;
     this.walkPhase = 0;
+    this.walkIntensity = 0;
+    this.velocity = 0;
+    this.isMoving = false;
+    this.scratchEuler = new THREE.Euler();
   }
 
   build() {
@@ -156,7 +160,7 @@ export class PlayerBody {
   update() {
     const cp = this.camera.position;
     const floorY = Math.max(0, cp.y - 1.6);
-    const yaw = new this.THREE.Euler().setFromQuaternion(
+    const yaw = this.scratchEuler.setFromQuaternion(
       this.camera.quaternion,
       "YXZ",
     ).y;
@@ -166,7 +170,8 @@ export class PlayerBody {
       floorY,
       cp.z + Math.cos(yaw) * bodyBack,
     );
-    this.group.quaternion.setFromEuler(new this.THREE.Euler(0, yaw, 0, "YXZ"));
+    this.scratchEuler.set(0, yaw, 0, "YXZ");
+    this.group.quaternion.setFromEuler(this.scratchEuler);
     this.group.updateMatrixWorld();
 
     if (this.shadowMesh) {
@@ -182,23 +187,46 @@ export class PlayerBody {
     const dz = cp.z - this.prevPos.z;
     this.prevPos.copy(cp);
     const velocity = Math.sqrt(dx * dx + dz * dz) / Math.max(dt, 0.001);
-    const isMoving = velocity > 0.05;
+
+    const gait = this.camera.userData && this.camera.userData.fpsGait;
+    let isMoving = velocity > 0.05;
+    let walkIntensity = Math.min(velocity / 2.5, 1);
+    let phase = this.walkPhase;
+
+    if (gait) {
+      isMoving = !!gait.moving;
+      const gaitIntensity =
+        typeof gait.normalized === "number"
+          ? gait.normalized
+          : typeof gait.bobIntensity === "number"
+            ? gait.bobIntensity
+            : 0;
+      walkIntensity = Math.max(0, Math.min(1, gaitIntensity));
+      phase =
+        typeof gait.walkPhase === "number" ? gait.walkPhase : this.walkPhase;
+      this.walkPhase = phase;
+      this.velocity = typeof gait.speed === "number" ? gait.speed : velocity;
+      this.isMoving = isMoving;
+      this.walkIntensity = walkIntensity;
+    } else {
+      this.velocity = velocity;
+      this.isMoving = isMoving;
+      this.walkIntensity = walkIntensity;
+      if (isMoving) {
+        this.walkPhase += dt * 5.5 * walkIntensity;
+      }
+      phase = this.walkPhase;
+    }
 
     const WALK_AMP = 0.55;
-    const WALK_FREQ = 5.5;
-    const MAX_WALK_VEL = 2.5;
-    const walkIntensity = Math.min(velocity / MAX_WALK_VEL, 1);
 
     if (isMoving) {
-      this.walkPhase += dt * WALK_FREQ * walkIntensity;
       const legSwing = walkIntensity * WALK_AMP;
-      this.leftLegPivot.rotation.x = legSwing * Math.sin(this.walkPhase);
-      this.rightLegPivot.rotation.x =
-        legSwing * Math.sin(this.walkPhase + Math.PI);
+      this.leftLegPivot.rotation.x = legSwing * Math.sin(phase);
+      this.rightLegPivot.rotation.x = legSwing * Math.sin(phase + Math.PI);
 
       const armSwing = walkIntensity * 0.25;
-      this.leftArm.rotation.x =
-        0.1 + armSwing * Math.sin(this.walkPhase + Math.PI);
+      this.leftArm.rotation.x = 0.1 + armSwing * Math.sin(phase + Math.PI);
       if (!this.holdRight) {
         this.rightArm.position.set(
           this.baseArmR.x,
@@ -206,7 +234,7 @@ export class PlayerBody {
           this.baseArmR.z,
         );
         this.rightArm.quaternion.identity();
-        this.rightArm.rotation.x = 0.1 + armSwing * Math.sin(this.walkPhase);
+        this.rightArm.rotation.x = 0.1 + armSwing * Math.sin(phase);
         this.rightArm.rotation.z = -0.2;
         this.rightArm.scale.set(1, 1, 1);
         this.rightHand.position.set(
@@ -217,16 +245,20 @@ export class PlayerBody {
       }
 
       const bob = walkIntensity * 0.012;
-      this.group.position.y = floorY + Math.abs(Math.sin(this.walkPhase)) * bob;
+      this.group.position.y = floorY + Math.abs(Math.sin(phase)) * bob;
     } else {
       this.leftLegPivot.rotation.x = 0;
       this.rightLegPivot.rotation.x = 0;
 
       this.leftArm.quaternion.identity();
       this.leftArm.scale.set(1, 1, 1);
+      this.leftArm.rotation.x = 0.1;
+      this.leftArm.rotation.z = 0.2;
       if (!this.holdRight) {
         this.rightArm.quaternion.identity();
         this.rightArm.scale.set(1, 1, 1);
+        this.rightArm.rotation.x = 0.1;
+        this.rightArm.rotation.z = -0.2;
         this.rightArm.position.set(
           this.baseArmR.x,
           this.baseArmR.y,

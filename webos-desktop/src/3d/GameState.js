@@ -48,6 +48,7 @@ export class GameState {
     this.remaining = 0;
     this.elapsed = 0;
     this.lastTimestamp = 0;
+    this.lastPlacementAt = 0;
     this.completed = false;
     this.onUpdate = null;
     this.onCompletion = null;
@@ -55,45 +56,73 @@ export class GameState {
     this.hintActive = false;
     this.scoredGameCases = new Set();
     this.wrongAttempted = new Set();
+    this.correctStreak = 0;
+    this.bestStreak = 0;
   }
 
   start(totalGameCases) {
+    const { onUpdate, onCompletion, onPlacement } = this;
     this.reset();
+    this.onUpdate = onUpdate;
+    this.onCompletion = onCompletion;
+    this.onPlacement = onPlacement;
     this.active = true;
-    this.totalGameCases = totalGameCases;
-    this.remaining = totalGameCases;
+    this.totalGameCases = Math.max(0, Number(totalGameCases) || 0);
+    this.remaining = this.totalGameCases;
     this.lastTimestamp = performance.now() / 1000;
+    if (this.totalGameCases === 0) this.checkCompletion();
   }
 
   update(timestamp) {
     if (!this.active || this.completed) return;
-    const t = timestamp / 1000;
-    const dt = t - this.lastTimestamp;
+    const t = Number(timestamp) / 1000;
+    if (!Number.isFinite(t)) return;
+    const dt = Math.min(Math.max(t - this.lastTimestamp, 0), 0.25);
     this.lastTimestamp = t;
     this.elapsed += dt;
     if (this.onUpdate) this.onUpdate(this);
   }
 
+  getStreakMultiplier() {
+    if (this.correctStreak >= 4) return 2;
+    if (this.correctStreak === 3) return 1.5;
+    if (this.correctStreak === 2) return 1.25;
+    return 1;
+  }
+
   placeGameCaseCorrectly(gameId) {
-    if (!this.active) return;
+    if (!this.active || this.completed) return;
     if (this.scoredGameCases.has(gameId)) return;
     this.scoredGameCases.add(gameId);
     this.shelvedCorrect++;
-    this.remaining--;
-    this.score += 100 + Math.max(0, Math.floor((10 - this.elapsed) * 5));
-    if (this.onPlacement) this.onPlacement(bookId, true);
+    this.remaining = Math.max(0, this.remaining - 1);
+    this.correctStreak++;
+    if (this.correctStreak > this.bestStreak)
+      this.bestStreak = this.correctStreak;
+    const sincePrev = Math.max(0, this.elapsed - this.lastPlacementAt);
+    this.lastPlacementAt = this.elapsed;
+    const base = 100 + Math.max(0, Math.floor((12 - sincePrev) * 4));
+    const gained = Math.round(base * this.getStreakMultiplier());
+    this.score += gained;
+    if (this.onPlacement)
+      this.onPlacement(gameId, true, { gained, streak: this.correctStreak });
     this.checkCompletion();
   }
 
   placeGameCaseWrongly(gameId) {
-    if (!this.active) return;
+    if (!this.active || this.completed) return;
     if (this.scoredGameCases.has(gameId) || this.wrongAttempted.has(gameId))
       return;
     this.wrongAttempted.add(gameId);
     this.shelvedWrong++;
     this.wrongPlacements++;
-    this.score = Math.max(0, this.score - 25);
-    if (this.onPlacement) this.onPlacement(bookId, false);
+    this.correctStreak = 0;
+    this.score = Math.max(0, this.score - 20);
+    if (this.onPlacement)
+      this.onPlacement(gameId, false, {
+        gained: -20,
+        streak: this.correctStreak,
+      });
   }
 
   checkCompletion() {
@@ -109,20 +138,34 @@ export class GameState {
       this.totalGameCases > 0
         ? Math.round((this.shelvedCorrect / this.totalGameCases) * 100)
         : 0;
-    const minutes = Math.floor(this.elapsed / 60);
-    const seconds = Math.floor(this.elapsed % 60);
+    const elapsedSeconds = Math.max(0, this.elapsed);
+    const minutes = Math.floor(elapsedSeconds / 60);
+    const seconds = Math.floor(elapsedSeconds % 60);
     return {
       score: this.score,
       time: `${minutes}:${String(seconds).padStart(2, "0")}`,
+      elapsedSeconds,
+      elapsedMs: Math.round(elapsedSeconds * 1000),
       accuracy,
       correct: this.shelvedCorrect,
       wrong: this.shelvedWrong,
       total: this.totalGameCases,
+      bestStreak: this.bestStreak,
+      completed: this.completed,
     };
   }
 
   toggleHint() {
     this.hintActive = !this.hintActive;
+    return this.hintActive;
+  }
+
+  setHintActive(value) {
+    this.hintActive = Boolean(value);
+    return this.hintActive;
+  }
+
+  isHintActive() {
     return this.hintActive;
   }
 
