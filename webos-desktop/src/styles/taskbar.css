@@ -771,6 +771,12 @@ html[data-theme="light"] .tray-popup-item:hover {
   height: 28px;
 }
 
+#app-tray .tray-icon-btn {
+  width: 28px !important;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
 .desktop-peek-btn {
   display: flex;
   align-items: center;

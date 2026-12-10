@@ -480,7 +480,6 @@ class AudioMixer {
   setupTrayIcon() {
     const btn = $('[data-win-id="audio-mixer"]');
     if (!btn) return;
-    setStyle(btn, { width: "auto", padding: "0 4px" });
     btn.innerHTML = `
       <svg xmlns="http://www.w3.org/2000/svg" id="tray-audio-bars" width="24" height="20" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M10 5 5 9H1v6h4l5 4V5Z"/>

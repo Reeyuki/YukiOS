@@ -1,0 +1,16 @@
+{
+  "date": "December 10, 2026",
+  "label": "Taskbar Polish",
+  "sections": [
+    {
+      "icon": "fas fa-align-center",
+      "title": "Taskbar and Start Menu",
+      "items": [
+        ["fas fa-align-center", "True Center Alignment", "Center alignment places taskbar icons at the exact center of the screen."],
+        ["fas fa-sign-in-alt", "Alignment Persists After Login", "Center alignment selection persists through sign-in and reloads."],
+        ["fas fa-th-large", "Consistent Tray Icons", "Tray icons share consistent color and spacing in the taskbar."],
+        ["fas fa-cog", "Even Start Menu Footer", "Start menu footer icons sit evenly spaced with matching white color."]
+      ]
+    }
+  ]
+}

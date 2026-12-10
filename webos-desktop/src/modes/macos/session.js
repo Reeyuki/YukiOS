@@ -32,18 +32,17 @@ export function applyMacSettings() {
   );
   os.storage.set(StorageKeys.taskbarPosition, "top");
   taskbarPositionManager.setPosition("top");
+  if (!os.storage.get(StorageKeys.macPrevAlign)) {
+    os.storage.set(
+      StorageKeys.macPrevAlign,
+      os.storage.get(StorageKeys.taskbarAlignment) || "left",
+    );
+  }
   os.storage.set(StorageKeys.taskbarAlignment, "center");
   os.storage.set(StorageKeys.windowMinimizeAnimation, MAC_MINIMIZE);
   os.storage.set(StorageKeys.windowRestoreAnimation, MAC_RESTORE);
   os.storage.set(StorageKeys.windowCloseAnimation, MAC_CLOSE);
-  const taskbarWindows = $("#taskbar-windows");
-  const taskbar = $("#taskbar");
-  if (taskbarWindows && taskbar) {
-    const isHorizontal =
-      taskbar.classList.contains("position-bottom") ||
-      taskbar.classList.contains("position-top");
-    taskbarWindows.style.justifyContent = isHorizontal ? "center" : "center";
-  }
+  taskbarPositionManager.applyAlignment("center");
   loadSfProFonts();
 }
 
@@ -77,6 +76,9 @@ export function disableMacSettings() {
       CLOSE_ANIMATIONS.scaleDownCenter,
     );
   }
+  const wasMacActive =
+    !!os.storage.get(StorageKeys.macPrevAlign) ||
+    !!os.storage.get(StorageKeys.macPrevTaskbar);
   let prevPos = os.storage.get(StorageKeys.macPrevTaskbar) || "bottom";
   const stored = os.storage.get(StorageKeys.taskbarPosition);
   if (
@@ -91,16 +93,18 @@ export function disableMacSettings() {
   os.storage.set(StorageKeys.taskbarPosition, restorePos);
   taskbarPositionManager.setPosition(restorePos);
   os.storage.remove(StorageKeys.macPrevTaskbar);
-  os.storage.set(StorageKeys.taskbarAlignment, "left");
-  const taskbarWindows = $("#taskbar-windows");
-  const taskbar = $("#taskbar");
-  if (taskbarWindows && taskbar) {
-    const isHorizontal =
-      taskbar.classList.contains("position-bottom") ||
-      taskbar.classList.contains("position-top");
-    taskbarWindows.style.justifyContent = isHorizontal
-      ? "flex-start"
-      : "center";
+  if (wasMacActive) {
+    const prevAlign = os.storage.get(StorageKeys.macPrevAlign);
+    const restoreAlign = ["left", "center", "right"].includes(prevAlign)
+      ? prevAlign
+      : "left";
+    os.storage.set(StorageKeys.taskbarAlignment, restoreAlign);
+    taskbarPositionManager.applyAlignment(restoreAlign);
+    os.storage.remove(StorageKeys.macPrevAlign);
+  } else {
+    taskbarPositionManager.applyAlignment(
+      os.storage.get(StorageKeys.taskbarAlignment) || "left",
+    );
   }
 }
 
