@@ -1,6 +1,7 @@
 import { BusEvents } from "../core/EventBus.js";
 import { refreshSteamUI } from "../games/games.js";
 import { resolveAvatarUrl } from "../social/avatarResolver.js";
+import { bindCoverThumbnails } from "../shared/coverThumbnail.js";
 import { PREDEFINED_AVATARS, generateUUID } from "../utils/avatarData.js";
 import { escapeHtml, formatSize, timeAgo } from "../utils/utils.js";
 import {
@@ -473,7 +474,7 @@ function openAvatarPicker() {
       ${PREDEFINED_AVATARS.map(
         (avatar) => `
         <div class="accounts-avatar-option" data-src="${avatar}" style="width: 64px; height: 64px; border-radius: 25px; overflow: hidden; cursor: pointer; border: 2px solid var(--glass-border); transition: all 0.15s;">
-          <img src="${avatar}" style="width: 100%; height: 100%; object-fit: cover;" />
+          <img data-cover-src="${avatar}" style="width: 100%; height: 100%; object-fit: cover;" />
         </div>
       `,
       ).join("")}
@@ -504,6 +505,7 @@ function openAvatarPicker() {
   const windowContent =
     avatarWindow.querySelector(".window-content") || avatarWindow;
   windowContent.innerHTML = avatarGridHtml;
+  bindCoverThumbnails(windowContent);
 
   const user = getSelectedUser();
   $$(".accounts-avatar-option", avatarWindow).forEach((opt) => {

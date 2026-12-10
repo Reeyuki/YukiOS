@@ -1,0 +1,15 @@
+{
+  "date": "December 10, 2026",
+  "label": "Games Expansion",
+  "sections": [
+    {
+      "icon": "fas fa-gamepad",
+      "title": "Games",
+      "items": [
+        ["fas fa-gamepad", "Many New Games", "A big batch of new games joins the library."],
+        ["fas fa-th-large", "Lighter Game Covers", "Game grids render small generated thumbnails instead of full cover images."],
+        ["fas fa-bell", "Cartridge Update Alerts", "Update alerts arrive as game cartridge cards with action buttons."]
+      ]
+    }
+  ]
+}
