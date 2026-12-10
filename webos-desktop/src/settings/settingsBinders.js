@@ -27,6 +27,7 @@ import {
   applyThemeConfig,
 } from "./settingsApply.js";
 import { exportData, importData, deleteAllData } from "./settingsData.js";
+import { bindScreensaverSettings } from "../screensavers/screensaverSettings.js";
 import {
   $,
   $$,
@@ -913,6 +914,7 @@ export function bindAppearanceCategory(
 ) {
   bindEvent($("#settingsCycleWallpaper", win), "change", save);
   bindEvent($("#settingsSidebarCompact", win), "change", save);
+  bindScreensaverSettings(win, showSaved);
 
   const resolutionSelect = $("#settingsResolution", win);
   if (resolutionSelect) {

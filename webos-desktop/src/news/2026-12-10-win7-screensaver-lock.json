@@ -1,0 +1,27 @@
+{
+  "date": "December 10, 2026",
+  "label": "Windows 7 Screensavers",
+  "sections": [
+    {
+      "icon": "fas fa-lock",
+      "title": "Lock Screen",
+      "items": [
+        [
+          "fas fa-tv",
+          "Classic Screensavers",
+          "Bubbles, Ribbons, Mystify, 3D Text, and Blank."
+        ],
+        [
+          "fas fa-eye",
+          "Live Previews",
+          "Preview screensavers in Display settings or on your desktop."
+        ],
+        [
+          "fas fa-clock",
+          "Idle Activation",
+          "Automatically show a screensaver after inactivity."
+        ]
+      ]
+    }
+  ]
+}

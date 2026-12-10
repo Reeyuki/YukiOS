@@ -368,6 +368,8 @@ export const StorageKeys = {
   autoCloakOnBoot: "yukiOS_auto_cloak_on_boot",
   boxedWineLastApp: "yukiOS_boxedwine_last_app",
   webAppMusicMuted: "yukiOS_webapp_music_muted",
+  win7Screensaver: "yukiOS_win7_screensaver",
+  screensaverWaitMinutes: "yukiOS_screensaver_wait_minutes",
 };
 
 // Per-feature keys: src/storageKeys/*.js (default export = { name: "key" }).
