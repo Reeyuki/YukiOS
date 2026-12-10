@@ -328,7 +328,7 @@ export class SessionManager {
           <button class="session-status-toggle" id="session-status-toggle" title="System status" type="button">
             <img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/actions/help-about.svg" class="papirus-icon papirus-icon--22 papirus-icon--mono" alt="" />
             <span>Status</span>
-            <span class="session-status-count" id="session-status-count"><img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/apps/system-users.svg" class="papirus-icon papirus-icon--16 papirus-icon--mono" alt="" /><span id="session-status-count-value">--</span></span>
+            <span class="session-status-count" id="session-status-count"><i class="fas fa-users"></i><span id="session-status-count-value">--</span></span>
             <img src="https://gcore.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@master/Papirus/22x22/actions/go-down.svg" class="papirus-icon papirus-icon--22 papirus-icon--mono session-status-chevron" alt="" />
           </button>
           <div class="session-status-panel" id="session-status-panel">
