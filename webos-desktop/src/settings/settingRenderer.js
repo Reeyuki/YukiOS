@@ -43,7 +43,15 @@ import { renderOfflinePane } from "./pane-offline.js";
 import { renderRuffleSettings } from "./pane-ruffle.js";
 import { renderGamingSettings } from "./pane-gaming.js";
 import { PANE_DESCRIPTORS } from "./paneRegistry.js";
+import { renderPaneHeader } from "./pane-header.js";
+import { renderScreensaverTiles } from "../screensavers/screensaverSettings.js";
 import {
+  SCREENSAVER_WAIT_OPTIONS,
+  getScreensaverWaitMinutes,
+} from "../screensavers/win7Screensavers.js";
+import {
+  resolveHeaderStyleId,
+  getHeaderStyle,
   getAvailableHeaderStyles,
   buildHeaderForStyle,
   buildControlsForStyle,
@@ -688,6 +696,12 @@ export function renderQuickSettings(s) {
       icon: "fas fa-desktop",
       pane: "pane-appearance",
       target: "sc-display",
+    },
+    {
+      label: "Screen Saver",
+      icon: "fas fa-lock",
+      pane: "pane-appearance",
+      target: "sc-screensaver",
     },
   ];
   const linkHtml = quickLinks
@@ -1540,7 +1554,32 @@ export function renderAppearanceSettings(s) {
         </div>
       </div>
 
-      <div id="sc-wallpaper" class="settings-card" style="margin-top: 16px;">
+      <div class="settings-card" id="sc-screensaver">
+        <div class="settings-card-header">
+          <i class="fas fa-lock"></i> Screen Saver
+          <button class="settings-btn" id="settingsScreensaverPreviewNow" style="margin-left: auto;">
+            <i class="fas fa-expand"></i> <span data-screensaver-preview-label>Preview fullscreen</span>
+          </button>
+        </div>
+        <div class="settings-row settings-row--stacked">
+          <div class="settings-label-group">
+            <span class="settings-label-title">Lock Screen Screensaver</span>
+            <span class="settings-label-desc">Shown when you go idle instead of signing out. Any input wakes it to the unlock screen and your windows stay open. The expand button on a preview shows that screensaver on your desktop background.</span>
+          </div>
+          <div class="win7-saver-grid" id="win7-saver-grid">
+            ${renderScreensaverTiles()}
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">Wait Time</span>
+            <span class="settings-label-desc">How long to wait before the screensaver starts</span>
+          </div>
+          ${renderSelectMenu("settingsScreensaverWait", SCREENSAVER_WAIT_OPTIONS, String(getScreensaverWaitMinutes()))}
+        </div>
+      </div>
+
+      <div id="sc-wallpaper" class="settings-card">
         <div class="settings-card-header">
           <i class="fas fa-images"></i> Wallpaper
           <button class="settings-btn" id="settingsOpenWallpaperEngine" style="margin-left: auto;">

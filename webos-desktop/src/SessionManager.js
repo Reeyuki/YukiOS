@@ -47,6 +47,13 @@ import { getRecentNews } from "./apps/news.js";
 import { pickLoginTip } from "./shared/loginTips.js";
 import { BOOT_ANIMATIONS, pickAnimation } from "./bootAnimations.js";
 import { runLoopingBootPreview } from "./bootScreen.js";
+import {
+  CLASSIC_LOCK_ID,
+  getScreensaverId,
+  getScreensaverWaitMs,
+  showLockScreensaver,
+  stopDesktopScreensaverPreview,
+} from "./screensavers/win7Screensavers.js";
 import gsap from "gsap";
 import logoImg from "./assets/logo.png";
 import { setDeckBootVideoSkip } from "./modes/steamdeck/deckBootVideo.js";
@@ -71,8 +78,8 @@ export class SessionManager {
     this.uptimeInterval = null;
     this.contextMenuHandler = null;
     this.keyboardHandler = null;
-    this.IDLE_TIMEOUT = 15 * 60 * 1000;
     this.idleTimer = null;
+    this.screensaverHandle = null;
     this.boundResetIdle = this.handleActivity.bind(this);
     this.signingIn = false;
     this.onSessionComplete = null;
@@ -348,7 +355,7 @@ export class SessionManager {
                 <span>Live Activity</span>
               </button>
               <div class="session-activity-panel" id="session-activity-panel">
-                <div style="color:var(--text-secondary);font-size:12px;text-align:center;padding-top:24px;">Loading...</div>
+                <div class="session-activity-loading">Loading...</div>
               </div>
             </div>
             <div class="status-block" data-block="news">
@@ -1228,6 +1235,12 @@ export class SessionManager {
       if (stats && stats.active_users_5min !== undefined) {
         const el = this.container?.querySelector("#online-users-count");
         if (el) el.textContent = stats.active_users_5min;
+        const badge = this.container?.querySelector("#session-status-count");
+        const badgeValue = this.container?.querySelector(
+          "#session-status-count-value",
+        );
+        if (badgeValue) badgeValue.textContent = stats.active_users_5min;
+        if (badge) badge.classList.add("has-data");
       }
     } catch {}
   }
@@ -1861,9 +1874,18 @@ export class SessionManager {
     } catch {}
   }
 
+  destroyScreensaver() {
+    if (this.screensaverHandle) {
+      this.screensaverHandle.destroy();
+      this.screensaverHandle = null;
+    }
+    stopDesktopScreensaverPreview();
+  }
+
   lockToLoginScreen() {
     if (this.isLocked) return;
     this.isLocked = true;
+    this.destroyScreensaver();
 
     if (this.onlineUsersInterval) {
       clearInterval(this.onlineUsersInterval);
@@ -1892,8 +1914,19 @@ export class SessionManager {
     if (!this.currentSession || this.isLocked) return;
     this.isLocked = true;
     this.stopIdleDetection();
+    this.destroyScreensaver();
 
     this.lastActiveWindow = $(".window.active") || null;
+
+    const screensaverId = getScreensaverId();
+    if (screensaverId !== CLASSIC_LOCK_ID && !this.screensaverHandle) {
+      this.screensaverHandle = showLockScreensaver(screensaverId, () => {
+        this.screensaverHandle = null;
+        this.createSessionUI("locked", null);
+      });
+      os.events.emit(BusEvents.SYSTEM_LOCKED, {});
+      return;
+    }
 
     await this.createSessionUI("locked", null);
 
@@ -1903,6 +1936,7 @@ export class SessionManager {
   unlockSession() {
     if (!this.isLocked) return;
     this.isLocked = false;
+    this.destroyScreensaver();
     this.stopLoginTips();
 
     if (this.container) {
@@ -2077,10 +2111,13 @@ export class SessionManager {
   resetIdleTimer() {
     if (this.idleTimer) {
       clearTimeout(this.idleTimer);
+      this.idleTimer = null;
     }
+    const waitMs = getScreensaverWaitMs();
+    if (!waitMs) return;
     this.idleTimer = setTimeout(() => {
       this.lockSession();
-    }, this.IDLE_TIMEOUT);
+    }, waitMs);
   }
 
   showExtraElements() {

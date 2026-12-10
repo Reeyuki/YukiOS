@@ -282,7 +282,7 @@
   border-radius: var(--r-2xl);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   color: var(--text-primary);
   font-size: 18px;
   font-weight: 500;
@@ -303,8 +303,8 @@
   border-color: var(--brand);
 }
 
-.action-button:focus {
-  outline: 2px solid white;
+.action-button:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
 
@@ -312,28 +312,37 @@
   width: 44px;
   height: 44px;
   border-radius: 25px;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-secondary) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+  color: var(--text-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
+  -webkit-backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   transition:
     background-color 0.2s,
-    color 0.2s;
+    border-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
 }
 
 .system-icon:hover {
-  background: var(--glass-hover);
+  background: color-mix(in srgb, var(--bg-secondary) 48%, transparent);
   color: var(--brand);
   transform: translateY(-2px);
   border-color: var(--brand);
 }
 
-.system-icon:focus {
-  outline: 2px solid white;
+.system-icon:hover .papirus-icon--mono,
+.session-settings-btn:hover .papirus-icon--mono {
+  opacity: 1;
+}
+
+.system-icon:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
 
@@ -353,7 +362,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--r-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   max-width: 500px;
   width: 90%;
   max-height: 85vh;
@@ -542,7 +551,7 @@
   border-radius: var(--r-2xl);
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   color: var(--text-primary);
   font-size: 18px;
   font-weight: 500;
@@ -560,8 +569,8 @@
   transform: translateY(-2px);
 }
 
-#lock-unlock-btn:focus {
-  outline: 2px solid white;
+#lock-unlock-btn:focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 4px;
 }
 
@@ -622,6 +631,13 @@
   background: var(--glass);
   border: 1px solid var(--glass-border);
   padding: 10px 12px;
+}
+
+.session-activity-loading {
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: center;
+  padding-top: 24px;
 }
 
 .session-news-list {
@@ -783,26 +799,49 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
+  background: color-mix(in srgb, var(--bg-secondary) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
   border-radius: var(--r-2xl);
   padding: 6px 14px;
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
+  -webkit-backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
 }
 
-.session-status-toggle > i:first-child {
+.session-status-toggle:hover {
+  background: color-mix(in srgb, var(--bg-secondary) 48%, transparent);
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.session-status-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.session-status-count {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
   color: var(--brand);
-  font-size: 13px;
 }
 
-.session-status-toggle .fa-chevron-down {
-  font-size: 11px;
-  color: var(--text-secondary);
-  transition: transform 0.2s;
+.session-status-widget:not(.open) .session-status-count.has-data {
+  display: inline-flex;
 }
 
-.session-status-widget.open .session-status-toggle .fa-chevron-down {
+.session-status-chevron {
+  transition: transform 0.2s ease;
+}
+
+.session-status-widget.open .session-status-chevron {
   transform: rotate(180deg);
 }
 
@@ -812,7 +851,9 @@
   width: 320px;
   max-height: 70vh;
   overflow-y: auto;
-  background: var(--bg-secondary);
+  background: color-mix(in srgb, var(--bg-secondary) 85%, transparent);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
+  -webkit-backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   border: 1px solid var(--glass-border);
   border-radius: var(--r-lg);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
@@ -870,11 +911,6 @@
   font-weight: 600;
 }
 
-.online-users-count i {
-  font-size: 13px;
-  color: var(--brand);
-}
-
 .online-users-count span {
   font-weight: 600;
 }
@@ -890,11 +926,6 @@
   border: none;
   cursor: pointer;
   padding: 0;
-}
-
-.session-live-toggle i {
-  color: var(--brand);
-  font-size: 13px;
 }
 
 .session-support-btn,
@@ -921,7 +952,7 @@
     border-color 0.2s,
     transform 0.2s;
   pointer-events: auto;
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   z-index: 11;
 }
 
@@ -1053,9 +1084,9 @@
   width: 44px;
   height: 44px;
   border-radius: 25px;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--bg-secondary) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+  color: var(--text-primary);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1067,14 +1098,19 @@
     color 0.2s,
     border-color 0.2s,
     transform 0.2s;
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
 }
 
 .session-settings-btn:hover {
-  background: var(--glass-hover);
+  background: color-mix(in srgb, var(--bg-secondary) 48%, transparent);
   color: var(--brand);
   border-color: var(--brand);
   transform: scale(1.08);
+}
+
+.session-settings-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
 }
 
 .session-settings-modal {
@@ -1270,7 +1306,7 @@
   background: var(--glass);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-md);
-  backdrop-filter: blur(32px);
+  backdrop-filter: var(--shell-blur, blur(32px) saturate(160%));
   text-align: center;
   overflow: hidden;
   contain: layout paint;
@@ -1398,4 +1434,201 @@ html[data-theme="light"] .login-tip {
 
 html[data-theme="light"] .login-tip i {
   color: #111;
+}
+
+.session-overlay {
+  --edge: 32px;
+}
+
+.session-background {
+  backdrop-filter: blur(16px) brightness(0.4);
+}
+
+.session-time {
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-date {
+  margin-top: 12px;
+  margin-bottom: 32px;
+}
+
+.session-support-btn,
+.session-github-btn,
+.session-discord-btn {
+  top: var(--edge);
+}
+
+.session-support-btn {
+  left: var(--edge);
+}
+
+.session-github-btn {
+  left: calc(var(--edge) + 44px);
+}
+
+.session-discord-btn {
+  left: calc(var(--edge) + 88px);
+}
+
+.session-status-widget {
+  top: var(--edge);
+  right: var(--edge);
+}
+
+.session-status-count {
+  color: var(--text-primary);
+}
+
+.session-selector {
+  left: var(--edge);
+  bottom: var(--edge);
+}
+
+.session-settings-btn {
+  right: var(--edge);
+  bottom: var(--edge);
+}
+
+.session-modes-grid {
+  grid-template-columns: repeat(4, 84px);
+  grid-auto-rows: 84px;
+}
+
+.session-mode-btn {
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: 12px;
+}
+
+.session-mode-btn img,
+.session-mode-btn svg,
+.session-mode-btn i {
+  width: 32px;
+  height: 32px;
+  font-size: 28px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.session-mode-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.session-electron-banner {
+  left: var(--edge);
+  width: 240px;
+  gap: 8px;
+}
+
+.session-electron-banner strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.session-electron-banner span {
+  line-height: 1.5;
+}
+
+.session-electron-banner__close {
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+}
+
+.electron-releases-link {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.remember-me-label {
+  position: relative;
+  color: color-mix(in srgb, var(--text-primary) 80%, transparent);
+}
+
+.remember-me-checkbox {
+  display: block;
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.remember-me-checkmark {
+  border-color: color-mix(in srgb, var(--text-primary) 55%, transparent);
+}
+
+.remember-me-checkbox:focus-visible + .remember-me-checkmark {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.login-tip {
+  position: relative;
+  justify-content: center;
+  padding: 8px 32px;
+  color: var(--text-primary);
+}
+
+.login-tip-text {
+  flex: 0 1 auto;
+}
+
+.login-tip-close {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.6;
+}
+
+.session-features-link {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.session-features-link:hover {
+  color: #fff;
+}
+
+.session-news-list {
+  flex: none;
+  max-height: 240px;
+}
+
+.modal-header {
+  padding: 14px 20px;
+}
+
+@media (max-width: 900px), (max-height: 760px) {
+  .session-electron-banner {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .session-time {
+    font-size: 64px;
+  }
+
+  .session-modes-grid {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 72px;
+  }
+
+  .session-selector {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 64px;
+  }
+
+  .session-settings-btn {
+    right: 16px;
+    bottom: 16px;
+  }
 }
