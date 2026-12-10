@@ -1483,6 +1483,563 @@ function bindListeners() {
   }
 }
 
+// --- Settings previews -------------------------------------------------------
+// Isolated mini renderers for the Settings tiles. They reuse the real sprite
+// builders, glyph atlas and ribbon sprites so every preview shows the actual
+// effect, but keep their own canvas/particles and never touch the desktop
+// globals (activePreset, ctx, viewWidth, ...).
+
+const PREVIEW_FRAME_INTERVAL = 1000 / 30;
+
+export function createParticlePreview(canvas, presetId) {
+  const preset = findPreset(presetId);
+  const pctx = canvas?.getContext("2d");
+  if (!preset || !pctx) return { start() {}, stop() {} };
+
+  const scene = preset.scene || "particles";
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  let rafId = null;
+  let running = false;
+  let lastTime = 0;
+  let width = 0;
+  let height = 0;
+  let ratio = 1;
+  let colors = [];
+  let unit = 8;
+  let plist = [];
+  let pripples = [];
+  let pringSprite = null;
+  let pmatrix = null;
+  let paurora = null;
+
+  function pPlace(sprite, x, y, scaleX, scaleY, angle, alpha) {
+    pctx.globalAlpha = alpha;
+    if (angle === 0) {
+      pctx.setTransform(
+        scaleX * ratio,
+        0,
+        0,
+        scaleY * ratio,
+        x * ratio,
+        y * ratio,
+      );
+    } else {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      pctx.setTransform(
+        cos * scaleX * ratio,
+        sin * scaleX * ratio,
+        -sin * scaleY * ratio,
+        cos * scaleY * ratio,
+        x * ratio,
+        y * ratio,
+      );
+    }
+    pctx.drawImage(sprite.canvas, -sprite.cx, -sprite.cy);
+  }
+
+  function pScatter(particle) {
+    particle.x = randomBetween(0, width);
+    particle.y = randomBetween(0, height);
+  }
+
+  function pSpawn(particle) {
+    if (preset.rise) {
+      particle.x = randomBetween(0, width);
+      particle.y = height + particle.size * 2 + randomBetween(0, height * 0.25);
+      return;
+    }
+    if (preset.scatter) {
+      particle.x = randomBetween(width * 0.1, width * 1.2);
+      particle.y = randomBetween(-height * 0.25, height * 0.55);
+      return;
+    }
+    particle.x = randomBetween(0, width);
+    particle.y = -particle.size * 2 - randomBetween(0, height * 0.35);
+  }
+
+  function pRollGround(particle) {
+    particle.groundY =
+      height * (0.66 + 0.32 * particle.depth) - randomBetween(0, height * 0.05);
+  }
+
+  function pRespawn(particle) {
+    pSpawn(particle);
+    particle.life = 0;
+    if (preset.splash) pRollGround(particle);
+  }
+
+  function pCreateParticle(scattered) {
+    const layered = preset.depthScale !== undefined || preset.depth !== false;
+    const depthCfg = preset.depthScale || DEFAULT_DEPTH;
+    const depth = layered ? Math.random() : 1;
+    const sizeBase =
+      lerp(preset.size, Math.pow(Math.random(), preset.sizeSkew || 1)) *
+      (layered ? lerp(depthCfg.size, depth) : 1);
+    const speedScale = layered ? lerp(depthCfg.speed, depth) : 1;
+    const particle = {
+      depth,
+      colorIndex: Math.floor(Math.random() * colors.length),
+      sprite: null,
+      glow: null,
+      sizeBase,
+      size: sizeBase * config.size,
+      speedX: lerp(preset.speedX, Math.random()) * speedScale,
+      speedY: lerp(preset.speedY, Math.random()) * speedScale,
+      sway: lerp(preset.sway, Math.random()) * speedScale,
+      swayFreq: lerp(preset.swayFreq, Math.random()),
+      swayY: preset.swayY ? lerp(preset.swayY, Math.random()) * speedScale : 0,
+      spin: lerp(preset.spin, Math.random()),
+      alpha: clamp(
+        lerp(preset.opacity, Math.random()) *
+          (layered ? lerp(depthCfg.alpha, depth) : 1),
+        0,
+        1,
+      ),
+      phase: randomBetween(0, TAU),
+      phaseOffset: randomBetween(0, TAU),
+      angle: preset.rotate === false ? 0 : randomBetween(0, TAU),
+      flutterPhase: randomBetween(0, TAU),
+      flutterSpeed: preset.flutter
+        ? lerp(preset.flutter.speed, Math.random())
+        : 0,
+      flickerPhase: randomBetween(0, TAU),
+      flickerSpeed: preset.flicker
+        ? lerp(preset.flicker.speed, Math.random())
+        : 0,
+      trail: Boolean(preset.trailTime),
+      vx: 0,
+      vy: 0,
+      life: 0,
+      groundY: 0,
+    };
+    if (preset.shape === "rain") {
+      particle.angle =
+        Math.atan2(particle.speedY, particle.speedX) - Math.PI / 2;
+    }
+    const color = colors[particle.colorIndex % colors.length];
+    particle.sprite = getSprite(preset.shape, color, unit);
+    if (preset.trailTime) particle.glow = getSprite("glow", color, unit);
+    if (preset.splash) pRollGround(particle);
+    if (preset.scatter || !scattered) pSpawn(particle);
+    else pScatter(particle);
+    return particle;
+  }
+
+  function buildPreviewParticles() {
+    colors = resolveColors(preset);
+    const depthMax = (preset.depthScale || DEFAULT_DEPTH).size[1];
+    unit = clamp(
+      Math.ceil(
+        (preset.size ? preset.size[1] * depthMax : 4) *
+          Math.max(1, config.size) *
+          ratio,
+      ),
+      6,
+      44,
+    );
+    pringSprite = preset.splash ? getSprite("ring", colors[0], 24) : null;
+    pripples = [];
+    const count = clamp(
+      Math.round(preset.baseCount * 0.4 * (config.density / DEFAULT_DENSITY)),
+      6,
+      110,
+    );
+    plist = Array.from({ length: count }, () => pCreateParticle(true));
+    plist.sort((a, b) => a.depth - b.depth);
+  }
+
+  function pSpawnRipple(particle) {
+    if (pripples.length >= MAX_RIPPLES) return;
+    pripples.push({
+      x: particle.x,
+      y: particle.groundY,
+      age: 0,
+      life: randomBetween(0.45, 0.85),
+      radius: randomBetween(5, 11) * (0.55 + 0.6 * particle.depth),
+      alpha: particle.alpha * 0.9,
+    });
+  }
+
+  function pUpdate(particle, delta, speed) {
+    particle.phase += particle.swayFreq * delta;
+    const vx =
+      particle.speedX * speed + Math.cos(particle.phase) * particle.sway;
+    const vy =
+      particle.speedY * speed +
+      (particle.swayY
+        ? Math.sin(particle.phase * 0.73 + particle.phaseOffset) *
+          particle.swayY
+        : 0);
+    particle.vx = vx;
+    particle.vy = vy;
+    particle.x += vx * delta;
+    particle.y += vy * delta;
+    if (particle.spin) particle.angle += particle.spin * delta;
+    if (particle.flutterSpeed)
+      particle.flutterPhase += particle.flutterSpeed * delta;
+    if (particle.flickerSpeed)
+      particle.flickerPhase += particle.flickerSpeed * delta;
+
+    const margin = particle.size * 2 + 60;
+    if (preset.wrap) {
+      if (particle.x < -margin) particle.x = width + margin;
+      else if (particle.x > width + margin) particle.x = -margin;
+      if (particle.y < -margin) particle.y = height + margin;
+      else if (particle.y > height + margin) particle.y = -margin;
+      return;
+    }
+    if (preset.lifeFade) {
+      particle.life = clamp((height - particle.y) / (height * 0.95), 0, 1);
+      if (particle.life >= 1) {
+        pRespawn(particle);
+        return;
+      }
+    }
+    if (preset.splash && particle.y >= particle.groundY) {
+      pSpawnRipple(particle);
+      pRespawn(particle);
+      return;
+    }
+    const verticalOut =
+      vy > 0 ? particle.y > height + margin : particle.y < -margin;
+    const horizontalOut = particle.x < -margin || particle.x > width + margin;
+    if (verticalOut || (horizontalOut && preset.respawnOnExit)) {
+      pRespawn(particle);
+      return;
+    }
+    if (horizontalOut) {
+      particle.x = particle.x < 0 ? width + margin : -margin;
+    }
+  }
+
+  function pDraw(particle) {
+    let alpha = particle.alpha;
+    let size = particle.size;
+    if (particle.flickerSpeed) {
+      const flicker = preset.flicker;
+      const wave = 0.5 + 0.5 * Math.sin(particle.flickerPhase);
+      alpha *=
+        1 -
+        flicker.amount +
+        flicker.amount *
+          (flicker.power > 1 ? Math.pow(wave, flicker.power) : wave);
+    }
+    if (preset.lifeFade) {
+      alpha *= 1 - particle.life * particle.life;
+      size *= 1 - 0.45 * particle.life;
+    }
+    if (alpha < 0.012) return;
+
+    if (particle.trail) {
+      const sprite = particle.sprite;
+      const length = Math.hypot(particle.vx, particle.vy) * preset.trailTime;
+      const angle = Math.atan2(particle.vy, particle.vx);
+      pPlace(
+        sprite,
+        particle.x,
+        particle.y,
+        length / sprite.length,
+        (size * 1.8) / sprite.unit,
+        angle,
+        alpha,
+      );
+      const glow = particle.glow;
+      const glowScale = (size * 1.2) / glow.unit;
+      pPlace(glow, particle.x, particle.y, glowScale, glowScale, 0, alpha);
+      return;
+    }
+
+    const sprite = particle.sprite;
+    const scale = size / sprite.unit;
+    let scaleY = scale;
+    if (particle.flutterSpeed) {
+      const flutter = preset.flutter;
+      scaleY *=
+        flutter.min +
+        (1 - flutter.min) * Math.abs(Math.cos(particle.flutterPhase));
+    }
+    pPlace(
+      sprite,
+      particle.x,
+      particle.y,
+      scale,
+      scaleY,
+      particle.angle,
+      alpha,
+    );
+  }
+
+  function renderPreviewParticles(delta) {
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.globalAlpha = 1;
+    pctx.clearRect(0, 0, canvas.width, canvas.height);
+    const speed = config.speed;
+    for (const particle of plist) {
+      pUpdate(particle, delta, speed);
+      pDraw(particle);
+    }
+    if (pringSprite) {
+      for (let i = pripples.length - 1; i >= 0; i -= 1) {
+        const ripple = pripples[i];
+        ripple.age += delta;
+        const t = ripple.age / ripple.life;
+        if (t >= 1) {
+          pripples[i] = pripples[pripples.length - 1];
+          pripples.pop();
+          continue;
+        }
+        const scale = (ripple.radius * (0.25 + 0.75 * t)) / pringSprite.unit;
+        pPlace(
+          pringSprite,
+          ripple.x,
+          ripple.y,
+          scale,
+          scale * 0.36,
+          0,
+          ripple.alpha * (1 - t) * (1 - t),
+        );
+      }
+    }
+    pctx.globalAlpha = 1;
+  }
+
+  function pDrawGlyph(atlas, m, x, y) {
+    const index = (Math.random() * GLYPHS.length) | 0;
+    pctx.drawImage(
+      atlas,
+      index * m.cellPx,
+      0,
+      m.cellPx,
+      m.cellPx,
+      x,
+      y,
+      m.cell,
+      m.cell,
+    );
+  }
+
+  function renderPreviewMatrix(delta) {
+    const m = pmatrix;
+    pctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pctx.globalCompositeOperation = "destination-out";
+    pctx.globalAlpha = 1 - Math.exp(-delta * m.fade);
+    pctx.fillStyle = "#000";
+    pctx.fillRect(0, 0, width, height);
+    pctx.globalCompositeOperation = "source-over";
+    for (const column of m.columns) {
+      column.pos += column.speed * config.speed * delta;
+      const target = Math.floor(column.pos);
+      while (column.row < target) {
+        column.row += 1;
+        const previous = column.row - 1;
+        if (previous >= 0 && previous < m.rows) {
+          pctx.clearRect(column.x, previous * m.cell, m.cell, m.cell);
+          pctx.globalAlpha = column.alpha * 0.9;
+          pDrawGlyph(m.atlasBody, m, column.x, previous * m.cell);
+        }
+        if (column.row >= 0 && column.row < m.rows) {
+          pctx.globalAlpha = column.alpha;
+          pDrawGlyph(m.atlasHead, m, column.x, column.row * m.cell);
+        }
+      }
+      if (column.row > m.rows + 1) resetColumn(column, m.rows, false);
+    }
+    pctx.globalAlpha = 1;
+  }
+
+  function buildPreviewMatrix() {
+    colors = resolveColors(preset);
+    const cell = Math.round(clamp(16 * config.size, 9, 42));
+    const cellPx = Math.max(6, Math.round(cell * ratio));
+    const rows = Math.ceil(height / cell);
+    const columnCount = Math.ceil(width / cell);
+    const fraction = clamp(config.density / 100, 0.25, 1);
+    const columns = [];
+    for (let index = 0; index < columnCount; index += 1) {
+      const rank = Math.random();
+      if (rank > fraction) continue;
+      const column = {
+        x: index * cell,
+        rank: rank / fraction,
+        depth: Math.random(),
+        speed: 0,
+        alpha: 1,
+        row: 0,
+        pos: 0,
+      };
+      resetColumn(column, rows, true);
+      columns.push(column);
+    }
+    pmatrix = {
+      cell,
+      cellPx,
+      rows,
+      columns,
+      atlasBody: buildAtlas(colors[0], null, cellPx),
+      atlasHead: buildAtlas(colors[1] || colors[0], colors[0], cellPx),
+      fade: 2.4,
+    };
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let step = 0; step < 36; step += 1) renderPreviewMatrix(0.05);
+  }
+
+  function buildPreviewAurora() {
+    colors = resolveColors(preset);
+    const divisor = 4;
+    const lowWidth = Math.max(8, Math.ceil(width / divisor));
+    const lowHeight = Math.max(8, Math.ceil(height / divisor));
+    const low = document.createElement("canvas");
+    low.width = lowWidth;
+    low.height = lowHeight;
+    const count = clamp(
+      Math.round(preset.baseCount * (config.density / DEFAULT_DENSITY)),
+      2,
+      6,
+    );
+    const ribbons = [];
+    for (let index = 0; index < count; index += 1) {
+      const t = count > 1 ? index / (count - 1) : 0.5;
+      ribbons.push({
+        sprite: ribbonSprite(colors[index % colors.length]),
+        baseY: lowHeight * (0.2 + 0.2 * t + randomBetween(-0.03, 0.03)),
+        amp1: lowHeight * randomBetween(0.05, 0.1),
+        amp2: lowHeight * randomBetween(0.02, 0.05),
+        f1: (TAU * randomBetween(0.8, 1.6)) / lowWidth,
+        f2: (TAU * randomBetween(1.8, 3)) / lowWidth,
+        f3: (TAU * randomBetween(1.5, 3)) / lowWidth,
+        f4: (TAU * randomBetween(2.5, 4.5)) / lowWidth,
+        f5: randomBetween(0.7, 1.1),
+        s1: randomBetween(0.12, 0.3),
+        s2: randomBetween(0.18, 0.4),
+        s3: randomBetween(0.15, 0.35),
+        s4: randomBetween(0.2, 0.5),
+        s5: randomBetween(0.6, 1.2),
+        p1: randomBetween(0, TAU),
+        p2: randomBetween(0, TAU),
+        p3: randomBetween(0, TAU),
+        p4: randomBetween(0, TAU),
+        p5: randomBetween(0, TAU),
+        thick:
+          lowHeight * randomBetween(0.18, 0.3) * clamp(config.size, 0.6, 1.6),
+        alpha: randomBetween(0.28, 0.45),
+      });
+    }
+    paurora = {
+      low,
+      lowContext: low.getContext("2d"),
+      ribbons,
+      time: randomBetween(0, 100),
+      additive: !isLightTheme(),
+    };
+  }
+
+  function renderPreviewAurora(delta) {
+    const a = paurora;
+    a.time += delta * config.speed;
+    const l = a.lowContext;
+    const t = a.time;
+    const lowWidth = a.low.width;
+    const step = 2;
+    l.globalCompositeOperation = "source-over";
+    l.globalAlpha = 1;
+    l.clearRect(0, 0, lowWidth, a.low.height);
+    l.globalCompositeOperation = a.additive ? "lighter" : "source-over";
+    for (const ribbon of a.ribbons) {
+      for (let x = 0; x < lowWidth; x += step) {
+        const centre =
+          ribbon.baseY +
+          Math.sin(x * ribbon.f1 + t * ribbon.s1 + ribbon.p1) * ribbon.amp1 +
+          Math.sin(x * ribbon.f2 - t * ribbon.s2 + ribbon.p2) * ribbon.amp2;
+        const thickness =
+          ribbon.thick *
+          (0.65 + 0.35 * Math.sin(x * ribbon.f3 + t * ribbon.s3 + ribbon.p3));
+        const intensity =
+          (0.55 + 0.45 * Math.sin(x * ribbon.f4 + t * ribbon.s4 + ribbon.p4)) *
+          (0.78 + 0.22 * Math.sin(x * ribbon.f5 + t * ribbon.s5 + ribbon.p5));
+        l.globalAlpha = ribbon.alpha * intensity;
+        l.drawImage(
+          ribbon.sprite,
+          0,
+          0,
+          1,
+          64,
+          x,
+          centre - thickness * 0.78,
+          step + 0.5,
+          thickness,
+        );
+      }
+    }
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.globalAlpha = 1;
+    pctx.clearRect(0, 0, canvas.width, canvas.height);
+    pctx.imageSmoothingEnabled = true;
+    pctx.drawImage(a.low, 0, 0, canvas.width, canvas.height);
+  }
+
+  function renderStep(delta) {
+    if (scene === "matrix") renderPreviewMatrix(delta);
+    else if (scene === "aurora") renderPreviewAurora(delta);
+    else renderPreviewParticles(delta);
+  }
+
+  function measure() {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 4 || rect.height < 4) return false;
+    width = rect.width;
+    height = rect.height;
+    ratio = clamp(Math.min(window.devicePixelRatio || 1, 1.5), 0.5, 1.5);
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    return true;
+  }
+
+  function stop() {
+    running = false;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function loop(timestamp) {
+    if (!running) return;
+    if (!canvas.isConnected) {
+      stop();
+      return;
+    }
+    rafId = requestAnimationFrame(loop);
+    const elapsed = timestamp - lastTime;
+    if (elapsed < PREVIEW_FRAME_INTERVAL) return;
+    lastTime = timestamp;
+    renderStep(clamp(elapsed / 1000, 0, 0.05));
+  }
+
+  function start() {
+    if (running) return;
+    syncConfig();
+    if (!measure()) return;
+    if (scene === "matrix") buildPreviewMatrix();
+    else if (scene === "aurora") buildPreviewAurora();
+    else buildPreviewParticles();
+    if (reducedMotion) {
+      // Static frame: simulate a few seconds so the tile shows the effect
+      // populated, without running an animation loop.
+      for (let step = 0; step < 90; step += 1) renderStep(1 / 30);
+      return;
+    }
+    running = true;
+    lastTime = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  return { start, stop };
+}
+
 export function initParticleEffects() {
   bindListeners();
   applyEffect(os.storage.get(StorageKeys.particleEffect) || "none");
