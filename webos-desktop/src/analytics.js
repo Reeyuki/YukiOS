@@ -206,7 +206,7 @@ export function getCachedPlayCounts() {
 }
 
 export async function fetchLiveStats() {
-  if (ANALYTICS_DISABLED()) return null;
+  if (parseBool(os.storage.get(StorageKeys.analyticsDisabled))) return null;
   const now = Date.now();
   if (cachedLiveStats && now - liveStatsCacheTime < LIVE_STATS_TTL_MS)
     return cachedLiveStats;
