@@ -13,11 +13,10 @@ export const LOGIN_TIPS = [
   "Double-click an EXE file. BoxedWine runs Windows apps in your browser.",
   "Disguise the tab as Google Classroom with Tab Cloak, then set a panic key.",
   "Pin calendar, clipboard, mixer, and notification panels so clicks never close them.",
-  "One tab, six systems: pick macOS, Win7, ChromeOS, tiling, Deck, or 3D room at login.",
-  "The same desktop can look like Windows XP, Windows Vista, macOS, ChromeOS, or a tiling window manager.",
-  "Ask the local AI assistant to launch apps and manage files for you. (dont)",
+  "One account, seven desktops: pick YukiOS, Mac, ChromeOS, Tiling, Deck, Windows 11, or the 3D room at login.",
+  "Ask the local AI assistant to launch apps and manage files for you.",
   "Eaglercraft plays Minecraft versions and mods from your desktop.",
-  "Weak machine? Performance mode trims effects and stretches battery.",
+  "Weak machine? Potato mode trims effects automatically, or pick it yourself in Settings.",
   "Windows 93 through Windows 11 can boot inside the virtual machine.",
   "Download torrents with magnet links in the built-in torrent client.",
   "Run python -m http.server in Terminal to serve your virtual files on localhost.",
@@ -38,6 +37,13 @@ export const LOGIN_TIPS = [
   "Back up your system and restore it anywhere with Import and Export in Settings.",
   "Right-click the desktop, taskbar icons, and window headers for hidden actions.",
   "Launch Code Red to unleash desktop chaos with Red the stickman.",
+  "Right-click the desktop and choose Share my desktop to send your theme and wallpaper as a link.",
+  "Pick a Win7 screensaver in Settings and expand it to play over your wallpaper.",
+  "Window animation presets, per-app overrides, and a live preview are in Settings under Appearance.",
+  "Maximize, unmaximize, and snap glide smoothly with FLIP transitions.",
+  "The animated Miku cursor plays while idle and moving. Toggle it in Settings under Appearance.",
+  "Copy your public profile link from your Steam profile to share playtime and achievements.",
+  "Hundreds of new games fill the Steam library, with generated cover art.",
 ];
 
 export function pickLoginTip() {

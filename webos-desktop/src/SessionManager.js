@@ -44,6 +44,7 @@ import {
   resetWin11LoginWallpaper,
 } from "./modes/win11/Win11Wallpaper.js";
 import { getRecentNews } from "./apps/news.js";
+import { groupNewsByDay } from "./newsData.js";
 import { pickLoginTip } from "./shared/loginTips.js";
 import { BOOT_ANIMATIONS, pickAnimation } from "./bootAnimations.js";
 import { runLoopingBootPreview } from "./bootScreen.js";
@@ -1200,11 +1201,15 @@ export class SessionManager {
   }
 
   renderRecentNews() {
-    return getRecentNews(12)
+    return groupNewsByDay(getRecentNews(12))
       .map(
-        (update) => `
+        (group) => `
+          <div class="session-news-day">
+            ${group.date ? `<div class="session-news-date">${group.date}</div>` : ""}
+            ${group.updates
+              .map(
+                (update) => `
           <div class="session-news-update">
-            <div class="session-news-date">${update.date}</div>
             ${(update.sections || [])
               .flatMap((section) => section.items || [])
               .slice(0, 3)
@@ -1220,6 +1225,10 @@ export class SessionManager {
                     </div>
                   </div>
                 `,
+              )
+              .join("")}
+          </div>
+        `,
               )
               .join("")}
           </div>

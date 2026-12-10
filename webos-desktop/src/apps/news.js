@@ -1,4 +1,4 @@
-import newsUpdates from "../newsData.js";
+import newsUpdates, { groupNewsByDay } from "../newsData.js";
 import "../styles/news.css";
 import {
   $,
@@ -96,15 +96,21 @@ const renderSections = (sections) =>
 const renderUpdate = (update) => `
       <div class="news-update">
         <div class="news-update-head">
-          ${update.date ? `<div class="news-date">${update.date}</div>` : ""}
           <div class="news-label">${update.label || "YukiOS Update"}</div>
         </div>
         ${renderSections(update.sections)}
       </div>
     `;
 
-const renderUpdates = (updates) =>
-  (Array.isArray(updates) ? updates : []).map(renderUpdate).join("");
+const renderDayGroup = (group) => `
+      <div class="news-day">
+        ${group.date ? `<div class="news-date">${group.date}</div>` : ""}
+        ${group.updates.map(renderUpdate).join("")}
+      </div>
+    `;
+
+const renderDayGroups = (groups) =>
+  (Array.isArray(groups) ? groups : []).map(renderDayGroup).join("");
 
 const getRenderableUpdates = () =>
   (Array.isArray(NEWS_UPDATES) ? NEWS_UPDATES : []).filter(
@@ -171,15 +177,25 @@ export class NewsApp extends BaseApp {
     const status = $(".news-list-status", win);
     if (!scroller || !list) return;
 
+    const groups = groupNewsByDay(updates);
+    let groupIndex = 0;
     let loaded = 0;
 
-    const hasMore = () => loaded < updates.length;
+    const hasMore = () => groupIndex < groups.length;
 
     const appendBatch = () => {
       if (!hasMore()) return false;
-      const next = updates.slice(loaded, loaded + NEWS_PAGE_SIZE);
-      loaded += next.length;
-      list.insertAdjacentHTML("beforeend", renderUpdates(next));
+      const batch = [];
+      let batchCount = 0;
+      while (groupIndex < groups.length) {
+        const group = groups[groupIndex];
+        batch.push(group);
+        groupIndex += 1;
+        loaded += group.updates.length;
+        batchCount += group.updates.length;
+        if (batchCount >= NEWS_PAGE_SIZE) break;
+      }
+      list.insertAdjacentHTML("beforeend", renderDayGroups(batch));
       return true;
     };
 

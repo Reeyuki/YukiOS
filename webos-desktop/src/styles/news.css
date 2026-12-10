@@ -170,6 +170,15 @@
   letter-spacing: 0.2px;
 }
 
+.news-day {
+  margin-bottom: 0.25rem;
+}
+
+.news-day .news-date {
+  margin: 0 0 0.6rem;
+  padding: 0 0.25rem;
+}
+
 .news-label {
   font-size: 0.8rem;
   white-space: nowrap;
