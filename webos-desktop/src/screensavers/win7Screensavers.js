@@ -2,7 +2,6 @@ import { os, StorageKeys } from "../framework.js";
 import { createElement } from "../shared/domUtils.js";
 import "./win7Screensavers.css";
 
-export const CLASSIC_LOCK_ID = "classic";
 export const DEFAULT_SCREENSAVER_ID = "bubbles";
 
 function randomBetween(min, max) {
@@ -169,11 +168,10 @@ const ribbonsSaver = {
   desk: false,
   init(view) {
     view.state.r = [];
-    view.ctx.fillStyle = "#000";
-    view.ctx.fillRect(0, 0, view.W, view.H);
   },
   draw(view) {
     const ctx = view.ctx;
+    ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "rgba(0,0,0,.08)";
     ctx.fillRect(0, 0, view.W, view.H);
     if (view.state.r.length < 5 && Math.random() < 0.03) spawnRibbon(view);
@@ -259,13 +257,10 @@ const mystifySaver = {
       })),
       trail: [],
     }));
-    view.ctx.fillStyle = "#000";
-    view.ctx.fillRect(0, 0, view.W, view.H);
   },
   draw(view) {
     const ctx = view.ctx;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, view.W, view.H);
+    ctx.clearRect(0, 0, view.W, view.H);
     ctx.globalCompositeOperation = "lighter";
     ctx.lineJoin = "round";
     for (const shape of view.state.m || []) {
@@ -313,8 +308,7 @@ const text3dSaver = {
   },
   draw(view) {
     const ctx = view.ctx;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, view.W, view.H);
+    ctx.clearRect(0, 0, view.W, view.H);
     const pos = view.state.p;
     if (!pos) return;
     const timeText = new Date().toLocaleTimeString([], {
@@ -375,12 +369,10 @@ const blankSaver = {
   description: "A plain black screen",
   desk: false,
   init(view) {
-    view.ctx.fillStyle = "#000";
-    view.ctx.fillRect(0, 0, view.W, view.H);
+    view.ctx.clearRect(0, 0, view.W, view.H);
   },
   draw(view) {
-    view.ctx.fillStyle = "#000";
-    view.ctx.fillRect(0, 0, view.W, view.H);
+    view.ctx.clearRect(0, 0, view.W, view.H);
   },
 };
 
@@ -401,12 +393,11 @@ export function getScreensaverId() {
   try {
     saved = os.storage.get(StorageKeys.win7Screensaver);
   } catch {}
-  if (saved === CLASSIC_LOCK_ID) return saved;
   return findWin7Screensaver(saved) ? saved : DEFAULT_SCREENSAVER_ID;
 }
 
 export function setScreensaverId(id) {
-  if (id !== CLASSIC_LOCK_ID && !findWin7Screensaver(id)) return false;
+  if (!findWin7Screensaver(id)) return false;
   try {
     os.storage.set(StorageKeys.win7Screensaver, id);
   } catch {
@@ -555,7 +546,6 @@ export function startDesktopScreensaverPreview(saverId, onStop) {
   if (desktopPreview) {
     desktopPreview.saver = saver;
     desktopPreview.onStop = onStop || null;
-    desktopPreview.wrap.classList.toggle("win7-saver-desk", !!saver.desk);
     desktopPreview.mount.setScreensaver(saver.id);
     return saver.id;
   }
@@ -573,7 +563,6 @@ export function startDesktopScreensaverPreview(saverId, onStop) {
   wrap.appendChild(canvas);
   wrap.appendChild(stopChip);
   document.body.appendChild(wrap);
-  wrap.classList.toggle("win7-saver-desk", !!saver.desk);
   const mount = mountScreensaver(canvas, saver.id);
 
   function onKeydown(event) {
@@ -623,7 +612,6 @@ export function showLockScreensaver(saverId, onWake) {
   );
   const wrap = stage.wrap;
   const canvas = stage.canvas;
-  wrap.classList.toggle("win7-saver-desk", !!saver.desk);
   const mount = mountScreensaver(canvas, saver.id);
   const startedAt = Date.now();
   let anchorX = null;

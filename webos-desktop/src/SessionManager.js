@@ -48,7 +48,6 @@ import { pickLoginTip } from "./shared/loginTips.js";
 import { BOOT_ANIMATIONS, pickAnimation } from "./bootAnimations.js";
 import { runLoopingBootPreview } from "./bootScreen.js";
 import {
-  CLASSIC_LOCK_ID,
   getScreensaverId,
   getScreensaverWaitMs,
   showLockScreensaver,
@@ -1919,7 +1918,7 @@ export class SessionManager {
     this.lastActiveWindow = $(".window.active") || null;
 
     const screensaverId = getScreensaverId();
-    if (screensaverId !== CLASSIC_LOCK_ID && !this.screensaverHandle) {
+    if (!this.screensaverHandle) {
       this.screensaverHandle = showLockScreensaver(screensaverId, () => {
         this.screensaverHandle = null;
         this.createSessionUI("locked", null);

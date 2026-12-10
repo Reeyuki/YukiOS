@@ -60,15 +60,6 @@
   );
 }
 
-.win7-saver-stage--classic {
-  background: linear-gradient(135deg, var(--brand), var(--bg-secondary));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-primary);
-  font-size: 28px;
-}
-
 .win7-saver-tile-name {
   font-size: 13px;
   font-weight: 600;
@@ -109,7 +100,6 @@
   position: fixed;
   inset: 0;
   z-index: 1000001;
-  background: #000;
   overflow: hidden;
 }
 
@@ -154,20 +144,9 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: #000;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
-}
-
-.win7-saver-desktop.win7-saver-desk {
-  background: radial-gradient(
-    ellipse 80% 70% at 50% 40%,
-    #2b8ee0,
-    #0f4fa8 45%,
-    #062a6e 80%,
-    #021640
-  );
 }
 
 .win7-saver-stop-chip {

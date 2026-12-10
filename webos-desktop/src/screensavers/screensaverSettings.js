@@ -2,8 +2,6 @@ import { os, StorageKeys } from "../framework.js";
 import { $, $$, bindEvent } from "../shared/domUtils.js";
 import { getSelectMenuValue } from "../shared/selectMenu.js";
 import {
-  CLASSIC_LOCK_ID,
-  DEFAULT_SCREENSAVER_ID,
   WIN7_SCREENSAVERS,
   getScreensaverId,
   setScreensaverId,
@@ -29,16 +27,7 @@ export function renderScreensaverTiles() {
         <button type="button" class="win7-saver-expand" data-win7-saver-desktop-preview="${saver.id}" title="Show ${saver.label} on desktop background" aria-label="Show ${saver.label} on desktop background"><i class="fas fa-expand" aria-hidden="true"></i></button>
       </div>`;
   }).join("");
-  const classicActive = selectedId === CLASSIC_LOCK_ID;
-  return `
-    ${saverTiles}
-    <div class="win7-saver-tile-wrap">
-      <button type="button" class="win7-saver-tile${classicActive ? " active" : ""}" data-win7-saver-tile="${CLASSIC_LOCK_ID}" aria-pressed="${classicActive}">
-        <span class="win7-saver-stage win7-saver-stage--classic"><i class="fas fa-lock" aria-hidden="true"></i></span>
-        <span class="win7-saver-tile-name">Classic Lock Screen</span>
-        <span class="win7-saver-tile-desc">Go straight to the sign in screen</span>
-      </button>
-    </div>`;
+  return saverTiles;
 }
 
 export function bindScreensaverSettings(win, showSaved) {
@@ -81,11 +70,7 @@ export function bindScreensaverSettings(win, showSaved) {
         other.setAttribute("aria-pressed", String(isActive));
       });
       if (getDesktopPreviewSaverId()) {
-        if (id === CLASSIC_LOCK_ID) {
-          stopDesktopScreensaverPreview();
-        } else {
-          startDesktopScreensaverPreview(id, handlePreviewStop);
-        }
+        startDesktopScreensaverPreview(id, handlePreviewStop);
         syncPreviewUI();
       }
       if (showSaved) showSaved();
@@ -110,10 +95,7 @@ export function bindScreensaverSettings(win, showSaved) {
         stopDesktopScreensaverPreview();
       } else {
         const selectedId = getScreensaverId();
-        startDesktopScreensaverPreview(
-          selectedId === CLASSIC_LOCK_ID ? DEFAULT_SCREENSAVER_ID : selectedId,
-          handlePreviewStop,
-        );
+        startDesktopScreensaverPreview(selectedId, handlePreviewStop);
       }
       syncPreviewUI();
     });
