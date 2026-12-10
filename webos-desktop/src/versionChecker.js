@@ -8,6 +8,8 @@ const RELEASE_API =
 const RELEASES_PAGE = "https://github.com/reeyuki/yukios/releases/latest";
 const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const TRAY_ID = "versionChecker";
+const BOOT_RELOAD_KEY = "yukios.bootUpdateReload";
+const AUTO_UPDATE_HOSTS = new Set(["yukios.pages.dev", "yukios.netlify.app"]);
 
 function isNewer(remote, current) {
   const clean = (v) => v.replace(/^v/i, "").split(".").map(Number);
@@ -40,9 +42,26 @@ async function fetchRemoteVersion() {
   return (release.tag_name || "").trim();
 }
 
-function openUpdatePage() {
-  if (isElectronApp()) window.electronAPI.openExternal(RELEASES_PAGE);
-  else window.open("https://yukios.pages.dev", "_blank", "noopener");
+async function hardReload() {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+    if ("serviceWorker" in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((reg) => reg.unregister()));
+    }
+  } catch {}
+  window.location.reload();
+}
+
+async function openUpdatePage() {
+  if (isElectronApp()) {
+    window.electronAPI.openExternal(RELEASES_PAGE);
+    return;
+  }
+  await hardReload();
 }
 
 class VersionChecker {
@@ -74,6 +93,12 @@ class VersionChecker {
               duration: 0,
               icon: "fa-download",
               appSource: "Version Checker",
+              variant: "cartridge",
+              badge: remoteVersion,
+              actions: [
+                { label: "Update", primary: true, onSelect: openUpdatePage },
+                { label: "Later" },
+              ],
             },
           );
         }
@@ -103,6 +128,19 @@ class VersionChecker {
     } catch {
       // fail silently
     }
+  }
+
+  async checkForBootUpdate() {
+    if (isElectronApp() || import.meta.env?.VITE_DEV_BUILD) return;
+    if (!AUTO_UPDATE_HOSTS.has(window.location.hostname)) return;
+    try {
+      const remoteVersion = await fetchRemoteVersion();
+      if (!remoteVersion || !isNewer(remoteVersion, YUKIOS_VERSION)) return;
+      const flag = `${BOOT_RELOAD_KEY}:${remoteVersion}`;
+      if (sessionStorage.getItem(BOOT_RELOAD_KEY) === flag) return;
+      sessionStorage.setItem(BOOT_RELOAD_KEY, flag);
+      await hardReload();
+    } catch {}
   }
 
   start() {
