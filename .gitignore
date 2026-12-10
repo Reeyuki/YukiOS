@@ -5,3 +5,5 @@ venv/
 webos-desktop/src/generated/*
 !webos-desktop/src/generated/papirus-available.json
 !webos-desktop/src/generated/papirus-symlinks.json
+webos-desktop/wrangler.toml
+

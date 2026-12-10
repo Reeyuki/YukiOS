@@ -1,7 +1,10 @@
+import { tursoEnv } from "./turso_d1_shim.js";
+import { fetchPublicProfile, publicProfileHTML } from "./public_profile.js";
+
 // TEMPORARY SAFETY SWITCH: while true, the worker never touches D1 (no reads,
 // no writes, no schema DDL). Set to false after the backup, backfill, index
 // drop and worker update are done.
-const DB_PAUSED = true;
+const DB_PAUSED = false;
 
 let parsedBlacklist = null;
 let lastBlacklistRaw = null;
@@ -46,6 +49,7 @@ async function withCache(cacheObj, key, fetcher, ttl = CACHE_TTL) {
       })
       .catch((err) => {
         entry.promise = null;
+        if (entry.data) return entry.data;
         throw err;
       });
   }
@@ -342,18 +346,7 @@ function checkAuth(env, req) {
 }
 
 function ensureAnalyticsIndexes(env) {
-  if (analyticsIndexInitPromise) return analyticsIndexInitPromise;
-  const statements = [
-    "CREATE INDEX IF NOT EXISTS idx_analytics_daily_id ON analytics (daily_id)",
-    "CREATE INDEX IF NOT EXISTS idx_analytics_ts_event ON analytics (timestamp, json_extract(data, '$.event'))",
-    "CREATE INDEX IF NOT EXISTS idx_analytics_event_app_ts ON analytics (json_extract(data, '$.event'), json_extract(data, '$.app'), timestamp)",
-  ];
-  analyticsIndexInitPromise = env.DB.batch(
-    statements.map((sql) => env.DB.prepare(sql)),
-  ).catch((e) => {
-    analyticsIndexInitPromise = null;
-    throw e;
-  });
+  if (!analyticsIndexInitPromise) analyticsIndexInitPromise = Promise.resolve();
   return analyticsIndexInitPromise;
 }
 
@@ -362,53 +355,50 @@ function ensureAnalyticsIndexes(env) {
 // indexes, counting every 'launch' row reads one index entry per launch ever
 // stored, which burns the D1 daily row-read quota.
 async function fetchGameCounts(env) {
-  await ensureSocialSchema(env);
-  const result = await env.DB.prepare(
-    `SELECT app, count FROM game_counts ORDER BY count DESC`,
-  ).all();
-  return result.results;
+  try {
+    await ensureSocialSchema(env);
+  } catch {}
+  try {
+    const result = await env.DB.prepare(
+      `SELECT app, count FROM game_counts ORDER BY count DESC`,
+    ).all();
+    return result.results || [];
+  } catch {
+    return [];
+  }
 }
 
 async function fetchLive(env) {
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const nowMs = Date.now();
+  const fiveMinAgoIso = new Date(nowMs - 5 * 60 * 1000).toISOString();
+  const fiveMinAgoMs = nowMs - 5 * 60 * 1000;
 
   const activeUsers = await env.DB.prepare(
-    `SELECT COUNT(DISTINCT daily_id) AS count FROM analytics WHERE timestamp >= ?`,
+    "SELECT COUNT(*) AS count FROM presence_pings WHERE last_seen >= ?",
   )
-    .bind(fiveMinAgo)
-    .all();
+    .bind(fiveMinAgoIso)
+    .first();
 
   const topActive = await env.DB.prepare(
-    `SELECT lower(trim(json_extract(data, '$.app'))) AS app, COUNT(*) AS count
-     FROM analytics WHERE timestamp >= ? AND json_extract(data, '$.event') = 'launch'
-     GROUP BY app ORDER BY count DESC LIMIT 5`,
+    `SELECT app, COUNT(*) AS count
+     FROM app_launch_events
+     WHERE ts >= ?
+     GROUP BY app
+     ORDER BY count DESC
+     LIMIT 20`,
   )
-    .bind(fiveMinAgo)
+    .bind(fiveMinAgoMs)
     .all();
 
   const appList = await fetchAppList(env);
-  topActive.results = topActive.results.filter((row) =>
-    isAppAllowed(row.app, appList),
-  );
-
-  const recentSessions = await env.DB.prepare(
-    `SELECT daily_id, MIN(timestamp) AS first, MAX(timestamp) AS last
-     FROM analytics WHERE timestamp >= ? GROUP BY daily_id`,
-  )
-    .bind(fiveMinAgo)
-    .all();
-
-  const SESSION_GAP_MS = 30 * 60 * 1000;
-  let activeSessions = 0;
-  for (const row of recentSessions.results) {
-    const diff = new Date(row.last).getTime() - new Date(row.first).getTime();
-    if (diff < SESSION_GAP_MS) activeSessions++;
-  }
+  const topApps = (topActive.results || [])
+    .filter((row) => isAppAllowed(row.app, appList))
+    .slice(0, 5);
 
   return {
-    active_users_5min: activeUsers.results[0]?.count || 0,
-    active_sessions: activeSessions,
-    top_active_apps: topActive.results,
+    active_users_5min: activeUsers?.count || 0,
+    active_sessions: activeUsers?.count || 0,
+    top_active_apps: topApps,
   };
 }
 
@@ -458,6 +448,10 @@ function ensureSocialSchema(env) {
     "CREATE TABLE IF NOT EXISTS quest_claims (user_id TEXT NOT NULL, quest_id TEXT NOT NULL, claim_day TEXT NOT NULL, claimed_at TEXT NOT NULL, PRIMARY KEY (user_id, quest_id, claim_day))",
     "CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS user_sync (user_id TEXT PRIMARY KEY, payload TEXT, updated_at TEXT)",
+    "CREATE TABLE IF NOT EXISTS live_activity (subject_key TEXT PRIMARY KEY, user_id TEXT, name TEXT NOT NULL DEFAULT 'Anonymous', app TEXT NOT NULL DEFAULT 'unknown', game_title TEXT NOT NULL DEFAULT '', game_icon TEXT NOT NULL DEFAULT '', avatar_index INTEGER NOT NULL DEFAULT -1, started_at INTEGER, updated_at TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS recent_players (app TEXT NOT NULL, subject_key TEXT NOT NULL, user_id TEXT, name TEXT NOT NULL DEFAULT 'Anonymous', avatar_index INTEGER NOT NULL DEFAULT -1, game_title TEXT NOT NULL DEFAULT '', game_icon TEXT NOT NULL DEFAULT '', last_played_at INTEGER NOT NULL, PRIMARY KEY (app, subject_key))",
+    "CREATE TABLE IF NOT EXISTS presence_pings (daily_id TEXT PRIMARY KEY, last_seen TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS app_launch_events (app TEXT NOT NULL, daily_id TEXT NOT NULL, ts INTEGER NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_friendships_friend ON friendships (friend_id, status)",
     "CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages (from_id, to_id, sent_at)",
@@ -466,6 +460,10 @@ function ensureSocialSchema(env) {
     "CREATE INDEX IF NOT EXISTS idx_user_achievements_user ON user_achievements (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_user_playtime_user ON user_playtime (user_id)",
     "CREATE INDEX IF NOT EXISTS idx_accounts_nickname ON accounts (nickname)",
+    "CREATE INDEX IF NOT EXISTS idx_live_activity_updated ON live_activity (updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_recent_players_app_last ON recent_players (app, last_played_at DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_presence_pings_last_seen ON presence_pings (last_seen)",
+    "CREATE INDEX IF NOT EXISTS idx_app_launch_events_ts ON app_launch_events (ts)",
     "DROP INDEX IF EXISTS idx_accounts_email",
     "DROP TABLE IF EXISTS leaderboard_weekly",
     "DROP TABLE IF EXISTS supporter_redemptions",
@@ -639,6 +637,105 @@ function profileUpsertStatement(env, userId, username, avatarIndex, now) {
      ON CONFLICT(user_id) DO UPDATE SET ${updates}`,
   ).bind(userId, insertName, insertAvatar, now, now);
 }
+
+function activitySubjectKey(event) {
+  if (validUserId(event.userId)) return `u:${event.userId}`;
+  return `n:${sanitizeName(event.username, "Anonymous")}`;
+}
+
+function activityPayload(event) {
+  const startedAt =
+    typeof event.timestamp === "number" && Number.isFinite(event.timestamp)
+      ? Math.trunc(event.timestamp)
+      : Date.now();
+  return {
+    subjectKey: activitySubjectKey(event),
+    userId: validUserId(event.userId) ? event.userId : null,
+    name: sanitizeName(event.username, "Anonymous"),
+    app: event.appId ? normalizeApp(event.appId) : "unknown",
+    gameTitle:
+      typeof event.gameTitle === "string" ? event.gameTitle.slice(0, 128) : "",
+    gameIcon: isTrustedIconUrl(event.gameIcon)
+      ? event.gameIcon.slice(0, 512)
+      : "",
+    avatarIndex: typeof event.avatarIndex === "number" ? event.avatarIndex : -1,
+    startedAt,
+  };
+}
+
+function liveActivityStatement(env, event, nowIso) {
+  const p = activityPayload(event);
+  return env.DB.prepare(
+    `INSERT INTO live_activity (subject_key, user_id, name, app, game_title, game_icon, avatar_index, started_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(subject_key) DO UPDATE SET
+       user_id = excluded.user_id,
+       name = excluded.name,
+       app = excluded.app,
+       game_title = excluded.game_title,
+       game_icon = excluded.game_icon,
+       avatar_index = excluded.avatar_index,
+       started_at = excluded.started_at,
+       updated_at = excluded.updated_at`,
+  ).bind(
+    p.subjectKey,
+    p.userId,
+    p.name,
+    p.app,
+    p.gameTitle,
+    p.gameIcon,
+    p.avatarIndex,
+    p.startedAt,
+    nowIso,
+  );
+}
+
+function recentPlayerStatement(env, event, nowMs) {
+  const p = activityPayload(event);
+  return env.DB.prepare(
+    `INSERT INTO recent_players (app, subject_key, user_id, name, avatar_index, game_title, game_icon, last_played_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(app, subject_key) DO UPDATE SET
+       user_id = excluded.user_id,
+       name = excluded.name,
+       avatar_index = excluded.avatar_index,
+       game_title = excluded.game_title,
+       game_icon = excluded.game_icon,
+       last_played_at = excluded.last_played_at`,
+  ).bind(
+    p.app,
+    p.subjectKey,
+    p.userId,
+    p.name,
+    p.avatarIndex,
+    p.gameTitle,
+    p.gameIcon,
+    nowMs,
+  );
+}
+
+function presenceStatements(env, dailyId) {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const cutoffIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
+  return [
+    env.DB.prepare(
+      `INSERT INTO presence_pings (daily_id, last_seen) VALUES (?, ?)
+       ON CONFLICT(daily_id) DO UPDATE SET last_seen = excluded.last_seen`,
+    ).bind(dailyId, nowIso),
+    env.DB.prepare("DELETE FROM presence_pings WHERE last_seen < ?").bind(
+      cutoffIso,
+    ),
+  ];
+}
+
+function appLaunchStatement(env, event, dailyId, nowMs) {
+  const appName = event.appId || event.app;
+  return env.DB.prepare(
+    "INSERT INTO app_launch_events (app, daily_id, ts) VALUES (?, ?, ?)",
+  ).bind(appName ? normalizeApp(appName) : "unknown", dailyId, nowMs);
+}
+
 const SHOP_CATALOG = [
   {
     id: "banner_amberdusk",
@@ -1495,23 +1592,22 @@ async function insertFeedEvent(env, userId, actorId, type, data) {
 async function fetchNowPlayingMap(env) {
   const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const rows = await env.DB.prepare(
-    `SELECT data FROM analytics WHERE json_extract(data, '$.event') = 'activity_start' AND timestamp >= ? ORDER BY timestamp DESC`,
+    `SELECT user_id, name, app, game_title, game_icon, started_at
+     FROM live_activity
+     WHERE updated_at >= ?`,
   )
     .bind(fiveMinAgo)
     .all();
   const map = new Map();
-  for (const row of rows.results) {
-    try {
-      const d = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
-      const key = d.userId || d.name;
-      if (!key || map.has(key)) continue;
-      map.set(key, {
-        appId: String(d.app || "").slice(0, 64),
-        gameTitle: String(d.gameTitle || "").slice(0, 128),
-        gameIcon: String(d.gameIcon || "").slice(0, 512),
-        startedAt: d.timestamp,
-      });
-    } catch {}
+  for (const row of rows.results || []) {
+    const key = row.user_id || row.name;
+    if (!key || map.has(key)) continue;
+    map.set(key, {
+      appId: String(row.app || "").slice(0, 64),
+      gameTitle: String(row.game_title || "").slice(0, 128),
+      gameIcon: String(row.game_icon || "").slice(0, 512),
+      startedAt: row.started_at,
+    });
   }
   return map;
 }
@@ -1614,7 +1710,7 @@ async function fetchDiscoverData(env) {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const profiles = await env.DB.prepare(
-    "SELECT user_id, username, avatar_index, bio, presence, created_at, last_seen FROM live_users WHERE last_seen >= ? ORDER BY last_seen DESC LIMIT 500",
+    "SELECT user_id, username, avatar_index, bio, presence, created_at, last_seen FROM live_users WHERE last_seen >= ? ORDER BY last_seen DESC LIMIT 200",
   )
     .bind(cutoff)
     .all();
@@ -1625,29 +1721,23 @@ async function fetchDiscoverData(env) {
 
   const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const activityRows = await env.DB.prepare(
-    `SELECT data FROM analytics
-     WHERE json_extract(data, '$.event') = 'activity_start'
-       AND timestamp >= ?
-     ORDER BY timestamp DESC`,
+    `SELECT user_id, name, app, game_title, game_icon, started_at
+     FROM live_activity
+     WHERE updated_at >= ?`,
   )
     .bind(fiveMinAgo)
     .all();
 
   const nowPlaying = new Map();
-  for (const row of activityRows.results) {
-    try {
-      const d = typeof row.data === "string" ? JSON.parse(row.data) : row.data;
-      const key = d.userId || d.name;
-      if (!key) continue;
-      if (!nowPlaying.has(key)) {
-        nowPlaying.set(key, {
-          appId: String(d.app || "").slice(0, 64),
-          gameTitle: String(d.gameTitle || "").slice(0, 128),
-          gameIcon: String(d.gameIcon || "").slice(0, 512),
-          startedAt: d.timestamp,
-        });
-      }
-    } catch {}
+  for (const row of activityRows.results || []) {
+    const key = row.user_id || row.name;
+    if (!key || nowPlaying.has(key)) continue;
+    nowPlaying.set(key, {
+      appId: String(row.app || "").slice(0, 64),
+      gameTitle: String(row.game_title || "").slice(0, 128),
+      gameIcon: String(row.game_icon || "").slice(0, 512),
+      startedAt: row.started_at,
+    });
   }
 
   const achievementRows = await env.DB.prepare(
@@ -2009,6 +2099,33 @@ async function handleYukiRequest(request, env) {
     });
   }
 
+  if (url.pathname.startsWith("/u/") && request.method === "GET") {
+    const userId = decodeURIComponent(url.pathname.slice(3)).split("/")[0];
+    if (!validUserId(userId)) {
+      return new Response("Not found", {
+        status: 404,
+        headers: corsHeaders("text/plain"),
+      });
+    }
+    try {
+      const data = await fetchPublicProfile(env, userId);
+      if (!data) {
+        return new Response("Profile not found", {
+          status: 404,
+          headers: corsHeaders("text/plain"),
+        });
+      }
+      return new Response(publicProfileHTML(data), {
+        headers: corsHeaders("text/html"),
+      });
+    } catch (e) {
+      return new Response("Profile unavailable", {
+        status: 500,
+        headers: corsHeaders("text/plain"),
+      });
+    }
+  }
+
   if (url.pathname === "/admin") {
     return new Response(adminHTML(), { headers: corsHeaders("text/html") });
   }
@@ -2208,35 +2325,22 @@ async function handleYukiRequest(request, env) {
     });
     if (cleanEvents.length > 20) cleanEvents = cleanEvents.slice(0, 20);
 
-    const inserts = cleanEvents.map((event) => {
-      const data = {
-        app: event.appId ? normalizeApp(event.appId) : "unknown",
-        event: "activity_" + (event.event === "stop" ? "stop" : "start"),
-        name:
-          typeof event.username === "string"
-            ? event.username.slice(0, 32)
-            : "Anonymous",
-        userId: validUserId(event.userId) ? event.userId : null,
-        gameTitle:
-          typeof event.gameTitle === "string"
-            ? event.gameTitle.slice(0, 128)
-            : "",
-        gameIcon: isTrustedIconUrl(event.gameIcon)
-          ? event.gameIcon.slice(0, 512)
-          : "",
-        avatarIndex:
-          typeof event.avatarIndex === "number" ? event.avatarIndex : -1,
-        timestamp: event.timestamp || Date.now(),
-      };
-      const id = crypto.randomUUID();
-      return env.DB.prepare(
-        "INSERT INTO analytics (id, daily_id, timestamp, data) VALUES (?, ?, ?, ?)",
-      ).bind(id, dailyId, timestamp, JSON.stringify(data));
-    });
+    const inserts = [];
 
-    const socialStatements = [];
+    const socialStatements = presenceStatements(env, dailyId);
     const feedWrites = [];
+    const nowMs = Date.now();
     for (const event of cleanEvents) {
+      if (event.event === "stop") {
+        socialStatements.push(
+          env.DB.prepare(
+            "DELETE FROM live_activity WHERE subject_key = ?",
+          ).bind(activitySubjectKey(event)),
+        );
+      } else {
+        socialStatements.push(liveActivityStatement(env, event, now));
+        socialStatements.push(recentPlayerStatement(env, event, nowMs));
+      }
       if (!validUserId(event.userId)) continue;
       const username = sanitizeName(event.username, "");
       const avatarIndex =
@@ -2275,64 +2379,76 @@ async function handleYukiRequest(request, env) {
   }
 
   if (url.pathname === "/live/now-playing" && request.method === "GET") {
-    return cachedJsonResponse(request, "now-playing", 5, () =>
-      withCache(
-        Caches.social,
-        "now-playing",
-        async () => {
-          const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    return cachedJsonResponse(request, "now-playing", 15, async () => {
+      try {
+        return await withCache(
+          Caches.social,
+          "now-playing",
+          async () => {
+            const fiveMinAgo = new Date(
+              Date.now() - 5 * 60 * 1000,
+            ).toISOString();
 
-          const result = await env.DB.prepare(
-            `SELECT data FROM analytics
-         WHERE json_extract(data, '$.event') = 'activity_start'
-           AND timestamp >= ?
-         ORDER BY timestamp DESC`,
-          )
-            .bind(fiveMinAgo)
-            .all();
+            const result = await env.DB.prepare(
+              `SELECT user_id, name, app, game_title, game_icon, avatar_index, started_at
+             FROM live_activity
+             WHERE updated_at >= ?`,
+            )
+              .bind(fiveMinAgo)
+              .all();
 
-          const usersMap = new Map();
-          for (const row of result.results) {
-            try {
-              const d =
-                typeof row.data === "string" ? JSON.parse(row.data) : row.data;
-              if (!d.name) continue;
-              const key = d.userId || d.name;
+            const usersMap = new Map();
+            for (const row of result.results || []) {
+              if (!row.name) continue;
+              const key = row.user_id || row.name;
               if (!usersMap.has(key)) {
                 usersMap.set(key, {
-                  userId: d.userId || null,
-                  username: String(d.name).slice(0, 32),
-                  appId: String(d.app || "").slice(0, 64),
-                  gameTitle: String(d.gameTitle || "").slice(0, 128),
-                  gameIcon: String(d.gameIcon || "").slice(0, 512),
+                  userId: row.user_id || null,
+                  username: String(row.name).slice(0, 32),
+                  appId: String(row.app || "").slice(0, 64),
+                  gameTitle: String(row.game_title || "").slice(0, 128),
+                  gameIcon: String(row.game_icon || "").slice(0, 512),
                   avatarIndex:
-                    typeof d.avatarIndex === "number" ? d.avatarIndex : -1,
-                  startedAt: d.timestamp,
+                    typeof row.avatar_index === "number"
+                      ? row.avatar_index
+                      : -1,
+                  startedAt: row.started_at,
                 });
               }
-            } catch {}
-          }
+            }
 
-          const presenceRows = await env.DB.prepare(
-            "SELECT user_id, presence FROM live_users",
-          ).all();
-          const presenceMap = new Map(
-            (presenceRows.results || []).map((r) => [r.user_id, r.presence]),
-          );
+            const userIds = Array.from(usersMap.values())
+              .map((u) => u.userId)
+              .filter(Boolean);
+            const presenceMap = new Map();
+            if (userIds.length > 0) {
+              const placeholders = userIds.map(() => "?").join(", ");
+              const presenceRows = await env.DB.prepare(
+                `SELECT user_id, presence FROM live_users WHERE user_id IN (${placeholders})`,
+              )
+                .bind(...userIds)
+                .all();
+              for (const row of presenceRows.results || []) {
+                presenceMap.set(row.user_id, row.presence);
+              }
+            }
 
-          const users = Array.from(usersMap.values()).filter(
-            (u) =>
-              !(
-                u.userId &&
-                presenceMap.get(u.userId) &&
-                presenceMap.get(u.userId) !== "online"
-              ),
-          );
-          return { users };
-        },
-        5000,
-      ),
-    );
+            const users = Array.from(usersMap.values()).filter(
+              (u) =>
+                !(
+                  u.userId &&
+                  presenceMap.get(u.userId) &&
+                  presenceMap.get(u.userId) !== "online"
+                ),
+            );
+            return { users };
+          },
+          15000,
+        );
+      } catch {
+        return { users: [] };
+      }
+    });
   }
 
   if (url.pathname === "/live/recent-players" && request.method === "GET") {
@@ -2342,45 +2458,38 @@ async function handleYukiRequest(request, env) {
       return publicJsonResponse(request, { users: [] });
     }
 
-    const users = await withCache(
-      Caches.social,
-      "recent-players-" + app,
-      async () => {
-        const result = await env.DB.prepare(
-          `SELECT data FROM analytics
-           WHERE json_extract(data, '$.event') = 'activity_start'
-             AND json_extract(data, '$.app') = ?
-           ORDER BY timestamp DESC
+    let users = [];
+    try {
+      users = await withCache(
+        Caches.social,
+        "recent-players-" + app,
+        async () => {
+          const result = await env.DB.prepare(
+            `SELECT user_id, name, app, game_title, game_icon, avatar_index, last_played_at
+           FROM recent_players
+           WHERE app = ?
+           ORDER BY last_played_at DESC
            LIMIT 200`,
-        )
-          .bind(app)
-          .all();
+          )
+            .bind(app)
+            .all();
 
-        const usersMap = new Map();
-        for (const row of result.results) {
-          try {
-            const d =
-              typeof row.data === "string" ? JSON.parse(row.data) : row.data;
-            if (!d.name) continue;
-            const key = d.userId || d.name;
-            if (!usersMap.has(key)) {
-              usersMap.set(key, {
-                userId: d.userId || null,
-                username: String(d.name).slice(0, 32),
-                appId: String(d.app || "").slice(0, 64),
-                gameTitle: String(d.gameTitle || "").slice(0, 128),
-                gameIcon: String(d.gameIcon || "").slice(0, 512),
-                avatarIndex:
-                  typeof d.avatarIndex === "number" ? d.avatarIndex : -1,
-                startedAt: d.timestamp,
-              });
-            }
-          } catch {}
-        }
-        return Array.from(usersMap.values());
-      },
-      60 * 1000,
-    );
+          return (result.results || []).map((row) => ({
+            userId: row.user_id || null,
+            username: String(row.name || "").slice(0, 32),
+            appId: String(row.app || "").slice(0, 64),
+            gameTitle: String(row.game_title || "").slice(0, 128),
+            gameIcon: String(row.game_icon || "").slice(0, 512),
+            avatarIndex:
+              typeof row.avatar_index === "number" ? row.avatar_index : -1,
+            startedAt: row.last_played_at,
+          }));
+        },
+        120000,
+      );
+    } catch {
+      users = [];
+    }
 
     return publicJsonResponse(request, { users });
   }
@@ -3649,10 +3758,21 @@ async function handleYukiRequest(request, env) {
     if (ipBlocked(env, clientIP)) {
       return jsonResponse({ error: "Forbidden" }, 403);
     }
-    await ensureSocialSchema(env);
-    return cachedJsonResponse(request, "discover", 30, () =>
-      withCache(Caches.social, "discover", () => fetchDiscoverData(env), 30000),
-    );
+    try {
+      await ensureSocialSchema(env);
+    } catch {}
+    return cachedJsonResponse(request, "discover", 120, async () => {
+      try {
+        return await withCache(
+          Caches.social,
+          "discover",
+          () => fetchDiscoverData(env),
+          120000,
+        );
+      } catch {
+        return { users: [] };
+      }
+    });
   }
 
   if (url.pathname === "/analytics" && request.method === "POST") {
@@ -3698,18 +3818,17 @@ async function handleYukiRequest(request, env) {
         event.durationMs >= 60000,
     );
 
-    const inserts = launchEvents.map((event) => {
-      if (event.app) event.app = normalizeApp(event.app);
-      const stored = { ...event };
-      delete stored.sessionAgeMs;
-      const id = crypto.randomUUID();
-      return env.DB.prepare(
-        "INSERT INTO analytics (id, daily_id, timestamp, data) VALUES (?, ?, ?, ?)",
-      ).bind(id, dailyId, timestamp, JSON.stringify(stored));
-    });
+    const inserts = [];
 
-    const socialStatements = [];
+    const socialStatements = presenceStatements(env, dailyId);
+    const nowMs = Date.now();
+    socialStatements.push(
+      env.DB.prepare("DELETE FROM app_launch_events WHERE ts < ?").bind(
+        nowMs - 5 * 60 * 1000,
+      ),
+    );
     for (const event of launchEvents) {
+      socialStatements.push(appLaunchStatement(env, event, dailyId, nowMs));
       const countApp =
         typeof event.app === "string" ? event.app.trim().toLowerCase() : "";
       if (countApp) {
@@ -3831,9 +3950,17 @@ async function handleYukiRequest(request, env) {
   }
 
   if (url.pathname === "/live" && request.method === "GET") {
-    return cachedJsonResponse(request, "live", 15, () =>
-      withCache(Caches.live, null, () => fetchLive(env), 15000),
-    );
+    return cachedJsonResponse(request, "live", 60, async () => {
+      try {
+        return await withCache(Caches.live, null, () => fetchLive(env), 60000);
+      } catch {
+        return {
+          active_users_5min: 0,
+          active_sessions: 0,
+          top_active_apps: [],
+        };
+      }
+    });
   }
 
   if (url.pathname === "/admin/live" && request.method === "GET") {
@@ -4061,9 +4188,7 @@ async function handleYukiRequest(request, env) {
   if (url.pathname === "/api/themes" && request.method === "GET") {
     try {
       await ensureThemesSchema(env);
-    } catch {
-      return jsonResponse({ error: "db not ready" }, 500);
-    }
+    } catch {}
     const rawPage = parseInt(url.searchParams.get("page") || "1");
     const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
     const rawPerPage = parseInt(url.searchParams.get("per_page") || "12");
@@ -4074,68 +4199,82 @@ async function handleYukiRequest(request, env) {
     if (!["top", "newest", "installs"].includes(sort)) sort = "top";
     const search = (url.searchParams.get("search") || "").slice(0, 100);
     const author = (url.searchParams.get("author") || "").slice(0, 32);
-    const result = await withCache(
-      Caches.themes,
-      "list|" + page + "|" + perPage + "|" + sort + "|" + search + "|" + author,
-      async () => {
-        const conditions = ["status = 'approved'"];
-        const params = [];
-        if (search) {
-          conditions.push(
-            "(name LIKE ? OR description LIKE ? OR author LIKE ?)",
-          );
-          const pattern = "%" + search + "%";
-          params.push(pattern, pattern, pattern);
-        }
-        if (author) {
-          conditions.push("author = ?");
-          params.push(author);
-        }
-        const where = conditions.join(" AND ");
-        const totalRow = await env.DB.prepare(
-          `SELECT COUNT(*) AS count FROM themes WHERE ${where}`,
-        )
-          .bind(...params)
-          .first();
-        let orderBy = "score DESC, installs DESC";
-        if (sort === "newest") orderBy = "created_at DESC";
-        if (sort === "installs") orderBy = "installs DESC";
-        const offset = (page - 1) * perPage;
-        const rows = await env.DB.prepare(
-          `SELECT id, name, description, author, icon, colors, effects, config, upvotes, downvotes, score, installs, created_at FROM themes WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
-        )
-          .bind(...params, perPage, offset)
-          .all();
-        const themes = rows.results.map((row) => {
-          let colors = {};
-          let effects = {};
-          let config = {};
-          try {
-            colors =
-              typeof row.colors === "string"
-                ? JSON.parse(row.colors)
-                : row.colors || {};
-          } catch {}
-          try {
-            effects =
-              typeof row.effects === "string"
-                ? JSON.parse(row.effects)
-                : row.effects || {};
-          } catch {}
-          try {
-            config =
-              typeof row.config === "string"
-                ? JSON.parse(row.config)
-                : row.config || {};
-          } catch {}
-          return { ...row, colors, effects, config };
-        });
-        const total = totalRow?.count || 0;
-        const pages = Math.max(1, Math.ceil(total / perPage));
-        return { themes, total, page, per_page: perPage, pages };
-      },
-      30000,
-    );
+    let result;
+    try {
+      result = await withCache(
+        Caches.themes,
+        "list|" +
+          page +
+          "|" +
+          perPage +
+          "|" +
+          sort +
+          "|" +
+          search +
+          "|" +
+          author,
+        async () => {
+          const conditions = ["status = 'approved'"];
+          const params = [];
+          if (search) {
+            conditions.push(
+              "(name LIKE ? OR description LIKE ? OR author LIKE ?)",
+            );
+            const pattern = "%" + search + "%";
+            params.push(pattern, pattern, pattern);
+          }
+          if (author) {
+            conditions.push("author = ?");
+            params.push(author);
+          }
+          const where = conditions.join(" AND ");
+          const totalRow = await env.DB.prepare(
+            `SELECT COUNT(*) AS count FROM themes WHERE ${where}`,
+          )
+            .bind(...params)
+            .first();
+          let orderBy = "score DESC, installs DESC";
+          if (sort === "newest") orderBy = "created_at DESC";
+          if (sort === "installs") orderBy = "installs DESC";
+          const offset = (page - 1) * perPage;
+          const rows = await env.DB.prepare(
+            `SELECT id, name, description, author, icon, colors, effects, config, upvotes, downvotes, score, installs, created_at FROM themes WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+          )
+            .bind(...params, perPage, offset)
+            .all();
+          const themes = rows.results.map((row) => {
+            let colors = {};
+            let effects = {};
+            let config = {};
+            try {
+              colors =
+                typeof row.colors === "string"
+                  ? JSON.parse(row.colors)
+                  : row.colors || {};
+            } catch {}
+            try {
+              effects =
+                typeof row.effects === "string"
+                  ? JSON.parse(row.effects)
+                  : row.effects || {};
+            } catch {}
+            try {
+              config =
+                typeof row.config === "string"
+                  ? JSON.parse(row.config)
+                  : row.config || {};
+            } catch {}
+            return { ...row, colors, effects, config };
+          });
+          const total = totalRow?.count || 0;
+          const pages = Math.max(1, Math.ceil(total / perPage));
+          return { themes, total, page, per_page: perPage, pages };
+        },
+        30000,
+      );
+    } catch {
+      result = { themes: [], total: 0, page, per_page: perPage, pages: 1 };
+    }
     return publicJsonResponse(request, result);
   }
 
@@ -4469,6 +4608,7 @@ function withCors(response) {
 
 export default {
   async fetch(request, env) {
+    if (env.TURSO_DB_URL) env = tursoEnv(env);
     try {
       try {
         if (env.DB && !DB_PAUSED) ensureAnalyticsIndexes(env).catch(() => {});
@@ -4481,6 +4621,30 @@ export default {
           : 500;
       return withCors(errorJsonResponse(error, status));
     }
+  },
+  async scheduled(event, env, ctx) {
+    if (env.TURSO_DB_URL) env = tursoEnv(env);
+    ctx.waitUntil(
+      (async () => {
+        try {
+          const dayMs = 24 * 60 * 60 * 1000;
+          await env.DB.prepare("DELETE FROM app_launch_events WHERE ts < ?")
+            .bind(Date.now() - dayMs)
+            .run();
+          await env.DB.prepare("DELETE FROM presence_pings WHERE last_seen < ?")
+            .bind(new Date(Date.now() - dayMs).toISOString())
+            .run();
+          await env.DB.prepare("DELETE FROM live_activity WHERE updated_at < ?")
+            .bind(new Date(Date.now() - 7 * dayMs).toISOString())
+            .run();
+          await env.DB.prepare(
+            "DELETE FROM recent_players WHERE last_played_at < ?",
+          )
+            .bind(Date.now() - 30 * dayMs)
+            .run();
+        } catch {}
+      })(),
+    );
   },
 };
 
