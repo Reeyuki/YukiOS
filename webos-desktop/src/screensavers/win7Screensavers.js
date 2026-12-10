@@ -363,25 +363,11 @@ const text3dSaver = {
   },
 };
 
-const blankSaver = {
-  id: "blank",
-  label: "Blank",
-  description: "A plain black screen",
-  desk: false,
-  init(view) {
-    view.ctx.clearRect(0, 0, view.W, view.H);
-  },
-  draw(view) {
-    view.ctx.clearRect(0, 0, view.W, view.H);
-  },
-};
-
 export const WIN7_SCREENSAVERS = [
   bubblesSaver,
   ribbonsSaver,
   mystifySaver,
   text3dSaver,
-  blankSaver,
 ];
 
 export function findWin7Screensaver(id) {
@@ -561,8 +547,8 @@ export function startDesktopScreensaverPreview(saverId, onStop) {
   stopChip.appendChild(stopIcon);
   stopChip.appendChild(document.createTextNode("Stop preview"));
   wrap.appendChild(canvas);
-  wrap.appendChild(stopChip);
   document.body.appendChild(wrap);
+  document.body.appendChild(stopChip);
   const mount = mountScreensaver(canvas, saver.id);
 
   function onKeydown(event) {
@@ -577,6 +563,7 @@ export function startDesktopScreensaverPreview(saverId, onStop) {
     saver,
     onStop: onStop || null,
     wrap,
+    chip: stopChip,
     mount,
     onKeydown,
     onChipClick,
@@ -593,6 +580,7 @@ export function stopDesktopScreensaverPreview() {
   document.removeEventListener("keydown", preview.onKeydown, true);
   preview.mount.destroy();
   preview.wrap.remove();
+  preview.chip?.remove();
   if (preview.onStop) preview.onStop();
 }
 
