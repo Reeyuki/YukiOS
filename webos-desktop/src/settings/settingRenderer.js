@@ -11,7 +11,17 @@ import {
   getCustomThemes,
   getSpecialThemes,
 } from "../shared/themeEngine.js";
-import { StorageKeys, os, MODES, bindEvent } from "../framework.js";
+import {
+  StorageKeys,
+  os,
+  MODES,
+  bindEvent,
+  APP_MANIFESTS,
+} from "../framework.js";
+import {
+  ANIMATION_OPTIONS,
+  ANIMATION_PRESETS,
+} from "../windowManager/animationCatalog.js";
 import {
   renderSelectMenu,
   getSelectMenuValue,
@@ -1522,6 +1532,23 @@ export function renderAppearanceSettings(s) {
     value: p.value,
     label: p.label,
   }));
+  const animationPresetOptions = [
+    { value: "custom", label: "Custom" },
+    ...ANIMATION_PRESETS.map((preset) => ({
+      value: preset.id,
+      label: preset.label,
+    })),
+  ];
+  const appAnimationOptions = APP_MANIFESTS.filter(
+    (manifest) => manifest.serviceKey,
+  ).map((manifest) => ({
+    value: manifest.serviceKey,
+    label: escapeHtml(manifest.title || manifest.serviceKey),
+  }));
+  const appAnimationKindOptions = (kind) => [
+    { value: "default", label: "Default (global)" },
+    ...(ANIMATION_OPTIONS[kind] || []),
+  ];
 
   return `
     <div id="pane-appearance" class="settings-category-pane">
@@ -1716,25 +1743,23 @@ export function renderAppearanceSettings(s) {
         <div class="settings-card-header"><i class="fas fa-wand-magic-sparkles"></i> Window Animations</div>
         <div class="settings-row">
           <div class="settings-label-group">
+            <span class="settings-label-title">Animation Preset</span>
+            <span class="settings-label-desc">Apply a preset to every window animation</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationPreset",
+            animationPresetOptions,
+            "custom",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
             <span class="settings-label-title">Open Animation</span>
             <span class="settings-label-desc">Effect when a window opens or is restored</span>
           </div>
           ${renderSelectMenu(
             "settingsOpenAnimation",
-            [
-              { value: "instant", label: "Instant (No Animation)" },
-              { value: "fade", label: "Fade In" },
-              { value: "scaleCenter", label: "Scale Center" },
-              { value: "scaleFromSource", label: "Scale From Taskbar" },
-              { value: "slideUp", label: "Slide Up" },
-              { value: "slideLeft", label: "Slide In From Left" },
-              { value: "slideRight", label: "Slide In From Right" },
-              { value: "glassBlurin", label: "Glass Blur Transition" },
-              { value: "elasticBounce", label: "Elastic Bounce" },
-              { value: "blurReveal", label: "Blur Reveal" },
-              { value: "perspective3D", label: "Perspective 3D" },
-              { value: "cornerUnfold", label: "Corner Unfold" },
-            ],
+            ANIMATION_OPTIONS.open,
             os.storage.get(StorageKeys.windowOpenAnimation) || "scaleCenter",
           )}
         </div>
@@ -1745,18 +1770,7 @@ export function renderAppearanceSettings(s) {
           </div>
           ${renderSelectMenu(
             "settingsCloseAnimation",
-            [
-              { value: "instant", label: "Instant (No Animation)" },
-              { value: "scaleDownCenter", label: "Scale Down Center" },
-              { value: "scaleToOrigin", label: "Scale to Taskbar Origin" },
-              { value: "zoomToDock", label: "Zoom to Dock (macOS)" },
-              { value: "fadeOut", label: "Fade Out Only" },
-              { value: "slideDown", label: "Slide Down Exit" },
-              { value: "burn", label: "Window Burn Close" },
-              { value: "shrinkToPoint", label: "Shrink to Point" },
-              { value: "dissolveBlur", label: "Dissolve with Blur" },
-              { value: "fallApart", label: "Fall Apart" },
-            ],
+            ANIMATION_OPTIONS.close,
             os.storage.get(StorageKeys.windowCloseAnimation) ||
               "scaleDownCenter",
           )}
@@ -1768,15 +1782,7 @@ export function renderAppearanceSettings(s) {
           </div>
           ${renderSelectMenu(
             "settingsMinimizeAnimation",
-            [
-              { value: "instant", label: "Instant (No Animation)" },
-              { value: "taskbarShrink", label: "Taskbar Shrink" },
-              { value: "dockZoomShrink", label: "Dock Zoom Shrink" },
-              { value: "magicLamp", label: "Magic Lamp Warp" },
-              { value: "fadeToTaskbar", label: "Fade to Taskbar" },
-              { value: "elasticStretch", label: "Elastic Stretch" },
-              { value: "spiralDown", label: "Spiral Down" },
-            ],
+            ANIMATION_OPTIONS.minimize,
             os.storage.get(StorageKeys.windowMinimizeAnimation) ||
               "taskbarShrink",
           )}
@@ -1788,14 +1794,7 @@ export function renderAppearanceSettings(s) {
           </div>
           ${renderSelectMenu(
             "settingsRestoreAnimation",
-            [
-              { value: "fromTaskbar", label: "From Taskbar" },
-              { value: "scaleCenter", label: "Scale Center" },
-              { value: "fade", label: "Fade In" },
-              { value: "slideUp", label: "Slide Up" },
-              { value: "genieFromDock", label: "Genie From Dock" },
-              { value: "instant", label: "Instant (No Animation)" },
-            ],
+            ANIMATION_OPTIONS.restore,
             os.storage.get(StorageKeys.windowRestoreAnimation) || "fromTaskbar",
           )}
         </div>
@@ -1815,6 +1814,94 @@ export function renderAppearanceSettings(s) {
             ],
             os.storage.get(StorageKeys.windowAnimationSpeed) || 1.0,
           )}
+        </div>
+        <div class="settings-row settings-row--stacked">
+          <div class="settings-label-group">
+            <span class="settings-label-title">Preview</span>
+            <span class="settings-label-desc">Play the current animations on a mock window</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px;">
+            <div id="settingsAnimationPreviewWindow" style="width:220px;height:140px;border:1px solid var(--glass-border);border-radius:8px;background:var(--glass);overflow:hidden;display:flex;flex-direction:column;">
+              <div style="display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--glass-border);background:var(--bg-secondary);">
+                <span style="width:10px;height:10px;border-radius:50%;background:var(--error);display:block;"></span>
+                <span style="width:10px;height:10px;border-radius:50%;background:var(--text-secondary);display:block;"></span>
+                <span style="width:10px;height:10px;border-radius:50%;background:var(--brand);display:block;"></span>
+                <span style="margin-left:6px;font-size:12px;color:var(--text-secondary);">Preview</span>
+              </div>
+              <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+                <div style="height:10px;width:100%;border-radius:5px;background:var(--glass-border);"></div>
+                <div style="height:10px;width:75%;border-radius:5px;background:var(--glass-border);"></div>
+                <div style="height:10px;width:55%;border-radius:5px;background:var(--glass-border);"></div>
+              </div>
+            </div>
+            <div id="settingsAnimationPreviewTarget" style="width:140px;height:30px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-secondary);">Taskbar</div>
+            <button class="settings-btn" id="settingsAnimationPreviewPlay"><i class="fas fa-play"></i> Play preview</button>
+          </div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">App</span>
+            <span class="settings-label-desc">Choose an app to override window animations</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationApp",
+            appAnimationOptions,
+            appAnimationOptions[0] ? appAnimationOptions[0].value : "",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">App Open Animation</span>
+            <span class="settings-label-desc">Override the global open animation for the selected app</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationAppOpen",
+            appAnimationKindOptions("open"),
+            "default",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">App Close Animation</span>
+            <span class="settings-label-desc">Override the global close animation for the selected app</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationAppClose",
+            appAnimationKindOptions("close"),
+            "default",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">App Minimize Animation</span>
+            <span class="settings-label-desc">Override the global minimize animation for the selected app</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationAppMinimize",
+            appAnimationKindOptions("minimize"),
+            "default",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">App Restore Animation</span>
+            <span class="settings-label-desc">Override the global restore animation for the selected app</span>
+          </div>
+          ${renderSelectMenu(
+            "settingsAnimationAppRestore",
+            appAnimationKindOptions("restore"),
+            "default",
+          )}
+        </div>
+        <div class="settings-row">
+          <div class="settings-label-group">
+            <span class="settings-label-title">Per-App Overrides</span>
+            <span class="settings-label-desc">Save or clear animation overrides for the selected app</span>
+          </div>
+          <div class="settings-button-group">
+            <button class="settings-btn" id="settingsAnimationAppSave"><i class="fas fa-save"></i> Save for app</button>
+            <button class="settings-btn" id="settingsAnimationAppClear"><i class="fas fa-times"></i> Clear overrides</button>
+          </div>
         </div>
         <div class="settings-row">
           <div class="settings-label-group">

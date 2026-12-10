@@ -147,31 +147,89 @@ function spring(bounce = 0.25, fallback = EASE.out) {
   return easing;
 }
 
-function getOpenAnim() {
-  return getRawSetting(
-    StorageKeys.windowOpenAnimation,
-    OPEN_ANIMATIONS.scaleFromSource,
+const APP_ANIM_KEY = StorageKeys.windowAppAnimations;
+const APP_ANIM_KINDS = ["open", "close", "minimize", "restore"];
+
+function readAppOverrides() {
+  try {
+    const raw = os.storage.get(APP_ANIM_KEY);
+    if (!raw) return {};
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function getAppOverride(win, kind) {
+  const appId = win?.dataset?.appId;
+  if (!appId) return null;
+  const value = readAppOverrides()[appId]?.[kind];
+  return value && value !== "default" ? value : null;
+}
+
+export function getAppAnimationOverrides() {
+  return readAppOverrides();
+}
+
+export function setAppAnimationOverride(appId, entry) {
+  if (!appId) return;
+  const all = readAppOverrides();
+  const clean = {};
+  for (const kind of APP_ANIM_KINDS) {
+    if (entry && entry[kind] && entry[kind] !== "default") {
+      clean[kind] = entry[kind];
+    }
+  }
+  if (Object.keys(clean).length) {
+    all[appId] = clean;
+  } else {
+    delete all[appId];
+  }
+  os.storage.set(APP_ANIM_KEY, JSON.stringify(all));
+}
+
+export function removeAppAnimationOverride(appId) {
+  setAppAnimationOverride(appId, null);
+}
+
+function getOpenAnim(win) {
+  return (
+    getAppOverride(win, "open") ||
+    getRawSetting(
+      StorageKeys.windowOpenAnimation,
+      OPEN_ANIMATIONS.scaleFromSource,
+    )
   );
 }
 
-function getCloseAnim() {
-  return getRawSetting(
-    StorageKeys.windowCloseAnimation,
-    CLOSE_ANIMATIONS.scaleDownCenter,
+function getCloseAnim(win) {
+  return (
+    getAppOverride(win, "close") ||
+    getRawSetting(
+      StorageKeys.windowCloseAnimation,
+      CLOSE_ANIMATIONS.scaleDownCenter,
+    )
   );
 }
 
-function getMinimizeAnim() {
-  return getRawSetting(
-    StorageKeys.windowMinimizeAnimation,
-    MINIMIZE_ANIMATIONS.taskbarShrink,
+function getMinimizeAnim(win) {
+  return (
+    getAppOverride(win, "minimize") ||
+    getRawSetting(
+      StorageKeys.windowMinimizeAnimation,
+      MINIMIZE_ANIMATIONS.taskbarShrink,
+    )
   );
 }
 
-function getRestoreAnim() {
-  return getRawSetting(
-    StorageKeys.windowRestoreAnimation,
-    RESTORE_ANIMATIONS.fromTaskbar,
+function getRestoreAnim(win) {
+  return (
+    getAppOverride(win, "restore") ||
+    getRawSetting(
+      StorageKeys.windowRestoreAnimation,
+      RESTORE_ANIMATIONS.fromTaskbar,
+    )
   );
 }
 
@@ -262,12 +320,15 @@ function getWinRadius(win) {
 function getTarget(win, scaleOverride = null) {
   const winRect = win.getBoundingClientRect();
   if (!winRect.width || !winRect.height) return null;
-  const dockRect = getDockItemRect(win);
-  const tbItem = dockRect ? null : $(`#taskbar-${win.id}`);
-  const rect = dockRect || (tbItem ? tbItem.getBoundingClientRect() : null);
+  const previewTarget = win._waPreviewTarget || null;
+  const dockRect = previewTarget ? null : getDockItemRect(win);
+  const tbItem = previewTarget || dockRect ? null : $(`#taskbar-${win.id}`);
+  const rect = previewTarget
+    ? previewTarget.getBoundingClientRect()
+    : dockRect || (tbItem ? tbItem.getBoundingClientRect() : null);
   if (!rect || (!rect.width && !rect.height)) return null;
 
-  const pos = getTaskbarPosition();
+  const pos = win._waPreviewPos || getTaskbarPosition();
   const vertical = pos === "bottom" || pos === "top";
   const dx = rect.left + rect.width / 2 - (winRect.left + winRect.width / 2);
   const dy = rect.top + rect.height / 2 - (winRect.top + winRect.height / 2);
@@ -1023,11 +1084,11 @@ function buildSpec(mode, win, isRestoring) {
     const instantName =
       mode === "open"
         ? isRestoring
-          ? getRestoreAnim()
-          : getOpenAnim()
+          ? getRestoreAnim(win)
+          : getOpenAnim(win)
         : mode === "minimize"
-          ? getMinimizeAnim()
-          : getCloseAnim();
+          ? getMinimizeAnim(win)
+          : getCloseAnim(win);
     if (instantName === "instant") return null;
     return mode === "open"
       ? S(fadeInFrames(), 140, EASE.outSoft)
@@ -1035,11 +1096,11 @@ function buildSpec(mode, win, isRestoring) {
   }
   if (mode === "open") {
     return isRestoring
-      ? restoreSpec(getRestoreAnim(), win)
-      : openSpec(getOpenAnim(), win);
+      ? restoreSpec(getRestoreAnim(win), win)
+      : openSpec(getOpenAnim(win), win);
   }
-  if (mode === "minimize") return minimizeSpec(getMinimizeAnim(), win);
-  return closeSpec(getCloseAnim(), win);
+  if (mode === "minimize") return minimizeSpec(getMinimizeAnim(win), win);
+  return closeSpec(getCloseAnim(win), win);
 }
 
 function captureCurrentVisual(win) {
@@ -1222,7 +1283,7 @@ export function animateWindowClose(win, onDone) {
     onDone?.();
   };
 
-  const selected = getCloseAnim();
+  const selected = getCloseAnim(win);
 
   if (selected === CLOSE_ANIMATIONS.fallApart && !prefersReducedMotion()) {
     win.style.pointerEvents = "none";
@@ -1266,6 +1327,250 @@ export function animateWindowClose(win, onDone) {
   animation.onfinish = finishOnce;
   animation.oncancel = finishOnce;
   setTimeout(finishOnce, duration + 200);
+}
+
+const FLIP_MIN_DELTA = 2;
+let lastViewportResize = 0;
+let flipGuardsInstalled = false;
+
+export function isWindowInteracting(win) {
+  const body = document.body;
+  return (
+    win.classList.contains("dragging") ||
+    body.classList.contains("is-dragging") ||
+    body.classList.contains("is-resizing")
+  );
+}
+
+function readLayoutRect(win) {
+  return {
+    left: win.offsetLeft,
+    top: win.offsetTop,
+    width: win.offsetWidth,
+    height: win.offsetHeight,
+  };
+}
+
+function rectChanged(a, b) {
+  return (
+    Math.abs(a.left - b.left) > FLIP_MIN_DELTA ||
+    Math.abs(a.top - b.top) > FLIP_MIN_DELTA ||
+    Math.abs(a.width - b.width) > FLIP_MIN_DELTA ||
+    Math.abs(a.height - b.height) > FLIP_MIN_DELTA
+  );
+}
+
+function canFlip(win) {
+  if (isPerformanceMode() || prefersReducedMotion()) return false;
+  if (!win.isConnected || win.style.display === "none" || !win.offsetWidth) {
+    return false;
+  }
+  return !win
+    .getAnimations()
+    .some(
+      (a) =>
+        (a.id === "window-state" || a.id === "window-close") &&
+        a.playState === "running",
+    );
+}
+
+function visualRectFrom(win, base) {
+  const running = win
+    .getAnimations()
+    .find((a) => a.id === "window-flip" && a.playState === "running");
+  if (!running) return base;
+  const m = new DOMMatrix(getComputedStyle(win).transform);
+  return {
+    left: base.left + m.e,
+    top: base.top + m.f,
+    width: base.width * m.a,
+    height: base.height * m.d,
+  };
+}
+
+function cancelFlips(win) {
+  win.getAnimations().forEach((a) => {
+    if (a.id === "window-flip") a.cancel();
+  });
+}
+
+function playFlip(win, from, to) {
+  if (!from.width || !from.height || !to.width || !to.height) return;
+  cancelFlips(win);
+  releaseWindow(win, false);
+  win._flipSkipUntil = performance.now() + 60;
+
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  const sx = from.width / to.width;
+  const sy = from.height / to.height;
+  const distance =
+    Math.hypot(dx, dy) + Math.hypot(from.width - to.width, from.height - to.height);
+  const duration = clamp(220 + distance * 0.25, 240, 420) * getAnimationSpeed();
+
+  win.style.transformOrigin = "0px 0px";
+  win._waOrigin = true;
+  win.style.willChange = "transform";
+
+  const animation = win.animate(
+    [
+      {
+        transform: `translate(${fmt(dx)}px, ${fmt(dy)}px) scale(${fmt(sx)}, ${fmt(sy)})`,
+      },
+      { transform: "translate(0px, 0px) scale(1, 1)" },
+    ],
+    { duration: Math.max(60, duration), easing: EASE.out },
+  );
+  animation.id = "window-flip";
+  animation.onfinish = () => {
+    releaseWindow(win, false);
+  };
+}
+
+export function animateWindowRectChange(win, mutate) {
+  if (!win) return mutate?.();
+  const eligible = canFlip(win);
+  const before = eligible ? visualRectFrom(win, readLayoutRect(win)) : null;
+  win._flipSkipUntil = performance.now() + 80;
+  const result = mutate?.();
+  const after = readLayoutRect(win);
+  win._flipLast = after;
+  if (before && rectChanged(before, after)) playFlip(win, before, after);
+  return result;
+}
+
+function installFlipGuards() {
+  if (flipGuardsInstalled) return;
+  flipGuardsInstalled = true;
+  window.addEventListener(
+    "resize",
+    () => {
+      lastViewportResize = performance.now();
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "pointerup",
+    () => {
+      requestAnimationFrame(() => {
+        document.querySelectorAll(".window").forEach((w) => {
+          if (w._flipObserver && w._flipLast === null && !isWindowInteracting(w)) {
+            w._flipLast = readLayoutRect(w);
+          }
+        });
+      });
+    },
+    true,
+  );
+}
+
+function onGeometryMutation(win) {
+  const t = performance.now();
+  if (win._flipSkipUntil && t < win._flipSkipUntil) {
+    win._flipLast = readLayoutRect(win);
+    return;
+  }
+  if (isWindowInteracting(win)) {
+    win._flipLast = null;
+    return;
+  }
+  const now = readLayoutRect(win);
+  const last = win._flipLast;
+  win._flipLast = now;
+  if (!last || !last.width || !last.height || !now.width || !now.height) return;
+  if (t < win._flipReadyAt) return;
+  if (!rectChanged(last, now)) return;
+  const burst = t - (win._flipGeoAt || 0) < 90;
+  win._flipGeoAt = t;
+  if (burst) {
+    cancelFlips(win);
+    releaseWindow(win, false);
+    return;
+  }
+  if (t - lastViewportResize < 250 || !canFlip(win)) return;
+  playFlip(win, visualRectFrom(win, last), now);
+}
+
+export function watchWindowGeometry(win) {
+  if (!win || win._flipObserver) return;
+  installFlipGuards();
+  win._flipLast = null;
+  win._flipReadyAt = performance.now() + 500;
+  const observer = new MutationObserver(() => onGeometryMutation(win));
+  observer.observe(win, {
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
+  win._flipObserver = observer;
+  requestAnimationFrame(() => {
+    if (win._flipLast === null && !isWindowInteracting(win)) {
+      win._flipLast = readLayoutRect(win);
+    }
+  });
+}
+
+export function previewWindowAnimation(
+  el,
+  kind,
+  anim,
+  { targetEl = null, pos = "bottom", speed = 1, reset = true } = {},
+) {
+  return new Promise((resolve) => {
+    if (!el) {
+      resolve();
+      return;
+    }
+    el.getAnimations().forEach((a) => a.cancel());
+    releaseWindow(el, false);
+    el.style.visibility = "";
+    el._waPreviewTarget = targetEl;
+    el._waPreviewPos = pos;
+
+    const builders = {
+      open: openSpec,
+      restore: restoreSpec,
+      minimize: minimizeSpec,
+      close: closeSpec,
+    };
+    const spec = builders[kind] ? builders[kind](anim, el) : null;
+    const exiting = kind === "minimize" || kind === "close";
+
+    if (!spec) {
+      if (exiting) {
+        el.style.visibility = "hidden";
+        setTimeout(() => {
+          if (reset) el.style.visibility = "";
+          resolve();
+        }, 420);
+      } else {
+        resolve();
+      }
+      return;
+    }
+
+    prepareWindow(el, spec, false);
+    const animation = el.animate(spec.frames, {
+      duration: Math.max(60, spec.duration * (speed > 0 ? speed : 1)),
+      easing: spec.easing,
+      fill: "forwards",
+    });
+    animation.id = "window-preview";
+    animation.oncancel = () => resolve();
+    animation.onfinish = () => {
+      releaseWindow(el, false);
+      if (!exiting) {
+        animation.cancel();
+        return;
+      }
+      setTimeout(
+        () => {
+          if (reset) animation.cancel();
+          resolve();
+        },
+        reset ? 420 : 0,
+      );
+    };
+  });
 }
 
 export function animateWindowShake(win) {

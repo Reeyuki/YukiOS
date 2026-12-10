@@ -109,6 +109,7 @@ export const StorageKeys = {
   windowMinimizeAnimation: "yukiOS_window_minimize_animation",
   windowRestoreAnimation: "yukiOS_window_restore_animation",
   windowAnimationSpeed: "yukiOS_window_animation_speed",
+  windowAppAnimations: "yukiOS_window_app_animations",
   clickBubbleFeedback: "yukiOS_click_bubble_feedback",
   wobblyWindows: "yukiOS_wobbly_windows",
   wobbleSpringK: "yukiOS_wobble_spring_k",

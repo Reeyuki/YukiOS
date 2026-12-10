@@ -1,0 +1,16 @@
+{
+  "date": "December 10, 2026",
+  "label": "Window Animations",
+  "sections": [
+    {
+      "icon": "fas fa-wand-magic-sparkles",
+      "title": "Window Animations",
+      "items": [
+        ["fas fa-expand", "Smooth Maximize and Snap", "Maximize, unmaximize and snap transitions animate smoothly with transform based motion."],
+        ["fas fa-layer-group", "Animation Presets", "Animation presets set open, close, minimize and restore effects together."],
+        ["fas fa-gamepad", "Per App Overrides", "Per app animation overrides let terminals and editors use their own effects."],
+        ["fas fa-play", "Live Preview", "Live preview plays the selected window animation inside Settings."]
+      ]
+    }
+  ]
+}

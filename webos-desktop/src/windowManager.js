@@ -8,6 +8,7 @@ import { bus, BusEvents } from "./core/EventBus.js";
 import {
   initClickBubble,
   animateWindowOpen,
+  watchWindowGeometry,
 } from "./windowManager/AnimationSystem.js";
 import { InputHandler } from "./windowManager/InputHandler.js";
 import { LayoutManager } from "./windowManager/LayoutManager.js";
@@ -458,6 +459,7 @@ export class WindowManager {
     this.onTilingWindowCreated(winId);
     if (opts.autoFocus !== false) this.bringToFront(win);
     if (!win.id.startsWith("scramjet-window-")) {
+      watchWindowGeometry(win);
       requestAnimationFrame(() => animateWindowOpen(win));
     }
     if (opts.bindControls !== false && !win.id.startsWith("scramjet-window-"))

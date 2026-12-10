@@ -71,7 +71,17 @@ import {
 import { taskbarPositionManager } from "../desktopui/taskbarPositionManager.js";
 import { getWispUrl, isEpoxyOnlyWisp } from "../shared/wispConfig.js";
 import { getStoredCustomColors } from "../shared/customColorsDialog.js";
-import { applyAnimationSettings } from "../windowManager/AnimationSystem.js";
+import {
+  applyAnimationSettings,
+  previewWindowAnimation,
+  getAppAnimationOverrides,
+  setAppAnimationOverride,
+  removeAppAnimationOverride,
+} from "../windowManager/AnimationSystem.js";
+import {
+  ANIMATION_DEFAULTS,
+  ANIMATION_PRESETS,
+} from "../windowManager/animationCatalog.js";
 import { getResolutionLabel } from "../resolution/resolutionManager.js";
 import { downloadPage } from "../utils/utils.js";
 import {
@@ -1308,6 +1318,159 @@ export function bindAppearanceCategory(
         StorageKeys.windowAnimationSpeed,
         getSelectMenuValue("settingsAnimationSpeed", win),
       );
+      showSaved();
+    });
+  }
+
+  const animationKinds = ["open", "close", "minimize", "restore"];
+  const globalAnimationSelectIds = {
+    open: "settingsOpenAnimation",
+    close: "settingsCloseAnimation",
+    minimize: "settingsMinimizeAnimation",
+    restore: "settingsRestoreAnimation",
+  };
+  const globalAnimationStorageKeys = {
+    open: StorageKeys.windowOpenAnimation,
+    close: StorageKeys.windowCloseAnimation,
+    minimize: StorageKeys.windowMinimizeAnimation,
+    restore: StorageKeys.windowRestoreAnimation,
+  };
+  const appAnimationSelectIds = {
+    open: "settingsAnimationAppOpen",
+    close: "settingsAnimationAppClose",
+    minimize: "settingsAnimationAppMinimize",
+    restore: "settingsAnimationAppRestore",
+  };
+
+  const previewWindowTarget = $("#settingsAnimationPreviewWindow", win);
+  const previewTaskbarTarget = $("#settingsAnimationPreviewTarget", win);
+  const previewPlayButton = $("#settingsAnimationPreviewPlay", win);
+  let previewPlaying = false;
+  const playAnimationPreview = async () => {
+    if (previewPlaying || !previewWindowTarget || !previewTaskbarTarget)
+      return;
+    previewPlaying = true;
+    try {
+      const previewSpeed =
+        Number(
+          getSelectMenuValue("settingsAnimationSpeed", win) ||
+            os.storage.get(StorageKeys.windowAnimationSpeed),
+        ) || ANIMATION_DEFAULTS.speed;
+      const currentAnimations = {};
+      animationKinds.forEach((kind) => {
+        currentAnimations[kind] =
+          getSelectMenuValue(globalAnimationSelectIds[kind], win) ||
+          os.storage.get(globalAnimationStorageKeys[kind]) ||
+          ANIMATION_DEFAULTS[kind];
+      });
+      for (const kind of ["open", "minimize", "restore", "close"]) {
+        await previewWindowAnimation(
+          previewWindowTarget,
+          kind,
+          currentAnimations[kind],
+          {
+            targetEl: previewTaskbarTarget,
+            pos: "bottom",
+            speed: previewSpeed,
+            reset: true,
+          },
+        );
+      }
+    } finally {
+      previewPlaying = false;
+    }
+  };
+
+  if (previewPlayButton) {
+    bindEvent(previewPlayButton, "click", () => {
+      playAnimationPreview();
+    });
+  }
+
+  animationKinds.forEach((kind) => {
+    const animSelect = $(`#${globalAnimationSelectIds[kind]}`, win);
+    if (animSelect) {
+      bindEvent(animSelect, "change", () => {
+        playAnimationPreview();
+      });
+    }
+  });
+
+  const animationPresetSelect = $("#settingsAnimationPreset", win);
+  if (animationPresetSelect) {
+    setSelectMenuValue("settingsAnimationPreset", "custom", win);
+    bindEvent(animationPresetSelect, "change", () => {
+      const presetId = getSelectMenuValue("settingsAnimationPreset", win);
+      const preset = ANIMATION_PRESETS.find((item) => item.id === presetId);
+      if (!preset) return;
+      animationKinds.forEach((kind) => {
+        setSelectMenuValue(globalAnimationSelectIds[kind], preset[kind], win);
+        os.storage.set(
+          globalAnimationStorageKeys[kind],
+          getSelectMenuValue(globalAnimationSelectIds[kind], win),
+        );
+      });
+      setSelectMenuValue("settingsAnimationSpeed", preset.speed, win);
+      os.storage.set(
+        StorageKeys.windowAnimationSpeed,
+        getSelectMenuValue("settingsAnimationSpeed", win),
+      );
+      showSaved();
+      playAnimationPreview();
+    });
+  }
+
+  const animationAppSelect = $("#settingsAnimationApp", win);
+  const loadAppAnimationOverrides = () => {
+    const appId = getSelectMenuValue("settingsAnimationApp", win);
+    const overrides = appId ? getAppAnimationOverrides()[appId] || {} : {};
+    animationKinds.forEach((kind) => {
+      setSelectMenuValue(
+        appAnimationSelectIds[kind],
+        overrides[kind] || "default",
+        win,
+      );
+    });
+  };
+  if (animationAppSelect) {
+    const selectedAppOption =
+      $(".select-menu__option.selected", animationAppSelect) ||
+      $(".select-menu__option", animationAppSelect);
+    if (selectedAppOption) {
+      setSelectMenuValue(
+        "settingsAnimationApp",
+        selectedAppOption.dataset.value,
+        win,
+      );
+    }
+    loadAppAnimationOverrides();
+    bindEvent(animationAppSelect, "change", loadAppAnimationOverrides);
+  }
+
+  const saveAppAnimationButton = $("#settingsAnimationAppSave", win);
+  if (saveAppAnimationButton) {
+    bindEvent(saveAppAnimationButton, "click", () => {
+      const appId = getSelectMenuValue("settingsAnimationApp", win);
+      if (!appId) return;
+      const entry = {};
+      animationKinds.forEach((kind) => {
+        entry[kind] =
+          getSelectMenuValue(appAnimationSelectIds[kind], win) || "default";
+      });
+      setAppAnimationOverride(appId, entry);
+      showSaved();
+    });
+  }
+
+  const clearAppAnimationButton = $("#settingsAnimationAppClear", win);
+  if (clearAppAnimationButton) {
+    bindEvent(clearAppAnimationButton, "click", () => {
+      const appId = getSelectMenuValue("settingsAnimationApp", win);
+      if (!appId) return;
+      removeAppAnimationOverride(appId);
+      animationKinds.forEach((kind) => {
+        setSelectMenuValue(appAnimationSelectIds[kind], "default", win);
+      });
       showSaved();
     });
   }

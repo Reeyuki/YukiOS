@@ -11,6 +11,7 @@ import { FileKind } from "../shared/fileKindDetector.js";
 import { $, setStyle, createElement } from "../shared/domUtils.js";
 import { BaseApp, os, ServiceKeys } from "../framework.js";
 import { buildWindowHeader } from "../shared/windowHeader.js";
+import { animateWindowShake } from "../windowManager/AnimationSystem.js";
 import { KeybindManager } from "../keybindManager.js";
 export class MonacoApp extends BaseApp {
   constructor(os) {
@@ -1116,6 +1117,7 @@ export class MonacoApp extends BaseApp {
           `"${editorData.title}" has unsaved changes. Close anyway?`,
         ))
       ) {
+        animateWindowShake(this.currentWindow);
         return;
       }
     }
@@ -1290,6 +1292,7 @@ export class MonacoApp extends BaseApp {
               `${dirtyTabs.length} tab(s) have unsaved changes. Close window anyway?`,
             ))
           ) {
+            animateWindowShake(win);
             return;
           }
         }
