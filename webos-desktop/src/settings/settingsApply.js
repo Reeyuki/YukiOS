@@ -231,8 +231,15 @@ function handleMikuPointerMove(event) {
     if (sprite) sprite.className = `miku-sprite miku-sprite--${role}`;
   }
   const hotspot = MIKU_HOTSPOTS[role];
+  const scaleMatch = document.documentElement.style.transform.match(
+    /scale\(([^,)]+)(?:,\s*([^)]+))?\)/,
+  );
+  const scaleX = scaleMatch ? parseFloat(scaleMatch[1]) || 1 : 1;
+  const scaleY = scaleMatch
+    ? parseFloat(scaleMatch[2] ?? scaleMatch[1]) || 1
+    : 1;
   mikuFollowerEl.style.opacity = "1";
-  mikuFollowerEl.style.transform = `translate(${event.clientX - hotspot[0]}px, ${event.clientY - hotspot[1]}px)`;
+  mikuFollowerEl.style.transform = `translate(${event.clientX / scaleX - hotspot[0]}px, ${event.clientY / scaleY - hotspot[1]}px)`;
 }
 
 function syncMikuAnimation() {
