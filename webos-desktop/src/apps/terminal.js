@@ -1993,7 +1993,7 @@ export class TerminalApp extends BaseApp {
     overlay.style.width = "100vw";
     overlay.style.height = "100vh";
     overlay.style.background = "#000";
-    overlay.style.zIndex = "999999";
+    overlay.style.zIndex = "91000";
     overlay.style.opacity = "0";
     overlay.style.transition = "opacity 0.6s ease-in";
     overlay.style.pointerEvents = "none";
@@ -4817,9 +4817,7 @@ export class TerminalApp extends BaseApp {
     for (const name of this.commandRegistry.getNames()) {
       if (listed.has(name) || this.commands[name]) continue;
       const entry = this.commandRegistry.get(name);
-      await this.print(
-        `  ${name.padEnd(10)} - ${entry?.description ?? ""}`,
-      );
+      await this.print(`  ${name.padEnd(10)} - ${entry?.description ?? ""}`);
     }
     await this.print("Available commands:");
     for (const [cmd, desc] of cmds) {

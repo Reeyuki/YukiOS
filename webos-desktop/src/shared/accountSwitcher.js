@@ -58,7 +58,7 @@ export function showAccountSwitchDialog(container, onSwitch) {
   dialog.className = "deck-account-dialog";
   dialog.style.position = "fixed";
   dialog.style.inset = "0";
-  dialog.style.zIndex = "999999";
+  dialog.style.zIndex = "91000";
   dialog.style.display = "flex";
   dialog.style.alignItems = "center";
   dialog.style.justifyContent = "center";

@@ -1128,7 +1128,7 @@ body.pane-resizing {
 .explorer-confirmation-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999999;
+  z-index: 94000;
   background: var(--overlay-bg);
   display: flex;
   align-items: center;

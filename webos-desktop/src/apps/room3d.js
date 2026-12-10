@@ -82,7 +82,7 @@ export class Room3DApp extends BaseApp {
   async open(opts = {}) {
     const overlay = createElement("div");
     overlay.style.cssText =
-      "position:fixed;inset:0;z-index:999999;background:#000;opacity:0;transition:opacity 0.4s ease";
+      "position:fixed;inset:0;z-index:91000;background:#000;opacity:0;transition:opacity 0.4s ease";
     document.body.appendChild(overlay);
 
     SystemUtilities.disableVantaWallpaper();
@@ -113,7 +113,7 @@ export class Room3DApp extends BaseApp {
     const overlay = createElement("div");
     overlay.id = "room3d-system-overlay";
     overlay.style.cssText =
-      "position:fixed;inset:0;z-index:999999;background:#000;opacity:0;transition:opacity 0.4s ease";
+      "position:fixed;inset:0;z-index:91000;background:#000;opacity:0;transition:opacity 0.4s ease";
     document.body.appendChild(overlay);
 
     SystemUtilities.disableVantaWallpaper();

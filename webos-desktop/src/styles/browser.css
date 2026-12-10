@@ -937,7 +937,7 @@
   position: fixed;
   inset: 0;
   background: var(--overlay-bg);
-  z-index: 999999;
+  z-index: 91000;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1347,8 +1347,7 @@ export function bindAppearanceCategory(
   const previewPlayButton = $("#settingsAnimationPreviewPlay", win);
   let previewPlaying = false;
   const playAnimationPreview = async () => {
-    if (previewPlaying || !previewWindowTarget || !previewTaskbarTarget)
-      return;
+    if (previewPlaying || !previewWindowTarget || !previewTaskbarTarget) return;
     previewPlaying = true;
     try {
       const previewSpeed =
@@ -2083,7 +2082,7 @@ function showResolutionCountdown(win, resolutionLabel) {
     const overlay = createElement("div", {
       className: "explorer-confirmation-overlay",
       styles: {
-        zIndex: "999999",
+        zIndex: "91000",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",

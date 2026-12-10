@@ -59,7 +59,7 @@ export function openCustomColorsDialog(initialColors = null) {
   const seed = initialColors || getStoredCustomColors() || {};
   const overlay = createElement("div");
   overlay.className = "explorer-confirmation-overlay";
-  overlay.style.zIndex = "999999";
+  overlay.style.zIndex = "91000";
 
   const dialog = createElement("div");
   dialog.className = "overlay-dialog";

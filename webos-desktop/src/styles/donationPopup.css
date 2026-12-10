@@ -1,7 +1,7 @@
 .donation-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: 90000;
   background: var(--overlay-bg);
   display: flex;
   align-items: center;

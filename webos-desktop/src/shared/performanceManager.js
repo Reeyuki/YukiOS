@@ -376,7 +376,7 @@ class PerformanceManager {
         position: "fixed",
         bottom: "70px",
         right: "20px",
-        zIndex: "100001",
+        zIndex: "90500",
         display: "flex",
         alignItems: "center",
         gap: "12px",

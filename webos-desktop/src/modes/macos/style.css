@@ -755,7 +755,7 @@ html[data-theme].mac-mode .network-settings-btn:hover {
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
     sans-serif;
   font-size: 13px;
-  z-index: 999999;
+  z-index: 91000;
   animation: macMenuIn 0.13s ease-out;
 }
 

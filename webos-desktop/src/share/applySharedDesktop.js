@@ -8,7 +8,7 @@ function showCard(data, onApply, onDismiss) {
   root.setAttribute("aria-modal", "true");
   root.setAttribute("aria-label", "Apply shared desktop");
   root.style.cssText =
-    "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px;";
+    "position:fixed;inset:0;z-index:97000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px;";
   const chips = labels
     .map(
       (l) =>

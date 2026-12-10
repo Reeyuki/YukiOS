@@ -941,7 +941,7 @@
 
 .file-tooltip {
   position: fixed;
-  z-index: 999999;
+  z-index: 91000;
   background: rgba(15, 15, 20, 0.75);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);

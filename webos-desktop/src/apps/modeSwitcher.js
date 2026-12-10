@@ -86,7 +86,7 @@ function runSwitcher() {
     styles: {
       position: "fixed",
       inset: "0",
-      zIndex: "2147483000",
+      zIndex: "97000",
       background: "transparent",
       backdropFilter: "none",
       pointerEvents: "auto",

@@ -148,7 +148,7 @@
 .sc-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: 91000;
   cursor: crosshair;
   display: flex;
   align-items: center;
@@ -181,7 +181,7 @@
   padding: 10px 20px;
   color: var(--text-secondary);
   font-size: 13px;
-  z-index: 100000;
+  z-index: 90000;
   display: flex;
   align-items: center;
   gap: 16px;

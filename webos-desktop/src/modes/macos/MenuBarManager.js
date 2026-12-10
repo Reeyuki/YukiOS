@@ -631,7 +631,7 @@ const ACTION_MAP = {
         focused.style.zIndex = "";
       } else {
         focused.classList.add("always-on-top");
-        focused.style.zIndex = "999999";
+        focused.style.zIndex = "91000";
       }
     }
   },

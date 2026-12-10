@@ -97,7 +97,7 @@ function impactFlash() {
   try {
     const node = createElement("div", { className: "stk-impact-flash" });
     node.style.cssText =
-      "position:fixed;left:0;top:0;width:100vw;height:100vh;background:#fff;pointer-events:none;z-index:2147483600;";
+      "position:fixed;left:0;top:0;width:100vw;height:100vh;background:#fff;pointer-events:none;z-index:97500;";
     document.body.appendChild(node);
     if (!node.animate) {
       setTimeout(() => node.remove(), 120);
@@ -158,7 +158,7 @@ function buildShards(x, y) {
       url +
       '");background-size:100% 100%;background-repeat:no-repeat;clip-path:polygon(' +
       cut.poly +
-      ");z-index:2147483000;will-change:transform;filter:drop-shadow(0 0 2px rgba(255,255,255,.75));";
+      ");z-index:97000;will-change:transform;filter:drop-shadow(0 0 2px rgba(255,255,255,.75));";
     try {
       host.appendChild(node);
     } catch {}

@@ -344,7 +344,7 @@
 .sc-listening-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: 91000;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(8px);
   display: flex;
@@ -526,7 +526,7 @@
 .sc-custom-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: 91000;
   background: rgba(0, 0, 0, 0.6);
   backdrop-filter: blur(8px);
   display: flex;

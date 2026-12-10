@@ -510,7 +510,7 @@
 
 .taskbar-preview {
   position: fixed;
-  z-index: 100000;
+  z-index: 90000;
   width: 240px;
   border-radius: var(--r-lg);
   background: var(--surface-2);
@@ -2769,7 +2769,7 @@ html.chromeos-mode .network-settings-btn:hover {
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
     sans-serif;
   font-size: 13px;
-  z-index: 999999;
+  z-index: 91000;
   animation: macMenuIn 0.13s ease-out;
 }
 

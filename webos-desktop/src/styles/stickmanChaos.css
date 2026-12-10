@@ -889,7 +889,7 @@ html[data-theme="light"] .stk-jet-flame {
 .stk-freeze-flash {
   position: fixed;
   inset: 0;
-  z-index: 2147482900;
+  z-index: 96800;
   pointer-events: none;
   background: rgba(255, 255, 255, 0.9);
   opacity: 0;

@@ -1,7 +1,7 @@
 .session-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999999;
+  z-index: 91000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -349,7 +349,7 @@
 .avatar-edit-modal {
   position: fixed;
   inset: 0;
-  z-index: 9999999;
+  z-index: 94000;
   display: none;
   align-items: center;
   justify-content: center;
@@ -592,7 +592,7 @@
   position: fixed;
   inset: 0;
   background: #000;
-  z-index: 999999;
+  z-index: 91000;
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -606,7 +606,7 @@
 .sleep-wake-layer {
   position: fixed;
   inset: 0;
-  z-index: 1000000;
+  z-index: 92000;
   pointer-events: auto;
 }
 
@@ -1116,7 +1116,7 @@
 .session-settings-modal {
   position: fixed;
   inset: 0;
-  z-index: 9999999;
+  z-index: 94000;
   display: none;
   align-items: center;
   justify-content: center;

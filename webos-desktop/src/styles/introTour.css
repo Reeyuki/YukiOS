@@ -8,14 +8,14 @@
 .intro-tour-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2147484000;
+  z-index: 99000;
   pointer-events: none;
 }
 
 .intro-tour-dim {
   position: fixed;
   inset: 0;
-  z-index: 2147483000;
+  z-index: 97000;
   pointer-events: auto;
   background: var(--intro-tour-dim);
   clip-path: inset(0 0 0 0);

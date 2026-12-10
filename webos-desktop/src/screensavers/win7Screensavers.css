@@ -99,7 +99,7 @@
 .win7-saver-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000001;
+  z-index: 93000;
   overflow: hidden;
 }
 
@@ -151,7 +151,7 @@
 
 .win7-saver-stop-chip {
   position: fixed;
-  z-index: 1000000;
+  z-index: 92000;
   left: 50%;
   transform: translateX(-50%);
   bottom: 64px;

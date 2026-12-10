@@ -115,7 +115,7 @@ export function showAdConsentBanner() {
     const bar = document.createElement("div");
     bar.setAttribute(
       "style",
-      "position:fixed;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));z-index:2147483000;background:rgba(18,19,22,.94);color:#e6e3dc;border:1px solid #26272b;border-radius:2px;padding:12px 14px;font:13px/1.45 sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4)",
+      "position:fixed;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));z-index:97000;background:rgba(18,19,22,.94);color:#e6e3dc;border:1px solid #26272b;border-radius:2px;padding:12px 14px;font:13px/1.45 sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.4)",
     );
     const msg = document.createElement("span");
     msg.textContent =
@@ -281,7 +281,7 @@ export function buildGameAdBannerHtml(key) {
   <div id="yukios-game-ad-slot"></div>
 </div>
 <style>
-#yukios-game-ad-banner{position:fixed;top:0;left:0;right:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;background:rgba(16,16,22,0.92);border-bottom:1px solid rgba(255,255,255,0.08);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+#yukios-game-ad-banner{position:fixed;top:0;left:0;right:0;z-index:98000;display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;background:rgba(16,16,22,0.92);border-bottom:1px solid rgba(255,255,255,0.08);font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
 #yukios-game-ad-banner .yukios-game-ad-label{font-size:11px;color:rgba(255,255,255,0.6);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
 #yukios-game-ad-banner .yukios-game-ad-close{position:absolute;top:8px;right:8px;border:none;background:rgba(255,255,255,0.1);color:#fff;width:24px;height:24px;border-radius:6px;cursor:pointer;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
 #yukios-game-ad-banner .yukios-game-ad-close:hover{background:rgba(255,255,255,0.2)}

@@ -602,7 +602,7 @@ html.is-mobile #taskbar-pos-menu {
   min-width: 0;
   max-height: 50vh;
   overflow-y: auto;
-  z-index: 100000;
+  z-index: 90000;
   animation: bottomSheetIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -644,7 +644,7 @@ html.is-mobile #taskbar-pos-menu hr {
     min-width: 0;
     max-height: 50vh;
     overflow-y: auto;
-    z-index: 100000;
+    z-index: 90000;
     animation: bottomSheetIn 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 

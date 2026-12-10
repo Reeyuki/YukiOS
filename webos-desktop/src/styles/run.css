@@ -50,7 +50,7 @@
   border-radius: var(--r-sm);
   max-height: 200px;
   overflow-y: auto;
-  z-index: 99999999;
+  z-index: 96000;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 

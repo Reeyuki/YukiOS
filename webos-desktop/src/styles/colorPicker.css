@@ -152,14 +152,14 @@
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 999999;
+  z-index: 91000;
   cursor: crosshair;
 }
 
 .cp-magnifier {
   position: fixed;
   pointer-events: none;
-  z-index: 1000000;
+  z-index: 92000;
   border: 2px solid var(--glass-border);
   border-radius: 50%;
   box-shadow:
@@ -180,7 +180,7 @@
 .cp-magnifier-info {
   position: fixed;
   pointer-events: none;
-  z-index: 1000000;
+  z-index: 92000;
   background: var(--glass);
   backdrop-filter: blur(32px);
   border: 1px solid var(--glass-border);

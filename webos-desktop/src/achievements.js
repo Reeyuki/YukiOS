@@ -846,7 +846,7 @@ export class AchievementsApp extends BaseApp {
   }
 
   playFinalConfetti() {
-    const burst = (opts) => confetti({ zIndex: 2147483647, ...opts });
+    const burst = (opts) => confetti({ zIndex: 98000, ...opts });
     const duration = 20000;
     const interval = 300;
     const endTime = Date.now() + duration;

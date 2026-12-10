@@ -1590,7 +1590,7 @@ html.steamdeck-mode,
 }
 
 body:has(#steamdeck-qta.open) #context-menu {
-  z-index: 100000;
+  z-index: 90000;
 }
 
 @keyframes deck-qta-slide-in {
@@ -3421,7 +3421,7 @@ body:has(#steamdeck-qta.open) #context-menu {
   position: fixed;
   inset: 0;
   background: #000;
-  z-index: 999999;
+  z-index: 91000;
   opacity: 0;
   pointer-events: none;
 }
@@ -3435,7 +3435,7 @@ body:has(#steamdeck-qta.open) #context-menu {
 .deck-sleep-wake-layer {
   position: fixed;
   inset: 0;
-  z-index: 1000000;
+  z-index: 92000;
   cursor: pointer;
 }
 
@@ -3540,7 +3540,7 @@ body:has(#steamdeck-qta.open) #context-menu {
   bottom: 0;
   background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(20px);
-  z-index: 999999;
+  z-index: 91000;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -4280,7 +4280,7 @@ html.steamdeck-mode #audio-mixer-panel.closing {
 #steamdeck-launch-splash {
   position: fixed;
   inset: 0;
-  z-index: 200000;
+  z-index: 90600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4561,7 +4561,7 @@ html.steamdeck-mode #audio-mixer-panel.closing {
 #steamdeck-boot-video {
   position: fixed;
   inset: 0;
-  z-index: 300000;
+  z-index: 90700;
   background: #000;
   display: flex;
   align-items: center;
@@ -4629,7 +4629,7 @@ html.steamdeck-mode #context-menu.context-menu-glass {
   padding: 0;
   min-width: 280px;
   font-size: 18px;
-  z-index: 999999;
+  z-index: 91000;
   animation: deckCtxIn 0.13s ease-out;
 }
 

@@ -2,7 +2,7 @@
   position: fixed;
   bottom: 70px;
   right: 20px;
-  z-index: 100000;
+  z-index: 90000;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -196,7 +196,7 @@
   box-shadow: var(--shadow-depth);
   display: flex;
   flex-direction: column;
-  z-index: 100001;
+  z-index: 90500;
   opacity: 0;
   transform: translateY(12px);
   transition:

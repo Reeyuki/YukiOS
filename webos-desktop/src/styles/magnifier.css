@@ -2,7 +2,7 @@
   position: fixed;
   top: 40px;
   right: 20px;
-  z-index: 999999;
+  z-index: 91000;
   background: var(--bg-elev-2);
   border: 1px solid var(--glass-border);
   border-radius: var(--r);

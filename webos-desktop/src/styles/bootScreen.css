@@ -1,7 +1,7 @@
 .boot-overlay {
   position: fixed;
   inset: 0;
-  z-index: 10000000;
+  z-index: 95000;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -257,8 +257,7 @@ export function applyMikuCursor(enabled) {
   if (document.getElementById("yukios-custom-cursor")) return;
   const spriteUrl = (role) =>
     resolveIconUrl(`static/cursors/miku/${role}-sprite.webp`);
-  const stillUrl = (role) =>
-    resolveIconUrl(`static/cursors/miku/${role}.webp`);
+  const stillUrl = (role) => resolveIconUrl(`static/cursors/miku/${role}.webp`);
   const el = createElement("style");
   el.id = styleId;
   el.textContent = `
@@ -278,7 +277,7 @@ export function applyMikuCursor(enabled) {
   const follower = createElement("div");
   follower.id = "yukios-miku-cursor-el";
   follower.style.cssText =
-    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:2147483000;pointer-events:none;opacity:0;will-change:transform;";
+    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:97000;pointer-events:none;opacity:0;will-change:transform;";
   const sprite = createElement("div");
   sprite.className = "miku-sprite miku-sprite--default";
   follower.appendChild(sprite);
