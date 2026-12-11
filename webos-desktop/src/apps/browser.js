@@ -1021,6 +1021,7 @@ export class BrowserApp extends BaseApp {
       const result = await fetchViaWisp(data.url, {
         method: data.method || "GET",
         headers: data.headers || {},
+        body: data.body,
       });
       const text = result.text || "";
       viewport.contentWindow?.postMessage(

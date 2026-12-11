@@ -79,7 +79,7 @@ const USER_AGENT_PRESETS = [
 const YUKI_HOME_ICON =
   "https://gcore.jsdelivr.net/gh/NaoTomori1/YukiOS@main/static/icons/logo.png";
 const VIEWPORT_SANDBOX =
-  "allow-scripts allow-forms allow-same-origin allow-popups allow-top-navigation-by-user-activation allow-modals";
+  "allow-scripts allow-forms allow-same-origin allow-popups allow-top-navigation-by-user-activation allow-modals allow-presentation";
 const FALLBACK_WISP = "wss://hurt-agata-liventcord-api-7072e9a6.koyeb.app/";
 const MAX_HISTORY = 500;
 const MAX_CLOSED = 20;

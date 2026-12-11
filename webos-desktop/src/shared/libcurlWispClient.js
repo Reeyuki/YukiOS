@@ -181,6 +181,15 @@ function waitForScriptTag(tag) {
   });
 }
 
+async function loadBundledLibcurl() {
+  const bundled = await import("libcurl.js/bundled");
+  globalThis.libcurl = bundled.libcurl;
+}
+
+function isFileOrigin() {
+  return globalThis.location && globalThis.location.protocol === "file:";
+}
+
 function ensureLibcurlLoaded() {
   const current = getLibcurl();
   if (current && current.ready) {
@@ -190,6 +199,9 @@ function ensureLibcurlLoaded() {
     return loadPromise;
   }
   loadPromise = (async () => {
+    if (!getLibcurl() && isFileOrigin()) {
+      await loadBundledLibcurl().catch(() => {});
+    }
     if (!getLibcurl()) {
       const existingScripts = findLibcurlScripts();
       const foundScript =
@@ -228,6 +240,9 @@ function ensureLibcurlLoaded() {
             break;
           }
         }
+      }
+      if (!getLibcurl()) {
+        await loadBundledLibcurl().catch(() => {});
       }
       if (!getLibcurl()) {
         throw (
@@ -290,6 +305,7 @@ async function runSessionFetch(target, wispUrl, options) {
     return await session.fetch(target, {
       method: options.method || "GET",
       headers: buildRequestHeaders(options),
+      body: options.body,
       redirect: "follow",
     });
   } catch (err) {

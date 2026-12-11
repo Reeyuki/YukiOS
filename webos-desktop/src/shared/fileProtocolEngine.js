@@ -5,6 +5,10 @@ import { readOsTheme, parseLocalTarget, getMimeType } from "./virtualFsNet.js";
 import { fetchViaWisp, fetchViaWispRaw } from "./libcurlWispClient.js";
 import { fetchPage, fetchRaw } from "./transportRouter.js";
 import { escapeDinoGameAttr } from "./dino/dinoGame.js";
+import {
+  canUseScramjetViewport,
+  loadScramjetViewport,
+} from "./scramjetViewport.js";
 
 export { fetchViaWisp, fetchViaWispRaw };
 
@@ -18,6 +22,9 @@ const skipRefPattern = /^(data:|blob:|mailto:|javascript:|#)/i;
 const attrRefPattern =
   /((?:src|href|data-src|poster|cite|action|formaction|longdesc|profile)\s*=\s*["'])([^"']+)(["'])/gi;
 const srcsetPattern = /\bsrcset\s*=\s*(["'])([^"']*)\1/gi;
+const resourceTagPattern = /<(?:script|link|img|video|audio|source)\b[^>]*>/gi;
+const corsAttrPattern =
+  /\s(?:crossorigin|integrity)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s>\/])/gi;
 const directLoadDomains = [
   "reeyuki.github.io",
   "reeyuki.neocities.org",
@@ -85,6 +92,8 @@ function buildInterceptScript(base, pageUrl) {
     ";var pageUrl=" +
     JSON.stringify(safePage) +
     ";var origin='';try{origin=new URL(pageUrl||base).origin;}catch(originErr){origin='';}" +
+    "(function(){var blocked={crossorigin:1,integrity:1};var nativeSet=Element.prototype.setAttribute;Element.prototype.setAttribute=function(attrName,attrValue){if(blocked[String(attrName).toLowerCase()]&&(this instanceof HTMLScriptElement||this instanceof HTMLLinkElement)){return;}return nativeSet.call(this,attrName,attrValue);};[HTMLScriptElement,HTMLLinkElement].forEach(function(ctor){['crossOrigin','integrity'].forEach(function(prop){try{Object.defineProperty(ctor.prototype,prop,{configurable:true,get:function(){return null;},set:function(){}});}catch(defErr){}});});})();" +
+    "var NativeURL=window.URL;var fallbackBase=pageUrl||base;if(NativeURL){window.URL=new Proxy(NativeURL,{construct:function(target,args,newTarget){try{return Reflect.construct(target,args,newTarget);}catch(urlErr){var badBase=args.length>=2&&(String(args[1])==='null'||String(args[1]).indexOf('about:')===0);if(badBase){return Reflect.construct(target,[args[0],fallbackBase],newTarget);}throw urlErr;}},get:function(target,prop){var value=Reflect.get(target,prop);return typeof value==='function'&&prop!=='prototype'?value.bind(target):value;}});}" +
     "function resolve(href){try{return new URL(href,base).href;}catch(resolveErr){return null;}}" +
     "function isHttp(u){return u.indexOf('http://')===0||u.indexOf('https://')===0;}" +
     "function send(url){var local=url.indexOf(" +
@@ -105,19 +114,19 @@ function buildInterceptScript(base, pageUrl) {
     ",url:opened}," +
     strStar +
     ");send(opened);return null;};" +
-    "var origPush=history.pushState;history.pushState=function(){var pushUrl=arguments[2];if(pushUrl){var resolvedPush=resolve(pushUrl);if(resolvedPush){send(resolvedPush);return;}}return origPush.apply(this,arguments);};" +
-    "var origReplace=history.replaceState;history.replaceState=function(){var replaceUrl=arguments[2];if(replaceUrl){var resolvedReplace=resolve(replaceUrl);if(resolvedReplace){send(resolvedReplace);return;}}return origReplace.apply(this,arguments);};" +
+    "var origPush=history.pushState;history.pushState=function(){var pushUrl=arguments[2];if(pushUrl){var resolvedPush=resolve(pushUrl);if(resolvedPush&&isHttp(resolvedPush)&&resolvedPush!==base&&resolvedPush!==pageUrl){send(resolvedPush);return;}if(resolvedPush){return;}}try{return origPush.apply(this,arguments);}catch(pushErr){return;}};" +
+    "var origReplace=history.replaceState;history.replaceState=function(){var replaceUrl=arguments[2];if(replaceUrl){var resolvedReplace=resolve(replaceUrl);if(resolvedReplace){return;}}try{return origReplace.apply(this,arguments);}catch(replaceErr){return;}};" +
     "var pending={};var seq=0;window.addEventListener(" +
     evtMessage +
     ",function(msgEvt){var data=msgEvt.data||{};if(!data||data.type!==" +
     typeFetchResp +
     "||!pending[data.id]){return;}var job=pending[data.id];delete pending[data.id];if(data.ok){job.resolve(new Response(data.text,{status:data.status||200,headers:{'Content-Type':data.contentType||'text/plain'}}));}else{job.reject(new Error(data.error||('Fetch failed with status '+data.status)));}},false);" +
-    "function bridge(url,method,headers){var bridgeId='gust'+(++seq);return new Promise(function(resolveBridge,rejectBridge){pending[bridgeId]={resolve:resolveBridge,reject:rejectBridge};window.parent.postMessage({type:" +
+    "function bridge(url,method,headers,body){var bridgeId='gust'+(++seq);return new Promise(function(resolveBridge,rejectBridge){pending[bridgeId]={resolve:resolveBridge,reject:rejectBridge};window.parent.postMessage({type:" +
     typeFetchReq +
-    ",id:bridgeId,url:url,method:method||'GET',headers:headers||{}}," +
+    ",id:bridgeId,url:url,method:method||'GET',headers:headers||{},body:body}," +
     strStar +
     ");setTimeout(function(){if(pending[bridgeId]){delete pending[bridgeId];rejectBridge(new Error('Fetch timed out for '+url));}},30000);});}" +
-    "var origFetch=window.fetch.bind(window);window.fetch=function(input,init){var raw=String((input&&input.url)||input||'');var resolved=resolve(raw);if(!resolved||!isHttp(resolved)){return origFetch(input,init);}var reqMethod=(init&&init.method)||'GET';var reqHeaders=(init&&init.headers)||{};return bridge(resolved,reqMethod,reqHeaders);};" +
+    "var origFetch=window.fetch.bind(window);window.fetch=function(input,init){var raw=String((input&&input.url)||input||'');var resolved=resolve(raw);if(!resolved||!isHttp(resolved)){return origFetch(input,init);}var isReq=typeof Request!=='undefined'&&input instanceof Request;var reqMethod=(init&&init.method)||(isReq&&input.method)||'GET';var reqHeaders=(init&&init.headers)||(isReq&&Object.fromEntries(input.headers.entries()))||{};var rawBody=init&&init.body;var bodyTask=Promise.resolve(undefined);if(rawBody!==undefined&&rawBody!==null){if(typeof rawBody==='string'){bodyTask=Promise.resolve(rawBody);}else if(typeof URLSearchParams!=='undefined'&&rawBody instanceof URLSearchParams){bodyTask=Promise.resolve(rawBody.toString());}else if(typeof Blob!=='undefined'&&rawBody instanceof Blob){bodyTask=rawBody.text();}else if(rawBody instanceof ArrayBuffer||ArrayBuffer.isView(rawBody)){bodyTask=Promise.resolve(new TextDecoder().decode(rawBody));}}else if(isReq&&reqMethod!=='GET'&&reqMethod!=='HEAD'){bodyTask=input.clone().text();}return bodyTask.then(function(reqBody){return bridge(resolved,reqMethod,reqHeaders,reqBody);});};" +
     "var xhrOpen=XMLHttpRequest.prototype.open;var xhrSend=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.open=function(xhrMethod,xhrUrl){this.gwUrl=resolve(xhrUrl)||xhrUrl;this.gwMethod=xhrMethod;return xhrOpen.apply(this,arguments);};" +
     "XMLHttpRequest.prototype.send=function(){var self=this;var target=String(self.gwUrl||'');if(!target||!isHttp(target)){return xhrSend.apply(this,arguments);}bridge(target,self.gwMethod||'GET',{}).then(function(resp){var status=resp.status||200;return resp.text().then(function(text){try{Object.defineProperty(self,'responseText',{value:text,configurable:true});}catch(firstErr){try{self.responseText=text;}catch(secondErr){}}try{Object.defineProperty(self,'response',{value:text,configurable:true});}catch(thirdErr){}try{Object.defineProperty(self,'status',{value:status,configurable:true});}catch(fourthErr){}try{Object.defineProperty(self,'readyState',{value:4,configurable:true});}catch(fifthErr){}self.dispatchEvent(new Event('readystatechange'));self.dispatchEvent(new Event('load'));self.dispatchEvent(new Event('loadend'));});},function(){self.dispatchEvent(new Event('error'));});};" +
     "var OrigWS=window.WebSocket;window.WebSocket=function(wsUrl){var resolvedWs=resolve(wsUrl)||String(wsUrl||'');window.parent.postMessage({type:" +
@@ -244,6 +253,9 @@ function toAbsoluteUrl(base, ref) {
 
 function rewriteSubresources(html, base) {
   let out = String(html || "");
+  out = out.replace(resourceTagPattern, (tag) =>
+    tag.replace(corsAttrPattern, ""),
+  );
   out = out.replace(attrRefPattern, (match, pre, ref, post) => {
     const abs = toAbsoluteUrl(base, ref);
     return abs ? pre + abs + post : match;
@@ -416,6 +428,7 @@ async function handleBridgeFetch(viewport, data, wispUrl) {
       wispUrl,
       method: data.method,
       headers: data.headers,
+      body: data.body,
     });
     let text = "";
     try {
@@ -499,6 +512,9 @@ export async function renderFileProtocolUrl(viewportIframe, url, opts = {}) {
     return { handled: false, url: normalized };
   }
   const wispUrl = opts.wispUrl || getWispUrl();
+  if (canUseScramjetViewport() && opts.method !== "POST") {
+    return loadScramjetViewport(viewportIframe, normalized, wispUrl);
+  }
   viewportIframe.srcdoc = buildLoadingHtml(normalized);
   try {
     const result = await fetchPage(normalized, {

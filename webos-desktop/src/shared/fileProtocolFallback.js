@@ -14,7 +14,14 @@ export function isFileProtocol() {
   }
 }
 
-export function buildFileProtocolFallbackHtml(appId, targetUrl) {
+function escapeHtml(text) {
+  return String(text || "").replace(
+    /[&<>"']/g,
+    (ch) => `&#${ch.charCodeAt(0)};`,
+  );
+}
+
+export function buildFileProtocolFallbackHtml(appId, targetUrl, reason = "") {
   const theme = readOsTheme();
   const pagesUrl = `https://yukios.pages.dev?app=${encodeURIComponent(String(appId || "browserApp"))}`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Not available offline</title><style>
@@ -29,11 +36,12 @@ export function buildFileProtocolFallbackHtml(appId, targetUrl) {
   .btn-primary:hover{filter:brightness(1.08)}
   .btn-ghost{background:rgba(255,255,255,0.06);color:${theme.text}}
   .btn-ghost:hover{background:rgba(255,255,255,0.1)}
-</style></head><body><div class="card"><div class="badge">!</div><div class="title">Can't open in file://</div><p class="desc">YukiOS Browser and web apps need a web server. Service Worker and Wisp can't run from <code>file://</code> (origin is <code>null</code>).</p><div class="actions"><button class="btn btn-primary" onclick='window.open(${JSON.stringify(pagesUrl)}, "_blank", "noopener")'>Open from YukiOS</button></div></div></body></html>`;
+</style></head><body><div class="card"><div class="badge">!</div><div class="title">Can't open in file://</div><p class="desc">YukiOS Browser and web apps need a web server. Service Worker and Wisp can't run from <code>file://</code> (origin is <code>null</code>).</p>${reason ? `<p class="desc">Offline mode failed: <code>${escapeHtml(reason)}</code></p>` : ""}<div class="actions"><button class="btn btn-primary" onclick='window.open(${JSON.stringify(pagesUrl)}, "_blank", "noopener")'>Open from YukiOS</button></div></div></body></html>`;
 }
 
 export async function injectFileProtocolFallback(container, appId, targetUrl) {
   if (!container) return;
+  let failureReason = "";
   try {
     await mountFileProtocolView(container, {
       targetUrl,
@@ -41,11 +49,17 @@ export async function injectFileProtocolFallback(container, appId, targetUrl) {
       showChrome: appId === "browserApp",
     });
     return;
-  } catch {}
+  } catch (err) {
+    failureReason = err && err.message ? err.message : String(err);
+  }
   container.replaceChildren();
   const fallbackFrame = createElement("iframe", {
     styles: { width: "100%", height: "100%", border: "none", display: "block" },
   });
-  fallbackFrame.srcdoc = buildFileProtocolFallbackHtml(appId, targetUrl);
+  fallbackFrame.srcdoc = buildFileProtocolFallbackHtml(
+    appId,
+    targetUrl,
+    failureReason,
+  );
   container.appendChild(fallbackFrame);
 }

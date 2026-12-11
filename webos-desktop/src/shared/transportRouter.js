@@ -59,6 +59,7 @@ function buildForwarded(options) {
     method: options.method,
     headers: options.headers,
     range: options.range,
+    body: options.body,
     wispUrl: options.wispUrl,
   };
 }
@@ -71,6 +72,7 @@ function buildEpoxyOptions(options) {
   return {
     method: options.method || "GET",
     headers,
+    body: options.body,
     wispUrl: options.wispUrl,
   };
 }
