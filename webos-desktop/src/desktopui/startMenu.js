@@ -107,8 +107,16 @@ export function closeStartMenu() {
 export function applyStartMenuSettings(el) {
   if (!el) return;
   ensureStartMenuStructure(el);
-  const width = os.storage.get(StorageKeys.startMenuWidth) || "650";
-  const height = os.storage.get(StorageKeys.startMenuHeight) || "500";
+  const taskbarHeight =
+    $("#taskbar")?.getBoundingClientRect().height || 51;
+  const width = Math.min(
+    Number(os.storage.get(StorageKeys.startMenuWidth)) || 650,
+    Math.floor(window.innerWidth * 0.94),
+  );
+  const height = Math.min(
+    Number(os.storage.get(StorageKeys.startMenuHeight)) || 500,
+    Math.max(200, window.innerHeight - taskbarHeight - 12),
+  );
   el.style.width = `${width}px`;
   el.style.height = `${height}px`;
 

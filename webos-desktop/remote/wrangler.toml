@@ -1,4 +1,5 @@
 name = "yukios-remote-signaling"
+account_id = "a603c8ff00279f7f258da5d0a611af3c"
 main = "signaling-worker.js"
 compatibility_date = "2026-07-29"
 

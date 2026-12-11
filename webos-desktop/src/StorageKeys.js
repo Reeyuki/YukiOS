@@ -230,6 +230,7 @@ export const StorageKeys = {
   explorerDiskViewHidden: "yukiOS_explorer_disk_view_hidden",
   explorerQuickAccessHidden: "yukiOS_explorer_quick_access_hidden",
   explorerSidebarWidth: "yukiOS_explorer_sidebar_width",
+  explorerUiPrefs: "yukiOS_explorer_ui_prefs",
   taskManagerSidebarWidth: "yukiOS_task_manager_sidebar_width",
   settingsSidebarWidth: "yukiOS_settings_sidebar_width",
   accountsSidebarWidth: "yukiOS_accounts_sidebar_width",

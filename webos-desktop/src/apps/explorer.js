@@ -60,6 +60,11 @@ import {
 } from "./explorer/upload.js";
 import { showTrashView, renderTrashView } from "./explorer/trash.js";
 import { startInlineRename, spawnInlineItem } from "./explorer/inlineRename.js";
+import { bindExplorerEnhancements } from "./explorer/enhancements.js";
+import {
+  bindExplorerBreadcrumbs,
+  syncExplorerBreadcrumbs,
+} from "./explorer/breadcrumbs.js";
 import {
   pasteToPath,
   copyItem,
@@ -972,7 +977,13 @@ export class ExplorerApp extends BaseApp {
 
   closeWindow(winId) {
     const win = $(`#${winId}`);
-    if (win) win.remove();
+    if (win) {
+      os.window.removeFromTaskbar(winId);
+      try {
+        win.dispatchEvent(new Event("remove"));
+      } catch {}
+      win.remove();
+    }
     this.removeInstance(winId);
   }
 
@@ -1083,11 +1094,13 @@ export class ExplorerApp extends BaseApp {
     if (next) container.insertBefore(resizer, next);
     else container.appendChild(resizer);
     if (window.innerWidth <= 640) return;
+    const compactSidebar =
+      window.innerWidth < 1200 || window.innerHeight < 700;
     makePaneResizable(container, sidebar, resizer, {
       storageKey: StorageKeys.explorerSidebarWidth,
-      min: 140,
-      max: 320,
-      defaultWidth: 155,
+      min: compactSidebar ? 118 : 140,
+      max: compactSidebar ? 200 : 320,
+      defaultWidth: compactSidebar ? 118 : 155,
     });
   }
 
@@ -1276,6 +1289,7 @@ export class ExplorerApp extends BaseApp {
   initExplorerView(win, winId) {
     const view = $(`#${winId}-view`, win);
     if (view) view.tabIndex = -1;
+    bindExplorerEnhancements(win);
     return view;
   }
 
@@ -1671,7 +1685,7 @@ export class ExplorerApp extends BaseApp {
       const header = createElement("div", { className: "rec-search-header" });
       setHTML(
         header,
-        `<span>Results for "<strong>${query}</strong>"</span><span class="rec-search-count">${results.length} ${pluralize(results.length, "match")}</span>`,
+        `<span>Results for "<strong>${query}</strong>"</span><span class="rec-search-count">${results.length} ${pluralize(results.length, "match", "matches")}</span>`,
       );
       view.appendChild(header);
       if (results.length === 0) {
@@ -1935,6 +1949,12 @@ export class ExplorerApp extends BaseApp {
   setupPathInput(win, inst) {
     const pathInput = $(`#${inst.winId}-path`, win);
     if (!pathInput || pathInput.tagName !== "INPUT") return;
+    bindExplorerBreadcrumbs(
+      win,
+      inst,
+      (path) => this.navigateInstance(inst, path),
+      (path) => this.newTab(inst, path),
+    );
 
     bindEvent(pathInput, "contextmenu", (e) => {
       e.preventDefault();
@@ -2431,6 +2451,7 @@ export class ExplorerApp extends BaseApp {
         } else {
           pathDisplay.textContent = os.fs.resolveUserPath(inst.currentPath);
         }
+        syncExplorerBreadcrumbs(win, inst);
       }
 
       const folder = await os.fs.readdir(inst.currentPath);
@@ -3342,6 +3363,7 @@ export class ExplorerApp extends BaseApp {
     const pathDisplay = $(`#${inst.winId}-path`, win);
     if (!view) return;
     if (pathDisplay) pathDisplay.value = os.fs.resolveUserPath([]);
+    syncExplorerBreadcrumbs(win, inst);
     await this.renderDiskView(inst, view, win);
   }
 

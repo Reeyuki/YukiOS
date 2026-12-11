@@ -2885,3 +2885,19 @@ html[data-theme-mode="light"] .settings-credits-author {
 .header-style-preview.active .header-style-preview-name {
   color: var(--text-primary);
 }
+
+@media (max-width: 1199px), (max-height: 699px) {
+  .yuki-settings-sidebar {
+    width: 208px;
+    max-width: 208px;
+  }
+
+  .settings-row {
+    flex-wrap: wrap;
+  }
+
+  .settings-row .select-menu {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+}

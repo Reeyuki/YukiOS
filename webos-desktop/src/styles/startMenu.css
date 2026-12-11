@@ -29,8 +29,8 @@
   will-change: transform;
   bottom: 0px;
   left: 0;
-  width: 680px;
-  height: 540px;
+  width: min(680px, 94vw);
+  height: min(540px, calc(100dvh - var(--taskbar-h, 51px) - 12px));
   max-height: 80vh;
   display: none;
   flex-direction: row;
@@ -1115,4 +1115,14 @@ html .start-footer-actions .start-cat {
   background: color-mix(in srgb, var(--brand) 20%, transparent);
   border-color: color-mix(in srgb, var(--brand) 35%, transparent);
   color: var(--brand);
+}
+
+@media (max-width: 1199px), (max-height: 699px) {
+  .start-sidebar {
+    width: 176px;
+  }
+
+  .start-content {
+    min-width: 0;
+  }
 }

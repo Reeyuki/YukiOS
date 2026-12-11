@@ -74,6 +74,7 @@ class RemoteClientCore {
     this.ws.onopen = () => {
       this.options.onStatus("Joining room...", false);
       this.ws.send(JSON.stringify({ type: "join-as-client" }));
+      this.options.onStatus("Waiting for host approval...", false);
     };
 
     this.ws.onmessage = (event) => {
@@ -213,6 +214,13 @@ class RemoteClientCore {
 
       case "host-disconnected":
         this.options.onError("Host disconnected");
+        this.disconnect();
+        break;
+
+      case "rejected":
+        this.options.onError(
+          msg.reason || "The host declined this connection",
+        );
         this.disconnect();
         break;
 
@@ -676,6 +684,7 @@ class RemoteClientCore {
         this.ws = newWs;
         this.options.onStatus("Joining room...", false);
         this.ws.send(JSON.stringify({ type: "join-as-client" }));
+        this.options.onStatus("Waiting for host approval...", false);
 
         this.ws.onmessage = (event) => {
           try {

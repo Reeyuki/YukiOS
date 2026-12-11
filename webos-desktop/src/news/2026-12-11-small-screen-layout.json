@@ -1,0 +1,32 @@
+{
+  "date": "December 11, 2026",
+  "label": "Display",
+  "sections": [
+    {
+      "icon": "fas fa-window-maximize",
+      "title": "Small Screen Layout",
+      "items": [
+        [
+          "fas fa-window-maximize",
+          "Windows Fit Small Displays",
+          "Windows shrink to fit small displays, keeping every control fully visible."
+        ],
+        [
+          "fas fa-compress-arrows-alt",
+          "Resize Keeps Windows On Screen",
+          "Changing display scaling pulls open windows back inside the visible desktop."
+        ],
+        [
+          "fas fa-th-large",
+          "Compact Start Menu And Settings",
+          "Narrower sidebars and wrapping controls keep menus usable on small displays."
+        ],
+        [
+          "fab fa-steam",
+          "Compact Steam Store",
+          "Smaller hero art and cards keep the Play button in view."
+        ]
+      ]
+    }
+  ]
+}

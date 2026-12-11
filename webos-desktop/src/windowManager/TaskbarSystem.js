@@ -355,6 +355,12 @@ export class TaskbarSystem {
         clearTimeout(this.manager.taskbarPreviewHideTimer);
       this.contextMenuOpen = true;
       const win = $(`#${winId}`);
+      if (!win) {
+        this.contextMenuOpen = false;
+        this.manager.removeFromTaskbar(winId);
+        taskbarItem.remove();
+        return;
+      }
       const menu = showStartStyleMenu(e, (addMenuItem, addSeparator) =>
         this.manager.buildContextMenuItems(addMenuItem, addSeparator, win),
       );
@@ -841,7 +847,11 @@ export class TaskbarSystem {
 
   handleRunningItemClick(winId) {
     const winTask = $(`#${winId}`);
-    if (!winTask) return;
+    if (!winTask) {
+      this.manager.removeFromTaskbar(winId);
+      $(`#taskbar-${winId}`)?.remove();
+      return;
+    }
     const entry = this.manager.openWindows.get(winId);
     const record = entry?.record;
     const isMinimized = record
@@ -920,12 +930,7 @@ export class TaskbarSystem {
     const taskbarItem = $(`#taskbar-${winId}`);
     if (!taskbarItem || !taskbarItem.classList.contains("pinned")) return false;
 
-    taskbarItem.classList.remove("active", "running", "minimized");
-    const appId =
-      taskbarItem.dataset.appId || this.manager.guessAppIdFromWinId(winId);
-    const pin = this.getPinnedItemByAppId(appId);
-    const pinWinId = pin ? pin.winId : `${appId}-pinned`;
-    this.applyPinnedClickAndMenu(taskbarItem, appId, pinWinId);
+    taskbarItem.remove();
     return true;
   }
 
@@ -938,6 +943,15 @@ export class TaskbarSystem {
       taskbarWindows,
     );
     existingPinned.forEach((el) => el.remove());
+
+    $$(".taskbar-item.pinned", taskbarWindows).forEach((el) => {
+      if (
+        !el.id.startsWith("taskbar-pinned-") &&
+        !this.manager.openWindows.has(el.dataset.winId)
+      ) {
+        el.remove();
+      }
+    });
 
     const pinnedItems = this.getPinnedItems();
     if (pinnedItems.length === 0) return;

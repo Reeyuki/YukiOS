@@ -11,6 +11,7 @@ import { showDynamicContextMenu } from "../../shared/contextMenu.js";
 import { buildFileIconHTML } from "../../fileDisplay.js";
 import { formatSize } from "../../utils/utils.js";
 import { buildWindowHeader } from "../../shared/windowHeader.js";
+import { syncExplorerBreadcrumbs } from "./breadcrumbs.js";
 
 export async function showTrashView(explorer, inst) {
   inst.isTrashView = true;
@@ -23,6 +24,7 @@ export async function showTrashView(explorer, inst) {
   const pathDisplay = $(`#${inst.winId}-path`, win);
   if (!view) return;
   if (pathDisplay) pathDisplay.value = "/Trash";
+  syncExplorerBreadcrumbs(win, inst);
   await renderTrashView(explorer, inst, view, win);
 }
 

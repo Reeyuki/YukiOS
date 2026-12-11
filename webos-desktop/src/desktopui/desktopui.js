@@ -63,22 +63,28 @@ export function updateGridConfig(iconSize) {
     32,
     Math.min(128, Number.isFinite(parsed) ? parsed : 48),
   );
-  GRID_CONFIG.width = size + 36;
-  GRID_CONFIG.height = size + 44;
+  const compact = window.innerHeight < 700;
+  const effectiveSize = compact ? Math.min(size, 32) : size;
+  GRID_CONFIG.width = effectiveSize + 36;
+  GRID_CONFIG.height = compact ? 64 : effectiveSize + 44;
   GRID_CONFIG.gap = 1;
+  document.documentElement.style.setProperty(
+    "--icon-w",
+    `${effectiveSize + 32}px`,
+  );
+  document.documentElement.style.setProperty(
+    "--icon-img-s",
+    `${effectiveSize}px`,
+  );
+  document.documentElement.style.setProperty(
+    "--icon-h",
+    `${GRID_CONFIG.height}px`,
+  );
   relayoutDesktopIcons();
 }
 
 export function changeDesktopIconSize(size) {
   os.storage.set(StorageKeys.desktopIconSize, String(size));
-  const parsedSize = Number(size);
-  const iconSize = Math.max(
-    32,
-    Math.min(128, Number.isFinite(parsedSize) ? parsedSize : 48),
-  );
-  document.documentElement.style.setProperty("--icon-w", `${iconSize + 32}px`);
-  document.documentElement.style.setProperty("--icon-img-s", `${iconSize}px`);
-  document.documentElement.style.setProperty("--icon-h", `${iconSize + 44}px`);
   updateGridConfig(size);
 }
 
@@ -1707,7 +1713,7 @@ export class DesktopUI {
 }
 
 function layoutIconsCall() {
-  relayoutDesktopIcons();
+  updateGridConfig(os.storage.get(StorageKeys.desktopIconSize) || 48);
 }
 
 let resizeTimer;

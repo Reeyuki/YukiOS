@@ -1,0 +1,27 @@
+{
+  "date": "December 11, 2026",
+  "label": "Explorer",
+  "sections": [
+    {
+      "icon": "fas fa-folder-open",
+      "title": "Explorer Navigation",
+      "items": [
+        [
+          "fas fa-route",
+          "Clickable Path Breadcrumbs",
+          "Click any folder in the trail to jump straight to that location."
+        ],
+        [
+          "fas fa-pen",
+          "Type a Path",
+          "Click the trail to edit the full path as text and press Enter."
+        ],
+        [
+          "fas fa-mouse-pointer",
+          "Segment Menu",
+          "Right-click a path segment to copy its path, name, or full location."
+        ]
+      ]
+    }
+  ]
+}

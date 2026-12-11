@@ -3406,3 +3406,15 @@ body.taskbar-drag-active * {
   right: 8px;
   z-index: 5;
 }
+
+@media (max-width: 1199px), (max-height: 699px) {
+  #taskbar:not(.position-left):not(.position-right) .taskbar-item {
+    height: calc(var(--taskbar-h) - 8px);
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+
+  #taskbar-windows {
+    min-width: 0;
+  }
+}

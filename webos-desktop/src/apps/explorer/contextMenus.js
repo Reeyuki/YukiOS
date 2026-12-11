@@ -20,7 +20,11 @@ import { isVideoFile } from "../../shared/fileKindDetector.js";
 import { getCompatibleApps, getDefaultApp } from "../../fileAssociations.js";
 import { showChooseAppDialog } from "../../shared/chooseAppDialog.js";
 import { applyFontFamily } from "../../settings/settingsApply.js";
-import { decodeFileContent, isArchiveFile } from "../../utils/utils.js";
+import {
+  decodeFileContent,
+  isArchiveFile,
+  downloadBlob,
+} from "../../utils/utils.js";
 import { saveToWallpapers } from "./upload.js";
 import { showConflictDialog } from "../../shared/conflictDialog.js";
 import { showConfirmDialog as showConfirmDialogDlg } from "./dialogs.js";
@@ -41,6 +45,13 @@ import { startInlineRename, spawnInlineItem } from "./inlineRename.js";
 import { SystemUtilities } from "../../system.js";
 import { renderTrashView, showTrashView } from "./trash.js";
 import { triggerFileUpload, handleFileUpload } from "./upload.js";
+import {
+  EXPLORER_DENSITIES,
+  EXPLORER_ICON_SIZES,
+  getExplorerPrefs,
+  setExplorerDensity,
+  setExplorerIconSize,
+} from "./enhancements.js";
 
 async function resolveConflictAction(name, applyToAllAction) {
   if (applyToAllAction) return { action: applyToAllAction, applyToAll: false };
@@ -340,7 +351,32 @@ async function quickConvertItems(explorer, inst, items, targetFormat) {
   }
 }
 
-export function showFileContextMenu(explorer, e, itemName, isFile, inst) {
+async function readExplorerText(explorer, inst, fileName) {
+  let content;
+  try {
+    content = await explorer.fs.getFileContent(inst.currentPath, fileName);
+  } catch {
+    content = await os.fs.getFileContent(inst.currentPath, fileName);
+  }
+  return decodeFileContent(content);
+}
+
+function getCustomDesktopData(text) {
+  if (!text) return null;
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const appId = data.app || data.appId || "";
+  const isCustomApp =
+    Boolean(data.isCustomApp) ||
+    (typeof appId === "string" && appId.startsWith("custom-"));
+  return isCustomApp ? data : null;
+}
+
+export async function showFileContextMenu(explorer, e, itemName, isFile, inst) {
   e.preventDefault();
   e.stopPropagation();
 
@@ -348,6 +384,15 @@ export function showFileContextMenu(explorer, e, itemName, isFile, inst) {
   const itemData = folderData[itemName] || {};
   const insideSystem =
     Array.isArray(inst.currentPath) && inst.currentPath[0] === "System";
+
+  let customDesktopData = null;
+  if (isFile && itemName.toLowerCase().endsWith(".desktop")) {
+    try {
+      customDesktopData = getCustomDesktopData(
+        await readExplorerText(explorer, inst, itemName),
+      );
+    } catch {}
+  }
 
   showDynamicContextMenu(e, (menu, item, hr, submenu) => {
     if (isFile) {
@@ -1019,6 +1064,16 @@ export function showBackgroundContextMenu(explorer, e, inst) {
       item("Sort by", () => showSortSubmenu(explorer, inst), "fa-sort"),
     );
     menu.appendChild(
+      item("Density", () => showDensitySubmenu(explorer, inst), "fa-list"),
+    );
+    menu.appendChild(
+      item(
+        "Icon size",
+        () => showIconSizeSubmenu(explorer, inst),
+        "fa-th-large",
+      ),
+    );
+    menu.appendChild(
       item(
         "Open in Terminal",
         () => {
@@ -1064,6 +1119,57 @@ function showSortSubmenu(explorer, inst) {
               explorer.renderInstance(inst);
             },
             opt.icon,
+          ),
+        );
+      }
+    },
+  );
+}
+
+function capitalizePrefsLabel(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function showDensitySubmenu(explorer, inst) {
+  const densityIcons = {
+    compact: "fa-compress-alt",
+    normal: "fa-list",
+    comfortable: "fa-expand-alt",
+  };
+  const currentDensity = getExplorerPrefs().density;
+  showDynamicContextMenu(
+    {
+      clientX: window.event?.clientX || 0,
+      clientY: window.event?.clientY || 0,
+    },
+    (menu, item, hr) => {
+      for (const density of EXPLORER_DENSITIES) {
+        menu.appendChild(
+          item(
+            `${capitalizePrefsLabel(density)}${currentDensity === density ? " ✓" : ""}`,
+            () => setExplorerDensity(density),
+            densityIcons[density] || "fa-list",
+          ),
+        );
+      }
+    },
+  );
+}
+
+function showIconSizeSubmenu(explorer, inst) {
+  const currentIconSize = getExplorerPrefs().iconSize;
+  showDynamicContextMenu(
+    {
+      clientX: window.event?.clientX || 0,
+      clientY: window.event?.clientY || 0,
+    },
+    (menu, item, hr) => {
+      for (const iconSize of EXPLORER_ICON_SIZES) {
+        menu.appendChild(
+          item(
+            `${capitalizePrefsLabel(iconSize)}${currentIconSize === iconSize ? " ✓" : ""}`,
+            () => setExplorerIconSize(iconSize),
+            "fa-th-large",
           ),
         );
       }

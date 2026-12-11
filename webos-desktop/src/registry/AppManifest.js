@@ -7,9 +7,11 @@
 
 const appModules = import.meta.glob("./apps/*.js", { eager: true });
 
-export const APP_MANIFESTS = Object.values(appModules)
-  .map((module) => module && module.default)
-  .filter(Boolean)
+export const APP_MANIFESTS = [
+  ...Object.values(appModules)
+    .map((module) => module && module.default)
+    .filter(Boolean),
+]
   .sort(
     (a, b) =>
       (a.order ?? 0) - (b.order ?? 0) ||

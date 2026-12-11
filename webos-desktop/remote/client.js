@@ -29,6 +29,10 @@ const core = new RemoteClientCore({
   },
   onError(msg) {
     showToast(msg);
+    if (/declin|reject|timed out|approval/i.test(String(msg || ""))) {
+      localStorage.removeItem("yukiosRemoteRoom");
+      roomInput.value = "";
+    }
     disconnect();
   },
   onOverlay(visible) {
@@ -58,14 +62,38 @@ roomInput.addEventListener("keydown", (e) => {
   }
 });
 
+function normalizeRoomCode(value) {
+  return String(value || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
 connectBtn.addEventListener("click", () => {
   const code = roomInput.value.trim();
   if (code.length !== 6) return;
+  localStorage.setItem("yukiosRemoteRoom", code);
   connectScreen.style.display = "none";
   viewerScreen.style.display = "flex";
   roomBadge.textContent = code.slice(0, 3) + "-" + code.slice(3);
   core.connect(code);
 });
+
+const urlRoomCode = normalizeRoomCode(
+  new URLSearchParams(window.location.search).get("room"),
+);
+if (urlRoomCode.length === 6) {
+  roomInput.value = urlRoomCode;
+  connectBtn.disabled = false;
+  setTimeout(() => connectBtn.click(), 0);
+} else {
+  const savedRoomCode = normalizeRoomCode(
+    localStorage.getItem("yukiosRemoteRoom"),
+  );
+  if (savedRoomCode.length === 6) {
+    roomInput.value = savedRoomCode;
+    connectBtn.disabled = false;
+  }
+}
 
 disconnectBtn.addEventListener("click", disconnect);
 

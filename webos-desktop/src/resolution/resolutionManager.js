@@ -72,6 +72,16 @@ export function applyResolution(value, guiScale) {
   fixWallpaperLayer(totalScale);
 }
 
+export function getHtmlTransformScale() {
+  const match = document.documentElement.style.transform.match(
+    /scale\(([^,)]+)(?:,\s*([^)]+))?\)/,
+  );
+  if (!match) return { scaleX: 1, scaleY: 1 };
+  const scaleX = parseFloat(match[1]) || 1;
+  const scaleY = parseFloat(match[2] ?? match[1]) || 1;
+  return { scaleX, scaleY };
+}
+
 function fixWallpaperLayer(totalScale) {
   const styleId = "yukios-resolution-wallpaper-fix";
   const existing = $("#" + styleId);

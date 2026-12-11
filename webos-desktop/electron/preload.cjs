@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   stopRemoteHost: () => ipcRenderer.invoke("remote-host:stop"),
   getRemoteHostStatus: () => ipcRenderer.invoke("remote-host:status"),
   toggleAudio: () => ipcRenderer.invoke("remote-host:toggle-audio"),
+  approveRemoteClient: (approved) =>
+    ipcRenderer.send("remote-host:approve-client", !!approved),
   onRemoteHostEvent: (callback) => {
     const handler = (event, data) => callback(data);
     ipcRenderer.on("remote-host:event", handler);

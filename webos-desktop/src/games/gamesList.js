@@ -690,7 +690,7 @@ export const appMap = {
   },
   worldBox: {
     type: "game",
-    url: "https://dry-hill-cb24.liventcord-a60.workers.dev",
+    url: "https://dry-hill-cb24.yukios.workers.dev",
     icon: "/static/icons/wf.webp",
     title: "WorldBox",
   },

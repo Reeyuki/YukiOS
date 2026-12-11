@@ -1088,6 +1088,49 @@ export async function openFileWith({ name, path }) {
       }
       return;
     }
+    if (name.toLowerCase().endsWith(".desktop")) {
+      try {
+        const rawContent = await os.fs.getFileContent(path, name);
+        const rawText =
+          rawContent instanceof Blob ? await rawContent.text() : rawContent;
+        const desktopData =
+          typeof rawText === "string" ? JSON.parse(rawText) : null;
+        if (desktopData?.localHtmlPath && desktopData?.app) {
+          const htmlParts = desktopData.localHtmlPath
+            .split("/")
+            .filter(Boolean);
+          if (htmlParts.length) {
+            const htmlContent = await os.fs.getFileContent(
+              htmlParts.slice(0, -1),
+              htmlParts[htmlParts.length - 1],
+            );
+            const htmlText =
+              htmlContent instanceof Blob
+                ? await htmlContent.text()
+                : htmlContent;
+            if (typeof htmlText === "string" && htmlText) {
+              const blobUrl = URL.createObjectURL(
+                new Blob([htmlText], { type: "text/html" }),
+              );
+              os.app.registerCustomApp(desktopData.app, {
+                type: "game",
+                title: desktopData.name || name.replace(/\.desktop$/i, ""),
+                url: blobUrl,
+                icon: desktopData.icon || "",
+                iconValue: desktopData.faviconUrl || desktopData.icon || "",
+                faviconUrl: desktopData.faviconUrl || "",
+                proxyEnabled: !!desktopData.proxyEnabled,
+                proxyIndex: desktopData.proxyIndex || 0,
+                scramjetEnabled: !!desktopData.scramjetEnabled,
+                blobEnabled: !!desktopData.blobEnabled,
+              });
+            }
+          }
+          os.app.launch(desktopData.app);
+          return;
+        }
+      } catch {}
+    }
     if (isZipFile(name)) return;
     if (name.toLowerCase().endsWith(".img")) {
       const v86App = os.app.getInstance(ServiceKeys.V86);

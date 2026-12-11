@@ -3,7 +3,10 @@ import { performanceManager } from "../shared/performanceManager.js";
 import { getThemeColors } from "../shared/themeEngine.js";
 import { resolveIconUrl } from "../shared/assetResolver.js";
 import { $, $$, createElement } from "../shared/domUtils.js";
-import { applyResolution as applyResolutionTransform } from "../resolution/resolutionManager.js";
+import {
+  applyResolution as applyResolutionTransform,
+  getHtmlTransformScale,
+} from "../resolution/resolutionManager.js";
 import { animateThemeChange } from "./themeTransition.js";
 import { initThemeEffects } from "../shared/themeEffects.js";
 import { os, StorageKeys, BusEvents } from "../framework.js";
@@ -180,8 +183,41 @@ const MIKU_HOTSPOTS = {
   move: [15, 16],
 };
 
+const MIKU_POTATO_FRAME_MS = 33;
+
 let mikuFollowerEl = null;
+let mikuSpriteEl = null;
 let mikuFollowerRole = "";
+let mikuLastTarget = null;
+let mikuLastHidden = false;
+let mikuPendingTarget = null;
+let mikuPendingX = 0;
+let mikuPendingY = 0;
+let mikuFrameId = 0;
+let mikuFlushTimerId = 0;
+let mikuLastFlushTime = -1000;
+let mikuVisible = false;
+let mikuLastPosX = 0;
+let mikuLastPosY = 0;
+let mikuHasPosition = false;
+let mikuScaleX = 1;
+let mikuScaleY = 1;
+let mikuScaleTransform = null;
+let mikuUserAnimated = true;
+let mikuStaticFrame = null;
+
+function isMikuLowPerformanceMode() {
+  const mode = document.documentElement.dataset.performance;
+  return mode === "potato" || mode === "performance";
+}
+
+function applyMikuStaticState() {
+  if (!mikuFollowerEl) return;
+  const staticFrame = !mikuUserAnimated || isMikuLowPerformanceMode();
+  if (staticFrame === mikuStaticFrame) return;
+  mikuStaticFrame = staticFrame;
+  mikuFollowerEl.dataset.static = String(staticFrame);
+}
 
 function mikuRoleForTarget(target) {
   if (!target) return "default";
@@ -200,12 +236,26 @@ function mikuRoleForTarget(target) {
 }
 
 function hideMikuFollower() {
-  if (mikuFollowerEl) mikuFollowerEl.style.opacity = "0";
+  mikuLastTarget = null;
+  if (!mikuFollowerEl || !mikuVisible) return;
+  mikuVisible = false;
+  mikuFollowerEl.style.opacity = "0";
 }
 
 function stopMikuFollower() {
   document.removeEventListener("pointermove", handleMikuPointerMove);
   document.documentElement.removeEventListener("mouseleave", hideMikuFollower);
+  if (mikuFrameId) cancelAnimationFrame(mikuFrameId);
+  if (mikuFlushTimerId) clearTimeout(mikuFlushTimerId);
+  mikuFrameId = 0;
+  mikuFlushTimerId = 0;
+  mikuPendingTarget = null;
+  mikuLastTarget = null;
+  mikuVisible = false;
+  mikuHasPosition = false;
+  mikuUserAnimated = true;
+  mikuStaticFrame = null;
+  mikuSpriteEl = null;
   mikuFollowerEl?.remove();
   mikuFollowerEl = null;
   mikuFollowerRole = "";
@@ -219,34 +269,76 @@ function handleMikuPointerMove(event) {
     event.pointerType !== "pen"
   )
     return;
-  const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest("iframe")) {
-    hideMikuFollower();
+  mikuPendingTarget = event.target instanceof Element ? event.target : null;
+  mikuPendingX = event.clientX;
+  mikuPendingY = event.clientY;
+  if (mikuFrameId || mikuFlushTimerId) return;
+  const waitMs = isMikuLowPerformanceMode()
+    ? MIKU_POTATO_FRAME_MS - (performance.now() - mikuLastFlushTime)
+    : 0;
+  if (waitMs > 0) {
+    mikuFlushTimerId = setTimeout(() => {
+      mikuFlushTimerId = 0;
+      if (mikuFollowerEl && !mikuFrameId)
+        mikuFrameId = requestAnimationFrame(flushMikuFollower);
+    }, waitMs);
     return;
   }
-  const role = mikuRoleForTarget(target);
-  if (role !== mikuFollowerRole) {
-    mikuFollowerRole = role;
-    const sprite = mikuFollowerEl.firstElementChild;
-    if (sprite) sprite.className = `miku-sprite miku-sprite--${role}`;
+  mikuFrameId = requestAnimationFrame(flushMikuFollower);
+}
+
+function flushMikuFollower() {
+  mikuFrameId = 0;
+  if (!mikuFollowerEl) return;
+  mikuLastFlushTime = performance.now();
+  applyMikuStaticState();
+  const target = mikuPendingTarget;
+  if (target !== mikuLastTarget) {
+    mikuLastTarget = target;
+    mikuLastHidden = target ? !!target.closest("iframe") : false;
+    if (!mikuLastHidden) {
+      const role = mikuRoleForTarget(target);
+      if (role !== mikuFollowerRole) {
+        mikuFollowerRole = role;
+        if (mikuSpriteEl)
+          mikuSpriteEl.className = `miku-sprite miku-sprite--${role}`;
+      }
+    }
   }
-  const hotspot = MIKU_HOTSPOTS[role];
-  const scaleMatch = document.documentElement.style.transform.match(
-    /scale\(([^,)]+)(?:,\s*([^)]+))?\)/,
-  );
-  const scaleX = scaleMatch ? parseFloat(scaleMatch[1]) || 1 : 1;
-  const scaleY = scaleMatch
-    ? parseFloat(scaleMatch[2] ?? scaleMatch[1]) || 1
-    : 1;
-  mikuFollowerEl.style.opacity = "1";
-  mikuFollowerEl.style.transform = `translate(${event.clientX / scaleX - hotspot[0]}px, ${event.clientY / scaleY - hotspot[1]}px)`;
+  if (mikuLastHidden) {
+    if (mikuVisible) {
+      mikuVisible = false;
+      mikuFollowerEl.style.opacity = "0";
+    }
+    return;
+  }
+  const transformValue = document.documentElement.style.transform;
+  if (transformValue !== mikuScaleTransform) {
+    mikuScaleTransform = transformValue;
+    const scale = getHtmlTransformScale();
+    mikuScaleX = scale.scaleX;
+    mikuScaleY = scale.scaleY;
+  }
+  const hotspot = MIKU_HOTSPOTS[mikuFollowerRole] || MIKU_HOTSPOTS.default;
+  const posX = mikuPendingX / mikuScaleX - hotspot[0];
+  const posY = mikuPendingY / mikuScaleY - hotspot[1];
+  if (!mikuVisible) {
+    mikuVisible = true;
+    mikuFollowerEl.style.opacity = "1";
+  }
+  if (!mikuHasPosition || posX !== mikuLastPosX || posY !== mikuLastPosY) {
+    mikuHasPosition = true;
+    mikuLastPosX = posX;
+    mikuLastPosY = posY;
+    mikuFollowerEl.style.transform = `translate(${posX}px, ${posY}px)`;
+  }
 }
 
 function syncMikuAnimation() {
-  if (!mikuFollowerEl) return;
   const raw = os.storage.get(StorageKeys.mikuCursorAnimation);
-  const animated = raw == null || raw === true || raw === "true" || raw === "1";
-  mikuFollowerEl.dataset.static = String(!animated);
+  mikuUserAnimated =
+    raw == null || raw === true || raw === "true" || raw === "1";
+  applyMikuStaticState();
 }
 
 export function applyMikuCursor(enabled) {
@@ -270,26 +362,27 @@ export function applyMikuCursor(enabled) {
   el.textContent = `
     html, body, body * { cursor: none !important; }
     #yukios-miku-cursor-el .miku-sprite { width: 32px; height: 32px; background-repeat: no-repeat; }
-    #yukios-miku-cursor-el .miku-sprite--default { background-image: url("${spriteUrl("default")}"); animation: miku-frames-8 928ms steps(8) infinite; }
-    #yukios-miku-cursor-el .miku-sprite--pointer { background-image: url("${spriteUrl("pointer")}"); animation: miku-frames-8 1228ms steps(8) infinite; }
-    #yukios-miku-cursor-el .miku-sprite--wait { background-image: url("${spriteUrl("wait")}"); animation: miku-frames-8 928ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--default { background-image: url("${spriteUrl("default")}"); animation: miku-frames-8 2000ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--pointer { background-image: url("${spriteUrl("pointer")}"); animation: miku-frames-8 2800ms steps(8) infinite; }
+    #yukios-miku-cursor-el .miku-sprite--wait { background-image: url("${spriteUrl("wait")}"); animation: miku-frames-8 2000ms steps(8) infinite; }
     #yukios-miku-cursor-el .miku-sprite--text { background-image: url("${stillUrl("text")}"); }
     #yukios-miku-cursor-el .miku-sprite--not-allowed { background-image: url("${stillUrl("not-allowed")}"); }
     #yukios-miku-cursor-el .miku-sprite--move { background-image: url("${stillUrl("move")}"); }
     @keyframes miku-frames-8 { to { background-position-x: -256px; } }
     #yukios-miku-cursor-el[data-static="true"] .miku-sprite { animation: none; }
-    html[data-performance="potato"] #yukios-miku-cursor-el .miku-sprite { animation: none !important; }
+    html[data-performance="potato"] #yukios-miku-cursor-el .miku-sprite, html[data-performance="performance"] #yukios-miku-cursor-el .miku-sprite { animation: none !important; }
   `;
   document.head.appendChild(el);
   const follower = createElement("div");
   follower.id = "yukios-miku-cursor-el";
   follower.style.cssText =
-    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:97000;pointer-events:none;opacity:0;will-change:transform;";
+    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:97000;pointer-events:none;opacity:0;overflow:hidden;will-change:transform;";
   const sprite = createElement("div");
   sprite.className = "miku-sprite miku-sprite--default";
   follower.appendChild(sprite);
   document.body.appendChild(follower);
   mikuFollowerEl = follower;
+  mikuSpriteEl = sprite;
   mikuFollowerRole = "default";
   syncMikuAnimation();
   const probe = new Image();
@@ -298,7 +391,9 @@ export function applyMikuCursor(enabled) {
     stopMikuFollower();
   };
   probe.src = spriteUrl("default");
-  document.addEventListener("pointermove", handleMikuPointerMove);
+  document.addEventListener("pointermove", handleMikuPointerMove, {
+    passive: true,
+  });
   document.documentElement.addEventListener("mouseleave", hideMikuFollower);
 }
 

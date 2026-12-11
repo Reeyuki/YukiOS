@@ -1247,6 +1247,14 @@ function setupRemoteHostHandlers() {
     }
   });
 
+  ipcMain.on("remote-host:approve-client", (event, approved) => {
+    if (remoteHostWindow && !remoteHostWindow.isDestroyed()) {
+      remoteHostWindow.webContents.executeJavaScript(
+        `window.__resolveClientApproval(${approved === true})`,
+      );
+    }
+  });
+
   ipcMain.handle("remote-host:start", async (event, config) => {
     if (remoteHostWindow) {
       return { success: false, error: "Already running" };

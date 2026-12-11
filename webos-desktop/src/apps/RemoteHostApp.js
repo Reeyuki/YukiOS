@@ -145,6 +145,7 @@ export class RemoteHostApp extends BaseApp {
                 <div style="display:flex;align-items:center;gap:8px">
                   <div class="host-room-code" id="roomCodeDisplay"></div>
                   <button class="remote-btn secondary small" id="copyRoomBtn" title="Copy room code"><i class="fas fa-copy"></i></button>
+                  <button class="remote-btn secondary small" id="copyJoinLinkBtn" title="Copy join link"><i class="fas fa-link"></i> Copy join link</button>
                   <button class="remote-btn secondary small" id="regenerateRoomBtn" title="Generate a new room code"><i class="fas fa-rotate"></i></button>
                 </div>
                 <p class="host-hint">Enter this code on the Connect tab or at yukios.pages.dev/remote</p>
@@ -159,6 +160,14 @@ export class RemoteHostApp extends BaseApp {
                 <button class="remote-btn danger" id="stopBtn" style="display:none">
                   <i class="fas fa-stop"></i> Stop Sharing
                 </button>
+              </div>
+              <div class="host-room" id="approvalBanner" style="display:none">
+                <p class="host-hint">A viewer wants to connect. Approve to start streaming your screen and accept their input.</p>
+                <p class="host-hint" id="approvalCountdown"></p>
+                <div style="display:flex;gap:8px">
+                  <button class="remote-btn primary small" id="approvalApproveBtn">Approve</button>
+                  <button class="remote-btn danger small" id="approvalRejectBtn">Reject</button>
+                </div>
               </div>
             </div>
             <div class="host-log" id="eventLog">
@@ -261,6 +270,86 @@ export class RemoteHostApp extends BaseApp {
       }
     };
 
+    const approvalBanner = win.querySelector("#approvalBanner");
+    const approvalCountdown = win.querySelector("#approvalCountdown");
+    const approvalApproveBtn = win.querySelector("#approvalApproveBtn");
+    const approvalRejectBtn = win.querySelector("#approvalRejectBtn");
+    let approvalResolve = null;
+    let approvalDecide = null;
+    let approvalInterval = null;
+
+    const settleApproval = (approved) => {
+      if (approvalInterval) {
+        clearInterval(approvalInterval);
+        approvalInterval = null;
+      }
+      if (approvalBanner) approvalBanner.style.display = "none";
+      const resolveApproval = approvalResolve;
+      const decideApproval = approvalDecide;
+      approvalResolve = null;
+      approvalDecide = null;
+      if (resolveApproval) {
+        resolveApproval(!!approved);
+      } else if (decideApproval) {
+        decideApproval(!!approved);
+      }
+    };
+
+    const beginApproval = (setup) => {
+      if (approvalResolve || approvalDecide) settleApproval(false);
+      setup();
+      if (approvalCountdown) {
+        approvalCountdown.textContent = "This request expires in 55s.";
+      }
+      if (approvalBanner) approvalBanner.style.display = "";
+      let secondsLeft = 55;
+      approvalInterval = setInterval(() => {
+        secondsLeft -= 1;
+        if (secondsLeft <= 0) {
+          settleApproval(false);
+          return;
+        }
+        if (approvalCountdown) {
+          approvalCountdown.textContent = `This request expires in ${secondsLeft}s.`;
+        }
+      }, 1000);
+    };
+
+    if (approvalApproveBtn) {
+      approvalApproveBtn.addEventListener("click", () =>
+        settleApproval(true),
+      );
+    }
+    if (approvalRejectBtn) {
+      approvalRejectBtn.addEventListener("click", () =>
+        settleApproval(false),
+      );
+    }
+
+    const copyJoinLinkBtn = win.querySelector("#copyJoinLinkBtn");
+    if (copyJoinLinkBtn) {
+      copyJoinLinkBtn.addEventListener("click", async () => {
+        const code = (this.hostRoomCode || "").replace(/-/g, "");
+        if (!code) return;
+        const origin = location.origin;
+        const joinText =
+          origin && origin !== "null"
+            ? `${origin}/remote/?room=${code}`
+            : code;
+        try {
+          await navigator.clipboard.writeText(joinText);
+          log("Join link copied", "success");
+        } catch {
+          try {
+            await navigator.clipboard.writeText(code);
+            log("Room code copied", "success");
+          } catch {
+            log("Could not copy join link", "error");
+          }
+        }
+      });
+    }
+
     const updateMuteIcon = (muted) => {
       if (!muteBtn) return;
       muteBtn.innerHTML = muted
@@ -280,6 +369,7 @@ export class RemoteHostApp extends BaseApp {
     };
 
     const cleanup = () => {
+      settleApproval(false);
       if (this.hostStatusInterval) {
         clearInterval(this.hostStatusInterval);
         this.hostStatusInterval = null;
@@ -340,6 +430,13 @@ export class RemoteHostApp extends BaseApp {
             showRoomCode(code);
             log(`Room ready: ${code}. Waiting for viewer...`, "info");
           },
+          onClientJoinRequest: () =>
+            new Promise((resolve) => {
+              beginApproval(() => {
+                approvalResolve = resolve;
+                approvalDecide = null;
+              });
+            }),
           onClientJoined: () => {
             log("Viewer connected!", "success");
           },
@@ -410,6 +507,37 @@ export class RemoteHostApp extends BaseApp {
           case "room-ready":
             showRoomCode(data.room);
             log(`Room ready: ${data.room}. Waiting for viewer...`, "info");
+            break;
+
+          case "client-join-request":
+            if (
+              electronAPI &&
+              typeof electronAPI.approveRemoteClient === "function"
+            ) {
+              beginApproval(() => {
+                approvalResolve = null;
+                approvalDecide = (approved) => {
+                  try {
+                    Promise.resolve(
+                      electronAPI.approveRemoteClient(approved),
+                    ).catch(() => {});
+                  } catch {}
+                };
+              });
+            } else {
+              try {
+                if (
+                  electronAPI &&
+                  typeof electronAPI.sendRemoteHostEvent === "function"
+                ) {
+                  electronAPI.sendRemoteHostEvent({
+                    type: "client-approve",
+                    approve: true,
+                  });
+                }
+              } catch {}
+              log("Viewer joining", "info");
+            }
             break;
 
           case "client-joined":

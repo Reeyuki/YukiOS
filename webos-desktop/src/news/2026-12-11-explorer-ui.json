@@ -1,0 +1,27 @@
+{
+  "date": "December 11, 2026",
+  "label": "Explorer",
+  "sections": [
+    {
+      "icon": "fas fa-folder-open",
+      "title": "Explorer Display",
+      "items": [
+        [
+          "fas fa-th-large",
+          "Density and Icon Size",
+          "Resize icons and density from the background menu or with Ctrl wheel."
+        ],
+        [
+          "fas fa-copy",
+          "Copy Item Count",
+          "Double-click the status bar item count to copy it to your clipboard."
+        ],
+        [
+          "fas fa-font",
+          "Clearer File Names",
+          "Truncated file names show full name tooltips and search results use clearer wording."
+        ]
+      ]
+    }
+  ]
+}

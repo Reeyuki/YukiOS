@@ -99,6 +99,7 @@ const DEFAULT_EXT_MAP = {};
   assignDefaults("emulatorApp", ROM_EXTS);
   assignDefaults("ruffleApp", SWF_EXTS);
   assignDefaults("boxedWineApp", ["exe"]);
+  assignDefaults("appCreatorApp", ["yuki"]);
   assignDefaults(
     "jsDosApp",
     EXE_EXTS.filter((ext) => ext !== "exe"),

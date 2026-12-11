@@ -164,6 +164,8 @@ class RemoteHostCore {
             this.ws = ws;
             if (msg.turn) setTurnCreds(msg.turn);
             resolve(true);
+          } else if (msg.type === "client-join-request") {
+            this.handleClientJoinRequest();
           } else if (msg.type === "client-joined") {
             this.options.onClientJoined();
             this.startStreaming();
@@ -188,6 +190,33 @@ class RemoteHostCore {
         }
       };
     });
+  }
+
+  async handleClientJoinRequest() {
+    let approve = true;
+    if (
+      this.options &&
+      typeof this.options.onClientJoinRequest === "function"
+    ) {
+      try {
+        approve = await Promise.race([
+          Promise.resolve().then(() => this.options.onClientJoinRequest()),
+          new Promise((resolve) => setTimeout(() => resolve(false), 55000)),
+        ]);
+      } catch (e) {
+        approve = false;
+      }
+    }
+    approve = !!approve;
+    if (
+      this.ws &&
+      this.ws.readyState === WebSocket.OPEN &&
+      !this.cleaned
+    ) {
+      try {
+        this.ws.send(JSON.stringify({ type: "client-approve", approve }));
+      } catch (e) {}
+    }
   }
 
   restartIce() {

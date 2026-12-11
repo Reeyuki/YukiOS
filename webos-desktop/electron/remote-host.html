@@ -104,6 +104,15 @@
         API.sendRemoteHostEvent(data);
       }
 
+      let pendingApprovalResolve = null;
+      window.__resolveClientApproval = (approved) => {
+        if (pendingApprovalResolve) {
+          const resolveApproval = pendingApprovalResolve;
+          pendingApprovalResolve = null;
+          resolveApproval(!!approved);
+        }
+      };
+
       let hostAudioEnabled = true;
       let audioTrack = null;
       let fallbackMode = false;
@@ -592,6 +601,36 @@
             API.savePersistentRoom(roomId);
             initWebRTC();
             break;
+
+          case "client-join-request": {
+            sendEvent({ type: "client-join-request" });
+            let resolveApproval = null;
+            const approvalPromise = new Promise((resolve) => {
+              resolveApproval = resolve;
+              pendingApprovalResolve = resolve;
+            });
+            const timeoutPromise = new Promise((resolve) =>
+              setTimeout(() => resolve(false), 55000),
+            );
+            (async () => {
+              const approved = await Promise.race([
+                approvalPromise,
+                timeoutPromise,
+              ]);
+              if (pendingApprovalResolve === resolveApproval) {
+                pendingApprovalResolve = null;
+              }
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(
+                  JSON.stringify({
+                    type: "client-approve",
+                    approve: !!approved,
+                  }),
+                );
+              }
+            })();
+            break;
+          }
 
           case "client-joined":
             sendEvent({ type: "client-joined" });

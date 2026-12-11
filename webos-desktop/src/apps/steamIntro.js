@@ -132,22 +132,37 @@ export function startSteamTour() {
   runSteamTour(null);
 }
 
-export async function offerSteamTour() {
+export function offerSteamTour() {
   if (os.storage.get(StorageKeys.steamIntroSeen)) return;
   if (isAnyTourActive()) return;
-  const accept = await os.dialog.confirm(
-    "Tour Yuki Steam",
-    "Yuki Steam packs a store, library, daily quests, a profile store, and a live community. Want a quick tour?",
-  );
-  if (isAnyTourActive()) return;
-  if (accept) {
+  function startTour() {
+    if (isAnyTourActive()) return;
     const win = $(STEAM_WIN_SELECTOR);
     if (!win || !$(GAME_CONTAINER_SELECTOR) || !$(FRIENDS_BTN_SELECTOR)) {
       setTimeout(() => runSteamTour(StorageKeys.steamIntroSeen), 250);
       return;
     }
     runSteamTour(StorageKeys.steamIntroSeen);
-  } else {
-    os.storage.set(StorageKeys.steamIntroSeen, "true");
   }
+  os.notify.send(
+    "Tour Yuki Steam",
+    "Yuki Steam packs a store, library, daily quests, a profile store, and a live community. Want a quick tour?",
+    {
+      type: "info",
+      duration: 0,
+      icon: "fab fa-steam",
+      appSource: "Yuki Steam",
+      variant: "cartridge",
+      badge: "Tour",
+      actions: [
+        { label: "Start tour", primary: true, onSelect: startTour },
+        {
+          label: "Later",
+          onSelect: () => {
+            os.storage.set(StorageKeys.steamIntroSeen, "true");
+          },
+        },
+      ],
+    },
+  );
 }

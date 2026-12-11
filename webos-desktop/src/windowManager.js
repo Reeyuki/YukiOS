@@ -67,6 +67,8 @@ export class WindowManager {
     this.lastSpawnedPosition = null;
     this.lastSpawnTime = 0;
     this.pendingLaunchOptions = null;
+    this.viewportClampTimer = null;
+    this.viewportClampRegistered = false;
 
     this.inputHandler = new InputHandler(this);
     this.layoutManager = new LayoutManager(this);
@@ -93,6 +95,16 @@ export class WindowManager {
     }, 0);
 
     initClickBubble();
+
+    if (!this.viewportClampRegistered) {
+      this.viewportClampRegistered = true;
+      window.addEventListener("resize", () => {
+        if (this.viewportClampTimer) clearTimeout(this.viewportClampTimer);
+        this.viewportClampTimer = setTimeout(() => {
+          this.clampWindowsToViewport();
+        }, 150);
+      });
+    }
 
     bus.on(BusEvents.SETTINGS_CHANGED, () => {
       this.updateTransparency();
@@ -380,6 +392,19 @@ export class WindowManager {
       const deckEntry = this.openWindows.get(win.id);
       if (deckEntry?.record) deckEntry.record.fullscreen = true;
     } else {
+      const bounds = this.getScreenBounds();
+      const maxW = Math.max(200, bounds.maxX - bounds.minX + 16);
+      const maxH = Math.max(200, bounds.maxY - bounds.minY + 16);
+      finalW = Math.min(finalW, maxW);
+      finalH = Math.min(finalH, maxH);
+      position.left = Math.max(
+        bounds.minX,
+        Math.min(Math.max(bounds.minX, bounds.maxX - finalW), position.left),
+      );
+      position.top = Math.max(
+        bounds.minY,
+        Math.min(Math.max(bounds.minY, bounds.maxY - finalH), position.top),
+      );
       Object.assign(win.style, {
         width: `${finalW}px`,
         height: `${finalH}px`,
@@ -417,6 +442,50 @@ export class WindowManager {
 
   getScreenBounds() {
     return this.layoutManager.getScreenBounds();
+  }
+
+  clampWindowsToViewport() {
+    const bounds = this.getScreenBounds();
+    const maxW = Math.max(200, bounds.maxX - bounds.minX + 16);
+    const maxH = Math.max(200, bounds.maxY - bounds.minY + 16);
+    document.querySelectorAll(".window").forEach((win) => {
+      if (!win.isConnected || win.style.display === "none") return;
+      if (win.dataset.fullscreen === "true") return;
+      if (win.classList.contains("deck-launched")) return;
+      if (win.dataset.snapZone) return;
+      const hasPxWidth = win.style.width.endsWith("px");
+      const hasPxHeight = win.style.height.endsWith("px");
+      const hasPxLeft = win.style.left.endsWith("px");
+      const hasPxTop = win.style.top.endsWith("px");
+      const width = hasPxWidth ? parseFloat(win.style.width) : NaN;
+      const height = hasPxHeight ? parseFloat(win.style.height) : NaN;
+      const left = hasPxLeft ? parseFloat(win.style.left) : NaN;
+      const top = hasPxTop ? parseFloat(win.style.top) : NaN;
+      const clampedW = Number.isFinite(width) ? Math.min(width, maxW) : width;
+      const clampedH = Number.isFinite(height)
+        ? Math.min(height, maxH)
+        : height;
+      if (Number.isFinite(clampedW) && clampedW !== width) {
+        win.style.width = `${clampedW}px`;
+      }
+      if (Number.isFinite(clampedH) && clampedH !== height) {
+        win.style.height = `${clampedH}px`;
+      }
+      if (Number.isFinite(left) && Number.isFinite(clampedW)) {
+        const clampedLeft = Math.max(
+          bounds.minX,
+          Math.min(Math.max(bounds.minX, bounds.maxX - clampedW), left),
+        );
+        if (clampedLeft !== left) win.style.left = `${clampedLeft}px`;
+      }
+      if (Number.isFinite(top) && Number.isFinite(clampedH)) {
+        const clampedTop = Math.max(
+          bounds.minY,
+          Math.min(Math.max(bounds.minY, bounds.maxY - clampedH), top),
+        );
+        if (clampedTop !== top) win.style.top = `${clampedTop}px`;
+      }
+    });
   }
 
   getTaskbarHeight() {
@@ -534,7 +603,7 @@ export class WindowManager {
   }
 
   unregisterWindow(winId) {
-    if (!this.openWindows.has(winId)) return;
+    const hadEntry = this.openWindows.has(winId);
     const win = $("#" + winId);
     const entry = this.openWindows.get(winId);
 
@@ -545,6 +614,8 @@ export class WindowManager {
         taskbarItem.remove();
       }
     }
+
+    if (!hadEntry) return;
 
     if (entry && entry.record) {
       const appId =

@@ -942,33 +942,42 @@
 .file-tooltip {
   position: fixed;
   z-index: 91000;
-  background: rgba(15, 15, 20, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--menu-bg);
+  backdrop-filter: blur(32px) saturate(1.4);
+  -webkit-backdrop-filter: blur(32px) saturate(1.4);
   border: 1px solid var(--glass-border);
   border-radius: var(--r-md);
-  padding: 10px 14px;
+  padding: 9px 13px;
   font-size: 13px;
   color: var(--text-primary);
   pointer-events: none;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    var(--shadow-depth),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   line-height: var(--lh-body);
   min-width: 150px;
+  max-width: 300px;
   animation: cmFadeIn 100ms ease-out both;
 }
 
 .file-tooltip .ft-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .file-tooltip .ft-label {
   color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
 }
 
-html[data-theme="light"] .file-tooltip {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+.file-tooltip .ft-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---- Shared component base ---- */

@@ -2017,7 +2017,7 @@ export function renderAppearanceSettings(s) {
         <div class="settings-row">
           <div class="settings-label-group">
             <span class="settings-label-title">Miku Cursor Animation</span>
-            <span class="settings-label-desc">Animate the Miku cursor while idle and moving. Potato mode always shows a static frame.</span>
+            <span class="settings-label-desc">Animate the Miku cursor while idle and moving. Potato and performance modes always show a static frame.</span>
           </div>
           <label class="settings-toggle">
             <input type="checkbox" id="settingsMikuCursorAnimation" ${s.mikuCursorAnimation !== false ? "checked" : ""}/>

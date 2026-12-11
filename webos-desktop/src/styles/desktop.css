@@ -2000,3 +2000,11 @@ html[data-theme="light"] .window {
   inset: 0;
   pointer-events: none;
 }
+
+@media (max-height: 699px) {
+  .icon > div:last-child {
+    -webkit-line-clamp: 1;
+    height: 1.2em;
+    min-height: 1.2em;
+  }
+}
