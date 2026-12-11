@@ -1,5 +1,5 @@
 const SIGNALING_URL =
-  "wss://yukios-remote-signaling.liventcord-a60.workers.dev";
+  "wss://yukios-remote-signaling.yukios.workers.dev";
 const STUN_SERVERS = [
   { urls: "stun:stun.cloudflare.com:3478" },
   { urls: "stun:stun.l.google.com:19302" },

@@ -5,9 +5,6 @@ import "../../remote/RemoteHostCore.js";
 const RemoteClientCore = window.RemoteClientCore;
 const RemoteHostCore = window.RemoteHostCore;
 
-const SIGNALING_BASE =
-  "wss://yukios-remote-signaling.liventcord-a60.workers.dev";
-
 export class RemoteHostApp extends BaseApp {
   singletonWindowIds = ["remote-host"];
 

@@ -22,7 +22,7 @@ const isDev = !app.isPackaged;
 const ICON_PATH = path.join(__dirname, "..", "dist", "icon-32.png");
 const TRAY_ICON_PATH = path.join(__dirname, "..", "dist", "icon-16.png");
 
-const ANALYTICS_BASE = "https://analytics.liventcord-a60.workers.dev";
+const ANALYTICS_BASE = "https://yukios-api.yukios.workers.dev";
 
 function getFFmpegFilename() {
   const key = `${process.platform}-${process.arch}`;
