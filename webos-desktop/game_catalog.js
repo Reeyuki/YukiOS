@@ -1606,7 +1606,6 @@ export const GAME_CATALOG = {
   witherPokemoncrystal: ["wither-pokemoncrystal", null],
   witherPokemonemerald: ["wither-pokemonemerald", null],
   witherPokemonfirered: ["wither-pokemonfirered", null],
-  witherPokemonruby: ["wither-pokemonruby", null],
   witherRun1: ["wither-run1", null],
   witherRun2: ["wither-run2", null],
   witherSupersmashbros: ["wither-supersmashbros", null],
@@ -1689,7 +1688,6 @@ export const GAME_CATALOG = {
   witherPapaspapaspizzaria: ["wither-papaspapaspizzaria", null],
   witherPersona: ["wither-persona", null],
   witherPersona2: ["wither-persona2", null],
-  witherPokemonleafgreen: ["wither-pokemonleafgreen", null],
   witherGta2: ["wither-gta2", null],
   truffledMinecraft: ["Minecraft (Truffled)", null],
   angryBirds: [

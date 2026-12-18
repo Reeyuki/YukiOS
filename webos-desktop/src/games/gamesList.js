@@ -1,10 +1,4 @@
 export const appMap = {
-  feralHarbor: {
-    type: "game",
-    url: "https://feral-harbor.pages.dev",
-    icon: "/static/icons/feralHarbor.webp",
-    title: "Feral Harbor",
-  },
   angryBirdsStarWars2: {
     type: "game",
     url: "https://nawsif.github.io/absw2/",
@@ -284,10 +278,9 @@ export const appMap = {
   },
   mario: {
     type: "game",
-    url: "https://emupedia.net/emupedia-game-mario",
+    url: "https://cdn.jsdelivr.net/gh/Reeyuki/scc/mario.html",
     icon: "/static/icons/mario.webp",
     title: "Mario",
-    scramjetEnabled: true,
   },
   pacman: {
     type: "game",
@@ -1960,7 +1953,7 @@ export const appMap = {
     scramjetEnabled: true,
   },
   windowkill: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/windowkill/",
     icon: "/static/icons/windowkill.webp",
     title: "Windowkill Webport",
@@ -1974,7 +1967,7 @@ export const appMap = {
     scramjetEnabled: true,
   },
   apotheon: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/Apotheon/index.html",
     icon: "/static/icons/apotheon.webp",
     title: "Apotheon Webport",
@@ -2515,7 +2508,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   dewdropDynasty: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/dewdrop/index.html",
     title: "Dewdrop Dynasty",
     icon: "https://stellite.games/api/stellite/games/steam-artwork/1444080/bb3b0b9ad470b397fc65bc55eb1a3ade",
@@ -2523,7 +2516,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   domeKeeper: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/domekeeper/index.html",
     title: "Dome Keeper",
     icon: "https://stellite.games/api/stellite/games/steam-artwork/1637320/3bc3b15de0a6a94a9aec2fd36c319aeb",
@@ -2620,7 +2613,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   kinitopet: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/kinitopet/index.html",
     title: "KinitoPET",
     icon: "https://stellite.games/api/stellite/games/steam-artwork/2075070/f2d4af986d56c0cb3d7e74e8cc064d7c",
@@ -2652,7 +2645,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   nodebuster: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/nodebuster/index.html",
     title: "Nodebuster",
     icon: "https://stellite.games/api/stellite/games/steam-artwork/3107330/85deb4eb6fa2792129872112df9ce640",
@@ -2804,7 +2797,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   theLegendOfZeldaTwilightPrincess: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/dusk/index.html",
     title: "The Legend of Zelda: Twilight Princess",
     icon: "https://stellite.games/png/games/tpdusk.webp",
@@ -2836,7 +2829,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   marioKartDoubleDash: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/mkdd/index.html",
     title: "Mario Kart Double Dash",
     icon: "https://stellite.games/png/games/mkdd.webp",
@@ -2852,7 +2845,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   marioParty4: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/mp4/index.html",
     title: "Mario Party 4",
     icon: "https://stellite.games/png/games/marioparty4.webp",
@@ -2868,7 +2861,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   luigisMansion: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/luigimansion/index.html",
     title: "Luigis Mansion",
     icon: "https://stellite.games/png/games/luigimansion.webp",
@@ -3028,7 +3021,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   superMarioSunshine: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/sms/index.html",
     title: "Super Mario Sunshine",
     icon: "https://stellite.games/png/games/sms.webp",
@@ -3036,7 +3029,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   superSmashBrosMelee: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/smashmelee/index.html",
     title: "Super Smash Bros Melee",
     icon: "https://stellite.games/png/games/smashmelee.webp",
@@ -3076,7 +3069,7 @@ export const appMap = {
     providerSource: "gn-math",
   },
   paperMarioTheThousandYearDoor: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/pmttyd/index.html",
     title: "Paper Mario: The Thousand Year Door",
     icon: "https://stellite.games/png/games/pmttyd.webp",
@@ -3092,7 +3085,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   pikmin2: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/pikmin2/index.html",
     title: "Pikmin 2",
     icon: "https://stellite.games/png/games/pikmin2.webp",
@@ -3100,7 +3093,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   pokemonXdGaleOfDarkness: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/pxdgod/index.html",
     title: "Pokemon XD Gale Of Darkness",
     icon: "https://stellite.games/png/games/pokegaleofdark.webp",
@@ -3116,7 +3109,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   callOfDuty4ModernWarfare2007: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/cod4mw/index.html",
     title: "Call of Duty® 4: Modern Warfare® (2007)",
     icon: "https://stellite.games/api/stellite/games/steam-artwork/7940/e8ccbdfa7bf9346f6dbcf876e5dd8a87",
@@ -3723,7 +3716,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   truffledTheBindingOfIssacRebirthWebport: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/psp/tboir/index.html",
     title: "The Binding of Isaac: Rebirth",
     gameId: "truffled-the-binding-of-issac-rebirth-webport",
@@ -4290,6 +4283,12 @@ export const appMap = {
     title: "Mega Man",
     gameId: "truffled-megaman",
     providerSource: "truffled",
+  },
+  feralHarbor: {
+    type: "game",
+    url: "https://feral-harbor.pages.dev",
+    icon: "/static/icons/feralHarbor.webp",
+    title: "Feral Harbor",
   },
   truffledMinecraftLegacyConsoleEditionWebport: {
     type: "game",
@@ -5111,7 +5110,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   truffledParappaTheRapper2: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/parappa2/index.html",
     title: "PaRappa the Rapper 2",
     gameId: "truffled-parappa-the-rapper-2",
@@ -5615,7 +5614,7 @@ export const appMap = {
     providerSource: "truffled",
   },
   truffledBeeMovieGame: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/beemovie/index.html",
     title: "Bee Movie Game",
     gameId: "truffled-bee-movie-game",
@@ -5789,13 +5788,6 @@ export const appMap = {
     url: "https://gcore.jsdelivr.net/gh/freebuisness/html@main/694-fix2.html",
     title: "wither-pokemonfirered",
     gameId: "wither-pokemonfirered",
-    providerSource: "wither",
-  },
-  witherPokemonruby: {
-    type: "game",
-    url: "https://cdn.jsdelivr.net/gh/Reeyuki/scc/pokemonruby.html",
-    title: "wither-pokemonruby",
-    gameId: "wither-pokemonruby",
     providerSource: "wither",
   },
   witherRun1: {
@@ -6314,13 +6306,6 @@ export const appMap = {
     gameId: "wither-persona2",
     providerSource: "wither",
   },
-  witherPokemonleafgreen: {
-    type: "game",
-    url: "https://cdn.jsdelivr.net/gh/Reeyuki/scc/pokemonleafgreen.html",
-    title: "wither-pokemonleafgreen",
-    gameId: "wither-pokemonleafgreen",
-    providerSource: "wither",
-  },
   witherGta2: {
     type: "game",
     url: "https://cdn.jsdelivr.net/gh/Reeyuki/scc/gta2.html",
@@ -6651,19 +6636,19 @@ export const appMap = {
     title: "SpongeGlock SquarePants",
   },
   superMarioMaker2: {
-    type: "game",
+    type: "remote",
     url: "https://nintendoplsdntsuemeforportingmaker2.t4ctica1yt.workers.dev/",
     icon: "/static/icons/placeholder.webp",
     title: "Super Mario Maker 2",
   },
   superMarioOdyssey: {
-    type: "game",
+    type: "remote",
     url: "https://nintendoplsdntsue.t4ctica1yt.workers.dev/",
     icon: "/static/icons/placeholder.webp",
     title: "Super Mario Odyssey",
   },
   superMarioSunshine2: {
-    type: "game",
+    type: "remote",
     url: "https://truffled.lol/games/sms/index.html",
     icon: "/static/icons/placeholder.webp",
     title: "Super Mario Sunshine",
