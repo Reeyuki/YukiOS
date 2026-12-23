@@ -1,0 +1,207 @@
+.xmas-gift-root {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+  z-index: 4;
+}
+.xmas-gift {
+  position: absolute;
+  inset: 0;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(
+    0 8px 10px color-mix(in srgb, var(--xmas-ink) 50%, transparent)
+  );
+  transition: transform 0.18s ease;
+}
+.xmas-gift:hover {
+  transform: translateY(-5px) scale(1.05);
+}
+.xmas-gift:focus-visible {
+  outline: 2px solid var(--xmas-gold);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.xmas-gift-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.xmas-gift-box {
+  fill: var(--xmas-red);
+  stroke: var(--xmas-gold);
+  stroke-width: 1.5;
+}
+.xmas-gift-side {
+  fill: var(--xmas-red-dark);
+  opacity: 0.82;
+}
+.xmas-gift-ribbon,
+.xmas-gift-lid-ribbon {
+  fill: var(--xmas-gold);
+}
+.xmas-gift-ribbon-highlight {
+  fill: var(--xmas-snow);
+  opacity: 0.52;
+}
+.xmas-gift-lid-group {
+  transform-origin: 48px 44px;
+  transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.xmas-gift-root.xmas-gift-open .xmas-gift-lid-group {
+  transform: translateY(-34px) rotate(-22deg);
+}
+.xmas-gift-lid {
+  fill: var(--xmas-green);
+  stroke: var(--xmas-gold);
+  stroke-width: 1.5;
+}
+.xmas-gift-snow {
+  fill: var(--xmas-snow);
+  stroke: var(--xmas-snow-shade);
+  stroke-width: 1;
+}
+.xmas-gift-drips {
+  fill: none;
+  stroke: var(--xmas-snow);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.xmas-gift-bow-loop {
+  fill: var(--xmas-green);
+  stroke: var(--xmas-gold);
+  stroke-width: 1.3;
+}
+.xmas-gift-bow-loop-shade {
+  fill: var(--xmas-pine-dark);
+}
+.xmas-gift-bow-tail {
+  fill: var(--xmas-red-dark);
+  stroke: var(--xmas-gold);
+  stroke-width: 1;
+}
+.xmas-gift-knot {
+  fill: var(--xmas-gold);
+  stroke: var(--xmas-amber);
+  stroke-width: 1;
+}
+.xmas-gift-rays {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.xmas-gift-rays path {
+  fill: var(--xmas-window-glow);
+  opacity: 0.75;
+}
+.xmas-gift-root.xmas-gift-open .xmas-gift-rays {
+  opacity: 1;
+}
+.xmas-gift-card {
+  position: absolute;
+  right: 0;
+  bottom: 108px;
+  width: min(280px, calc(100vw - 56px));
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid var(--xmas-gold);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--xmas-night) 88%, transparent);
+  backdrop-filter: blur(32px);
+  color: var(--xmas-snow);
+  box-shadow:
+    0 24px 64px color-mix(in srgb, var(--xmas-ink) 65%, transparent),
+    inset 0 1px color-mix(in srgb, var(--xmas-snow) 16%, transparent);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  visibility: hidden;
+}
+.xmas-gift-root.xmas-gift-open .xmas-gift-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+}
+.xmas-gift-greeting,
+.xmas-gift-line {
+  display: block;
+}
+.xmas-gift-greeting {
+  color: var(--xmas-gold);
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.xmas-gift-piece {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--xmas-red);
+  pointer-events: none;
+}
+.xmas-gift-piece-1 {
+  width: 12px;
+  height: 12px;
+  background: var(--xmas-gold);
+  clip-path: polygon(
+    50% 0,
+    62% 34%,
+    98% 35%,
+    70% 57%,
+    79% 93%,
+    50% 72%,
+    21% 93%,
+    30% 57%,
+    2% 35%,
+    38% 34%
+  );
+}
+.xmas-gift-piece-2 {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+.xmas-gift-piece-2 svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.xmas-gift-piece-2 path {
+  fill: none;
+  stroke: var(--xmas-snow);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.xmas-gift-wiggle .xmas-gift {
+  animation: xmas-gift-wiggle 0.7s ease;
+}
+.xmas-still .xmas-gift-wiggle .xmas-gift {
+  animation-play-state: paused;
+}
+@keyframes xmas-gift-wiggle {
+  25% {
+    transform: rotate(-5deg);
+  }
+  55% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: rotate(-2deg);
+  }
+}

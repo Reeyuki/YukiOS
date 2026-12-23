@@ -1,0 +1,141 @@
+.bday-cake-root {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(180px, 36vh, 440px);
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 52% 82%,
+      color-mix(in srgb, var(--bday-sky-blue) 38%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--bday-sky) 72%, transparent)
+    );
+}
+
+.bday-cake-landscape {
+  position: absolute;
+  inset: auto 0 0;
+  height: 55%;
+}
+
+.bday-cake-landscape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bday-cake-stars {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60%;
+}
+
+.bday-cake-stars svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bday-cake-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bday-cake-twinkle 2.2s steps(5, jump-none) infinite alternate;
+}
+
+.bday-cake-hero {
+  position: absolute;
+  z-index: 2;
+  left: 64%;
+  bottom: 0;
+  height: 84%;
+}
+
+.bday-cake-hero svg {
+  display: block;
+  width: auto;
+  height: 100%;
+  overflow: visible;
+}
+
+.bday-cake-flame,
+.bday-cake-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bday-cake-flicker 1.1s steps(6, jump-none) infinite alternate;
+}
+
+.bday-cake-halo {
+  animation-name: bday-cake-glow;
+  animation-duration: 2.4s;
+}
+
+.bday-cake-root.bday-still .bday-cake-flame,
+.bday-cake-root.bday-still .bday-cake-halo {
+  animation-play-state: paused;
+}
+
+.bday-cake-root.bday-still .bday-cake-star {
+  animation-play-state: paused;
+}
+
+@keyframes bday-cake-flicker {
+  from {
+    transform: scale(0.94) rotate(-3deg);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.08) rotate(3deg);
+    opacity: 1;
+  }
+}
+
+@keyframes bday-cake-glow {
+  from {
+    transform: scale(0.85);
+    opacity: 0.18;
+  }
+  to {
+    transform: scale(1.13);
+    opacity: 0.48;
+  }
+}
+
+@keyframes bday-cake-twinkle {
+  from {
+    transform: scale(0.65);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+.bday-cake-props {
+  position: absolute;
+  inset: 0;
+}
+.bday-cake-prop {
+  position: absolute;
+}
+.bday-cake-prop svg {
+  display: block;
+  width: auto;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (max-width: 699px) {
+  .bday-cake-cane,
+  .bday-cake-lollipop:nth-child(even) {
+    display: none;
+  }
+  .bday-cake-hero {
+    left: 56%;
+  }
+}

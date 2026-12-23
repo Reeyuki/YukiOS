@@ -1,0 +1,39 @@
+:root {
+  --bday-night: #2a1450;
+  --bday-sky: #6a3fb5;
+  --bday-hill-far: #7d55c9;
+  --bday-hill-mid: #5f3aa8;
+  --bday-hill-near: #432680;
+  --bday-ink: #1c0d38;
+  --bday-cream: #fff6e6;
+  --bday-cream-shade: #ecd3e6;
+  --bday-pink: #ff8fc4;
+  --bday-pink-dark: #d8559a;
+  --bday-mint: #8ff0cf;
+  --bday-mint-dark: #3fb594;
+  --bday-sky-blue: #86c8ff;
+  --bday-sky-blue-dark: #4588d6;
+  --bday-lemon: #ffe27a;
+  --bday-lemon-dark: #e0a93a;
+  --bday-lilac: #c9a2ff;
+  --bday-lilac-dark: #8a5ae0;
+  --bday-cherry: #ff4f6d;
+  --bday-chocolate: #6b3a36;
+  --bday-chocolate-dark: #43211f;
+  --bday-flame: #ffb347;
+  --bday-white: #fffdfa;
+}
+
+html[data-event="birthday"] {
+  --nye-ink: var(--bday-ink);
+  --nye-gold: var(--bday-lemon);
+  --nye-gold-dark: var(--bday-lemon-dark);
+  --nye-gold-light: var(--bday-cream);
+  --nye-silver: var(--bday-mint);
+  --nye-silver-dark: var(--bday-mint-dark);
+  --nye-rose: var(--bday-pink);
+  --nye-cyan: var(--bday-sky-blue);
+  --nye-violet: var(--bday-lilac);
+  --nye-lime: var(--bday-mint);
+  --nye-white: var(--bday-white);
+}

@@ -14,6 +14,7 @@ import {
   getParticleEffect,
   setParticleEffect,
 } from "./desktopEffects/particleEffects.js";
+import { getQuickToggle } from "./events/seasonalEvents.js";
 import {
   SETTINGS_CATEGORIES,
   launchSettingsPane,
@@ -231,6 +232,7 @@ export class CommandPalette {
         },
       },
       ...this.getParticleEffectActions(),
+      ...this.getSeasonalActions(),
       {
         title: "Theme: Dark Mode",
         subtitle: "Switch to sleek dark UI appearance",
@@ -715,6 +717,20 @@ export class CommandPalette {
         tag: "effects",
         icon: "fas fa-sliders-h",
         execute: () => os.app.launch("wallpaperEngineApp"),
+      },
+    ];
+  }
+
+  getSeasonalActions() {
+    const toggle = getQuickToggle();
+    if (!toggle) return [];
+    return [
+      {
+        title: toggle.label,
+        subtitle: "Seasonal lights, scenery and effects",
+        tag: "effects",
+        icon: toggle.icon,
+        execute: toggle.run,
       },
     ];
   }

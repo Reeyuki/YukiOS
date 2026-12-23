@@ -1,0 +1,47 @@
+.seasonal-layer,
+.seasonal-front-layer {
+  position: fixed;
+  top: var(--taskbar-padding-top, 0px);
+  right: var(--taskbar-padding-right, 0px);
+  bottom: var(--taskbar-padding-bottom, 0px);
+  left: var(--taskbar-padding-left, 0px);
+  pointer-events: none;
+  user-select: none;
+  animation: seasonal-fade-in 1.2s ease both;
+}
+
+.seasonal-layer {
+  z-index: -1;
+  overflow: hidden;
+  contain: strict;
+}
+
+.seasonal-front-layer {
+  z-index: 1;
+}
+
+.session-overlay > .seasonal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.session-settings-btn.seasonal-login-toggle {
+  right: 88px;
+  z-index: 2;
+}
+
+.seasonal-login-toggle[aria-pressed="false"] {
+  opacity: 0.55;
+}
+
+html.\33 d-mode body > .seasonal-layer,
+html.\33 d-mode body > .seasonal-front-layer {
+  display: none;
+}
+
+@keyframes seasonal-fade-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,14 @@
+.hween-night-life {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hween-night-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hween-night-life.hween-still .hween-night-canvas {
+  opacity: 0.85;
+}

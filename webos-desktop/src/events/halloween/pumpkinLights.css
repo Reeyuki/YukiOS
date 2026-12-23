@@ -1,0 +1,190 @@
+.hween-lights-root {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 84px;
+  overflow: visible;
+  pointer-events: none;
+}
+.hween-lights-wire-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 84px;
+  overflow: visible;
+}
+.hween-lights-wire {
+  fill: none;
+  stroke: var(--hween-wood-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.hween-lantern {
+  position: absolute;
+  left: var(--hween-lantern-x);
+  top: var(--hween-lantern-y);
+  width: 26px;
+  height: 36px;
+  transform: translate(-50%, -2px) rotate(var(--hween-lantern-angle));
+  transform-origin: 50% 0;
+  animation: hween-lantern-sway 4s ease-in-out infinite alternate;
+}
+.hween-lantern svg {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 32px;
+  overflow: visible;
+}
+.hween-lantern-body {
+  fill: var(--hween-pumpkin);
+  stroke: var(--hween-pumpkin-dark);
+  stroke-width: 1.5;
+}
+.hween-lantern-detail {
+  fill: var(--hween-wood);
+}
+.hween-lantern-face {
+  fill: var(--hween-ink);
+}
+.hween-lantern-ghost .hween-lantern-body {
+  fill: var(--hween-ghost);
+  stroke: var(--hween-mist);
+}
+.hween-lantern-ghost .hween-lantern-face {
+  fill: var(--hween-violet);
+}
+.hween-lantern-bat .hween-lantern-body {
+  fill: var(--hween-violet);
+  stroke: var(--hween-ink);
+}
+.hween-lantern-bat .hween-lantern-face {
+  fill: var(--hween-moon);
+}
+.hween-lantern-skull .hween-lantern-body {
+  fill: var(--hween-slime);
+  stroke: var(--hween-slime-dark);
+}
+.hween-lantern-skull .hween-lantern-face {
+  fill: var(--hween-ink);
+}
+.hween-bulb-glow {
+  position: absolute;
+  z-index: 0;
+  left: -13px;
+  top: -10px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--hween-pumpkin) 0,
+    color-mix(in srgb, var(--hween-pumpkin) 32%, transparent) 35%,
+    transparent 72%
+  );
+  opacity: 0.7;
+  animation: hween-lantern-flicker 2.2s ease-in-out infinite alternate;
+}
+.hween-lantern-group-1 .hween-bulb-glow {
+  animation-delay: -0.4s;
+}
+.hween-lantern-group-2 .hween-bulb-glow {
+  animation-delay: -0.8s;
+}
+.hween-lantern-group-3 .hween-bulb-glow {
+  animation-delay: -1.2s;
+}
+.hween-lantern-group-4 .hween-bulb-glow {
+  animation-delay: -1.6s;
+}
+.hween-cobweb {
+  position: absolute;
+  top: 0;
+  width: 150px;
+  height: 150px;
+}
+.hween-cobweb-left {
+  left: 0;
+}
+.hween-cobweb-right {
+  right: 0;
+  transform: scaleX(-1);
+}
+.hween-cobweb svg {
+  width: 100%;
+  height: 100%;
+}
+.hween-cobweb path {
+  fill: none;
+  stroke: var(--hween-mist);
+  stroke-width: 1;
+  opacity: 0.72;
+}
+.hween-cobweb circle {
+  fill: var(--hween-ghost);
+  opacity: 0.8;
+}
+.hween-spider {
+  position: absolute;
+  left: 112px;
+  top: 0;
+  width: 40px;
+  height: 126px;
+  animation: hween-spider-travel 14s ease-in-out infinite;
+}
+.hween-spider-thread {
+  position: absolute;
+  left: 19px;
+  top: 0;
+  width: 1px;
+  height: 84px;
+  background: var(--hween-mist);
+  opacity: 0.8;
+}
+.hween-spider svg {
+  position: absolute;
+  top: 77px;
+  width: 40px;
+  height: 36px;
+  overflow: visible;
+}
+.hween-spider path {
+  fill: none;
+  stroke: var(--hween-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.hween-spider circle {
+  fill: var(--hween-ink);
+}
+.hween-lights-root.hween-still *,
+.hween-lights-root.hween-still *::after {
+  animation-play-state: paused;
+}
+@keyframes hween-lantern-sway {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 1px;
+  }
+}
+@keyframes hween-lantern-flicker {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hween-spider-travel {
+  0%,
+  8%,
+  92%,
+  100% {
+    translate: 0 0;
+  }
+  45%,
+  55% {
+    translate: 0 90px;
+  }
+}

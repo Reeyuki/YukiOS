@@ -1,0 +1,119 @@
+.nye-city-root {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(170px, 34vh, 420px);
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.nye-city-glow {
+  position: absolute;
+  inset: 0 0 20%;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--nye-violet) 22%, transparent),
+    color-mix(in srgb, var(--nye-sky) 10%, transparent) 42%,
+    transparent
+  );
+  opacity: 0.8;
+}
+.nye-city-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.nye-city-far .nye-city-body {
+  fill: var(--nye-city-far);
+}
+.nye-city-mid .nye-city-body {
+  fill: var(--nye-city-mid);
+}
+.nye-city-near .nye-city-body {
+  fill: var(--nye-city-near);
+}
+.nye-city-rim {
+  fill: none;
+  stroke: var(--nye-violet);
+  stroke-opacity: 0.55;
+  stroke-width: 1.2;
+}
+.nye-city-rail {
+  fill: none;
+  stroke: var(--nye-city-near);
+  stroke-width: 1.6;
+}
+.nye-city-edge {
+  fill: none;
+  stroke: var(--nye-violet);
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+}
+.nye-city-window {
+  fill: var(--nye-window);
+  opacity: 0.72;
+}
+.nye-city-window.nye-city-cool {
+  fill: var(--nye-window-cool);
+}
+.nye-city-blink {
+  animation: nye-city-flicker 7s steps(3, jump-none) infinite alternate;
+}
+.nye-city-beacon {
+  fill: var(--nye-rose);
+  animation: nye-city-beacon-pulse 1.8s steps(3, jump-none) infinite;
+}
+.nye-city-water {
+  position: absolute;
+  inset: auto 0 0;
+  height: 26px;
+  background: var(--nye-water);
+  overflow: hidden;
+}
+.nye-city-reflection {
+  position: absolute;
+  height: 1px;
+  background: var(--nye-gold);
+  opacity: 0.55;
+  animation: nye-city-shimmer 4s steps(3, jump-none) infinite alternate;
+}
+.nye-city-reflection:nth-child(3n) {
+  background: var(--nye-cyan);
+}
+.nye-city-reflection:nth-child(4n) {
+  background: var(--nye-rose);
+}
+.nye-city-root.nye-still * {
+  animation-play-state: paused !important;
+}
+@keyframes nye-city-flicker {
+  0%,
+  40%,
+  100% {
+    opacity: 0.42;
+  }
+  55% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.6;
+  }
+}
+@keyframes nye-city-beacon-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes nye-city-shimmer {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 0.8;
+  }
+}

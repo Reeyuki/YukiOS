@@ -1,0 +1,163 @@
+.xmas-lights-root {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 76px;
+  pointer-events: none;
+  overflow: visible;
+}
+.xmas-lights-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 76px;
+  overflow: visible;
+}
+.xmas-lights-wire {
+  fill: none;
+  stroke: var(--xmas-pine-dark);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.xmas-lights-wire-twist {
+  stroke: var(--xmas-pine-light);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+  opacity: 0.8;
+}
+.xmas-bulb {
+  position: absolute;
+  left: var(--xmas-bulb-x);
+  top: var(--xmas-bulb-y);
+  width: 14px;
+  height: 24px;
+  transform: translate(-50%, -2px) rotate(var(--xmas-bulb-angle));
+  transform-origin: 50% 0;
+  animation: xmas-lights-sway 3.8s ease-in-out infinite alternate;
+}
+.xmas-bulb::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 10px;
+  height: 5px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--xmas-pine-dark) 0 2px,
+    var(--xmas-pine) 2px 3px
+  );
+}
+.xmas-bulb::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 5px;
+  width: 12px;
+  height: 18px;
+  border-radius: 55% 55% 48% 48%/42% 42% 58% 58%;
+  background:
+    radial-gradient(ellipse at 35% 24%, var(--xmas-snow) 0 8%, transparent 22%),
+    radial-gradient(
+      ellipse,
+      var(--xmas-bulb-color) 0 40%,
+      color-mix(in srgb, var(--xmas-bulb-color) 30%, transparent) 70%,
+      transparent 100%
+    );
+}
+.xmas-bulb-glow {
+  position: absolute;
+  left: -16px;
+  top: -9px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--xmas-bulb-color) 0,
+    color-mix(in srgb, var(--xmas-bulb-color) 35%, transparent) 35%,
+    transparent 72%
+  );
+  opacity: 0.55;
+  animation: xmas-lights-twinkle 2.4s ease-in-out infinite alternate;
+}
+.xmas-bulb-group-1 .xmas-bulb-glow {
+  animation-duration: 2.8s;
+  animation-delay: -0.7s;
+}
+.xmas-bulb-group-2 .xmas-bulb-glow {
+  animation-duration: 3.2s;
+  animation-delay: -1.4s;
+}
+.xmas-bulb-group-3 .xmas-bulb-glow {
+  animation-duration: 3.7s;
+  animation-delay: -2.1s;
+}
+.xmas-bulb-group-4 .xmas-bulb-glow {
+  animation-duration: 4.2s;
+  animation-delay: -2.8s;
+}
+.xmas-bulb-color-xmas-red {
+  --xmas-bulb-color: var(--xmas-red);
+}
+.xmas-bulb-color-xmas-gold {
+  --xmas-bulb-color: var(--xmas-gold);
+}
+.xmas-bulb-color-xmas-green {
+  --xmas-bulb-color: var(--xmas-green);
+}
+.xmas-bulb-color-xmas-blue {
+  --xmas-bulb-color: var(--xmas-blue);
+}
+.xmas-bulb-color-xmas-violet {
+  --xmas-bulb-color: var(--xmas-violet);
+}
+.xmas-lights-sprig {
+  position: absolute;
+  left: var(--xmas-sprig-x);
+  top: 19px;
+  width: 46px;
+  height: 30px;
+  transform: translateX(-50%);
+}
+.xmas-lights-sprig svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.xmas-lights-sprig path {
+  fill: var(--xmas-pine);
+  stroke: var(--xmas-pine-light);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.xmas-lights-sprig circle {
+  fill: var(--xmas-red);
+}
+.xmas-lights-sprig circle:nth-of-type(2) {
+  fill: var(--xmas-red-dark);
+}
+.xmas-lights-sprig circle:nth-of-type(3),
+.xmas-lights-sprig circle:nth-of-type(4) {
+  fill: var(--xmas-snow);
+}
+.xmas-lights-root.xmas-still *,
+.xmas-lights-root.xmas-still *::after {
+  animation-play-state: paused;
+}
+@keyframes xmas-lights-twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes xmas-lights-sway {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 1px;
+  }
+}

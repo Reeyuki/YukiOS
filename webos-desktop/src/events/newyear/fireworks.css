@@ -1,0 +1,15 @@
+.nye-fireworks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.nye-fireworks-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.nye-fireworks.nye-still .nye-fireworks-canvas {
+  animation-play-state: paused;
+}

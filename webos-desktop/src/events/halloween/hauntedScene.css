@@ -1,0 +1,205 @@
+.hween-scene {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(170px, 32vh, 400px);
+  --u: calc(clamp(170px, 32vh, 400px)/100);
+  overflow: hidden;
+  background: linear-gradient(
+    to top,
+    var(--hween-night),
+    color-mix(in srgb, var(--hween-sky) 46%, transparent) 66%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+.hween-depth {
+  position: absolute;
+  inset: 0 -12px -6px;
+  transform: translate3d(
+    calc(var(--hween-pointer-x, 0px) * 0.2),
+    calc(var(--hween-pointer-y, 0px) * 0.2),
+    0
+  );
+}
+.hween-far {
+  z-index: 1;
+}
+.hween-mid {
+  z-index: 2;
+  transform: translate3d(
+    calc(var(--hween-pointer-x, 0px) * 0.45),
+    calc(var(--hween-pointer-y, 0px) * 0.45),
+    0
+  );
+}
+.hween-near {
+  z-index: 3;
+  transform: translate3d(
+    var(--hween-pointer-x, 0px),
+    var(--hween-pointer-y, 0px),
+    0
+  );
+}
+.hween-hill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 60%;
+}
+.hween-far > .hween-hill {
+  z-index: 2;
+}
+.hween-mid > .hween-hill {
+  height: 42%;
+}
+.hween-near > .hween-hill {
+  height: 24%;
+}
+.hween-object {
+  position: absolute;
+}
+.hween-object svg {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+.hween-moon {
+  left: 66%;
+  bottom: 34%;
+  height: calc(var(--u) * 62);
+  z-index: 1;
+}
+.hween-moon-halo {
+  animation: hween-halo 5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hween-mansion {
+  left: 58%;
+  bottom: 26%;
+  height: calc(var(--u) * 72);
+  z-index: 3;
+}
+.hween-window {
+  animation: hween-window 6.7s ease-in-out infinite;
+}
+@keyframes hween-blackout {
+  0%,
+  94%,
+  100% {
+    opacity: 0.9;
+  }
+  95%,
+  99% {
+    opacity: 0.08;
+  }
+}
+.hween-window:nth-of-type(3n) {
+  animation: hween-blackout 20s linear infinite;
+}
+.hween-face-glow {
+  animation: hween-face 2.8s ease-in-out infinite;
+}
+.hween-tree {
+  bottom: 18%;
+  z-index: 3;
+}
+.hween-tree-one {
+  left: 6%;
+  height: calc(var(--u) * 80);
+}
+.hween-tree-two {
+  left: 86%;
+  height: calc(var(--u) * 74);
+}
+.hween-fence {
+  left: 9%;
+  bottom: 22%;
+  height: calc(var(--u) * 17);
+  opacity: 0.8;
+}
+.hween-tomb {
+  left: var(--hween-left);
+  bottom: var(--hween-depth);
+  height: calc(var(--u) * 18);
+  transform: rotate(-4deg);
+}
+.hween-tomb-1 {
+  transform: rotate(5deg);
+  height: calc(var(--u) * 22);
+}
+.hween-tomb-2 {
+  transform: rotate(-2deg);
+  height: calc(var(--u) * 24);
+}
+.hween-scarecrow {
+  left: 32%;
+  bottom: 18%;
+  height: calc(var(--u) * 46);
+}
+.hween-scene .hween-lantern-glow {
+  animation: hween-lantern-swing 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hween-pumpkin {
+  left: var(--hween-left);
+  bottom: 4%;
+  height: calc(var(--u) * var(--hween-size));
+}
+.hween-grass {
+  position: absolute;
+  left: var(--hween-grass-x);
+  bottom: 0;
+  z-index: 5;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 8);
+  background: var(--hween-hill-near);
+  clip-path: polygon(48% 100%, 22% 0, 57% 66%, 82% 8%, 69% 100%);
+}
+.hween-scene.hween-still * {
+  animation-play-state: paused !important;
+}
+@keyframes hween-window {
+  0%,
+  12%,
+  18%,
+  56%,
+  63%,
+  100% {
+    opacity: 0.9;
+  }
+  14%,
+  60% {
+    opacity: 0.18;
+  }
+}
+@keyframes hween-face {
+  50% {
+    opacity: 0.58;
+  }
+}
+@keyframes hween-halo {
+  50% {
+    opacity: 0.62;
+    transform: scale(1.08);
+  }
+}
+@keyframes hween-lantern-swing {
+  50% {
+    opacity: 0.62;
+    transform: rotate(7deg) scale(0.94);
+  }
+}
+@media (max-width: 700px) {
+  .hween-scarecrow,
+  .hween-fence,
+  .hween-tomb:nth-child(even),
+  .hween-tree-two {
+    visibility: hidden;
+  }
+  .hween-mansion {
+    left: 48%;
+  }
+}

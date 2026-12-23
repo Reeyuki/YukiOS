@@ -1,0 +1,98 @@
+.bday-balloon-root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bday-balloon-item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: var(--bday-balloon-opacity);
+  transform-origin: 50% 38%;
+  pointer-events: none;
+}
+
+.bday-balloon-item svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bday-balloon-string {
+  opacity: 0.76;
+}
+
+.bday-balloon-ring {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--bday-cream);
+  border-radius: 50%;
+  box-shadow:
+    0 0 16px var(--bday-white),
+    inset 0 0 8px var(--bday-white);
+}
+
+.bday-balloon-piece {
+  position: absolute;
+  width: 7px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--bday-pink);
+  box-shadow: 0 0 8px var(--bday-white);
+}
+
+.bday-balloon-bundle {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(
+    0 8px 8px color-mix(in srgb, var(--bday-night) 42%, transparent)
+  );
+}
+
+.bday-balloon-bundle-item {
+  display: block;
+  width: 44px;
+  height: 84px;
+}
+
+.bday-balloon-bundle-item svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bday-balloon-present {
+  width: 34px;
+  height: 30px;
+  margin: 70px 0 0 -8px;
+  border-radius: 5px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 40%,
+      var(--bday-lemon) 40% 60%,
+      transparent 60%
+    ),
+    linear-gradient(
+      transparent 38%,
+      var(--bday-lemon) 38% 58%,
+      transparent 58%
+    ),
+    var(--bday-cherry);
+  box-shadow: 0 0 16px var(--bday-pink);
+}
+
+.bday-balloon-root.bday-still .bday-balloon-bundle {
+  animation-play-state: paused;
+}
+
+.bday-balloon-piece-1 {
+  background: var(--bday-lemon);
+}
+.bday-balloon-piece-2 {
+  background: var(--bday-sky-blue);
+}

@@ -1,0 +1,70 @@
+.hween-witch-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.hween-witch-mover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--hween-witch-width, clamp(150px, 14vw, 240px));
+  aspect-ratio: 300 / 180;
+  opacity: 0;
+}
+.hween-witch-facing,
+.hween-witch-inner {
+  width: 100%;
+  height: 100%;
+}
+.hween-witch-reversed {
+  transform: scaleX(-1);
+}
+.hween-witch-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(
+    0 0 5px color-mix(in srgb, var(--hween-violet) 65%, transparent)
+  );
+}
+.hween-cape {
+  transform-box: fill-box;
+  transform-origin: 30% 20%;
+  animation: hween-witch-cape 1.8s ease-in-out infinite alternate;
+}
+.hween-witch-spark {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  opacity: 0;
+}
+.hween-witch-spark-0 {
+  background: var(--hween-violet);
+  filter: drop-shadow(0 0 5px var(--hween-violet));
+}
+.hween-witch-spark-1 {
+  background: var(--hween-slime);
+  filter: drop-shadow(0 0 5px var(--hween-slime));
+}
+.hween-witch-root.hween-witch-flying .hween-witch-mover {
+  opacity: 1;
+}
+.hween-witch-root.hween-still .hween-witch-inner,
+.hween-witch-root.hween-still .hween-cape {
+  animation-play-state: paused;
+}
+.hween-witch-root.hween-still .hween-witch-mover {
+  opacity: 0;
+}
+@keyframes hween-witch-cape {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}

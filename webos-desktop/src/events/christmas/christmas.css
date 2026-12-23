@@ -1,0 +1,23 @@
+:root {
+  --xmas-snow: #ffffff;
+  --xmas-snow-shade: #cfe0f5;
+  --xmas-ice: #9cc4ee;
+  --xmas-night: #0b1533;
+  --xmas-hill-far: #2c4478;
+  --xmas-hill-mid: #1f3260;
+  --xmas-hill-near: #16264c;
+  --xmas-pine-dark: #0c2c2b;
+  --xmas-pine: #14503f;
+  --xmas-pine-light: #2f8560;
+  --xmas-red: #e02c3c;
+  --xmas-red-dark: #9b1527;
+  --xmas-green: #2fae66;
+  --xmas-gold: #ffc94d;
+  --xmas-amber: #ff9f38;
+  --xmas-window-glow: #ffe9a3;
+  --xmas-wood: #8a5437;
+  --xmas-wood-dark: #4a2a20;
+  --xmas-blue: #3f9bff;
+  --xmas-violet: #a06bff;
+  --xmas-ink: #0a1024;
+}

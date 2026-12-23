@@ -1,0 +1,15 @@
+{
+  "date": "December 23, 2026",
+  "label": "Event",
+  "sections": [
+    {
+      "icon": "fas fa-snowflake",
+      "title": "Seasonal Events",
+      "items": [
+        ["fas fa-calendar", "Four Celebrations", "Christmas, New Year, Halloween and the YukiOS birthday decorate your desktop and login screen."],
+        ["fas fa-gift", "Things to Click", "Open gifts, launch fireworks, pop balloons and try trick or treat."],
+        ["fas fa-power-off", "Quick Switch", "Right-click the desktop to turn seasonal decorations on or off."]
+      ]
+    }
+  ]
+}

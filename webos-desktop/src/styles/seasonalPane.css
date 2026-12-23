@@ -1,0 +1,97 @@
+.seasonal-pane-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 132px;
+  margin: 18px 0;
+  padding: 24px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--glass);
+  box-shadow:
+    0 18px 48px color-mix(in srgb, var(--text-primary) 18%, transparent),
+    inset 0 1px color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+.seasonal-pane-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0.92;
+}
+.seasonal-pane-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.seasonal-pane-greeting {
+  position: relative;
+  z-index: 1;
+  color: var(--text-primary);
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 2px 18px
+    color-mix(in srgb, var(--text-primary) 45%, transparent);
+}
+.seasonal-pane-segment {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass);
+}
+.seasonal-pane-segment button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 42px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.seasonal-pane-segment button:hover,
+.seasonal-pane-segment button.seasonal-pane-active {
+  background: color-mix(in srgb, var(--brand) 22%, var(--glass));
+  border-color: color-mix(in srgb, var(--brand) 42%, transparent);
+  color: var(--text-primary);
+}
+.seasonal-pane-segment button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.seasonal-pane-status {
+  padding: 0 16px 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.seasonal-pane-event.seasonal-pane-dimmed {
+  opacity: 0.48;
+}
+@media (max-width: 520px) {
+  .seasonal-pane-banner {
+    min-height: 108px;
+  }
+  .seasonal-pane-segment {
+    width: 100%;
+    justify-content: center;
+  }
+  .seasonal-pane-segment button {
+    flex: 1;
+  }
+  .seasonal-pane .settings-row {
+    flex-wrap: wrap;
+  }
+}

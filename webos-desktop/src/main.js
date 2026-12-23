@@ -244,6 +244,9 @@ async function start() {
 
   initSystemSfx();
   versionChecker.checkForBootUpdate();
+  import("./events/seasonalEvents.js")
+    .then(({ initSeasonalEvents }) => initSeasonalEvents())
+    .catch((error) => console.error("Seasonal events failed", error));
   const sessionPromise = sessionManager.showLogin();
   await boot.hide();
   await sessionPromise;

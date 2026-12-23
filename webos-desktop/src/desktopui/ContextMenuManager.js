@@ -46,6 +46,7 @@ import { SystemUtilities } from "../system.js";
 import { videos } from "../wallpaperList.js";
 import { vantaPresets } from "../vantaPresets.js";
 import { downloadBlob } from "../utils/utils.js";
+import { getQuickToggle } from "../events/seasonalEvents.js";
 
 function isCursorFileName(fileName) {
   const lower = fileName.toLowerCase();
@@ -1118,6 +1119,7 @@ export class DesktopContextMenuManager {
           win11Icon("personalize") || "fa-paint-brush",
         ),
       );
+      this.appendSeasonalToggle(menu, item);
       menu.appendChild(
         item(
           "Share my desktop",
@@ -1260,6 +1262,7 @@ export class DesktopContextMenuManager {
           "fa-paint-brush",
         ),
       );
+      this.appendSeasonalToggle(menu, item);
       menu.appendChild(
         item(
           "Share my desktop",
@@ -1586,6 +1589,14 @@ export class DesktopContextMenuManager {
         ),
       );
     });
+  }
+
+  appendSeasonalToggle(menu, item) {
+    const toggle = getQuickToggle();
+    if (!toggle) return;
+    menu.appendChild(
+      item(toggle.label, toggle.run, toggle.icon.replace("fas ", "")),
+    );
   }
 
   currentSortMode() {

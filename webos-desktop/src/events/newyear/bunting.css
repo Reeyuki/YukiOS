@@ -1,0 +1,141 @@
+.nye-bunting-root {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 90px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.nye-bunting-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.nye-bunting-rope {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 60px;
+  overflow: visible;
+}
+.nye-bunting-rope-shadow {
+  fill: none;
+  stroke: var(--nye-gold-dark);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.nye-bunting-rope-light {
+  fill: none;
+  stroke: var(--nye-gold-light);
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.nye-bunting-pennant {
+  position: absolute;
+  width: 34px;
+  height: 48px;
+  margin-left: -17px;
+  transform-origin: 17px 5px;
+  transform: rotate(var(--nye-bunting-angle));
+  animation: nye-bunting-sway var(--nye-bunting-duration) ease-in-out
+    var(--nye-bunting-delay) infinite alternate;
+}
+.nye-bunting-pennant svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nye-bunting-pennant text {
+  fill: var(--nye-white);
+  stroke: var(--nye-ink);
+  stroke-width: 1.5px;
+  paint-order: stroke;
+  font:
+    800 20px system-ui,
+    sans-serif;
+}
+.nye-bunting-star svg path:nth-child(2) {
+  opacity: 0.35;
+}
+.nye-bunting-disco {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--nye-silver);
+  background: radial-gradient(
+    circle at 32% 25%,
+    var(--nye-white),
+    var(--nye-silver) 32%,
+    var(--nye-silver-dark) 76%
+  );
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--nye-white) 50%, transparent),
+    inset 0 0 5px var(--nye-white);
+  animation: nye-bunting-glint 3.8s steps(3, jump-none) infinite alternate;
+}
+.nye-bunting-disco::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: -20px;
+  width: 1px;
+  height: 20px;
+  background: var(--nye-gold-light);
+}
+.nye-bunting-facet {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid color-mix(in srgb, var(--nye-white) 48%, transparent);
+}
+.nye-bunting-streamers {
+  position: absolute;
+  top: 0;
+  display: flex;
+  gap: 9px;
+  transform-origin: top center;
+}
+.nye-bunting-streamers-left {
+  left: 8px;
+}
+.nye-bunting-streamers-right {
+  right: 8px;
+  transform: scaleX(-1);
+}
+.nye-bunting-streamer {
+  display: block;
+  width: 9px;
+  height: 70px;
+  border-radius: 0 0 70% 40%;
+  background: linear-gradient(
+    90deg,
+    var(--nye-gold-dark),
+    var(--nye-gold-light),
+    var(--nye-rose)
+  );
+  clip-path: polygon(0 0, 100% 0, 90% 60%, 100% 100%, 35% 85%, 0 100%, 12% 48%);
+  transform: rotate(calc((var(--nye-bunting-index) - 1) * 12deg));
+}
+@keyframes nye-bunting-sway {
+  from {
+    transform: rotate(calc(var(--nye-bunting-angle) - 4deg));
+  }
+  to {
+    transform: rotate(calc(var(--nye-bunting-angle) + 4deg));
+  }
+}
+@keyframes nye-bunting-glint {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.nye-bunting-root.nye-still *,
+.nye-bunting-root.nye-still *::before {
+  animation-play-state: paused !important;
+}

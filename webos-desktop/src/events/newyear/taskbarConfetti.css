@@ -1,0 +1,169 @@
+.nye-confetti-root {
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nye-confetti-root svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+}
+
+.nye-confetti-piece,
+.nye-confetti-streamer.nye-confetti-streamer {
+  stroke: var(--nye-white);
+  stroke-opacity: 0.72;
+  stroke-width: 0.55;
+}
+
+.nye-confetti-gold {
+  color: var(--nye-gold);
+  fill: var(--nye-gold);
+  stroke: var(--nye-gold-light);
+}
+.nye-confetti-rose {
+  color: var(--nye-rose);
+  fill: var(--nye-rose);
+}
+.nye-confetti-cyan {
+  color: var(--nye-cyan);
+  fill: var(--nye-cyan);
+}
+.nye-confetti-violet {
+  color: var(--nye-violet);
+  fill: var(--nye-violet);
+}
+.nye-confetti-lime {
+  color: var(--nye-lime);
+  fill: var(--nye-lime);
+}
+.nye-confetti-silver {
+  color: var(--nye-silver);
+  fill: var(--nye-silver);
+  stroke: var(--nye-silver-dark);
+}
+.nye-confetti-fall-gold {
+  background: var(--nye-gold);
+}
+.nye-confetti-fall-rose {
+  background: var(--nye-rose);
+}
+.nye-confetti-fall-cyan {
+  background: var(--nye-cyan);
+}
+.nye-confetti-fall-violet {
+  background: var(--nye-violet);
+}
+.nye-confetti-fall-lime {
+  background: var(--nye-lime);
+}
+.nye-confetti-fall-silver {
+  background: var(--nye-silver);
+}
+
+.nye-confetti-streamer {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 1;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.nye-confetti-glint {
+  animation: nye-confetti-twinkle 2.8s steps(3, jump-none) infinite;
+}
+
+.nye-confetti-faller {
+  position: absolute;
+  top: -160px;
+  width: 8px;
+  height: 5px;
+  opacity: 0;
+  animation: nye-confetti-fall 12s linear infinite;
+}
+
+.nye-confetti-faller:nth-of-type(even) {
+  border-radius: 50%;
+}
+.nye-confetti-hidden {
+  display: none;
+}
+.nye-confetti-root.nye-still *,
+.nye-confetti-root.nye-still::before,
+.nye-confetti-root.nye-still::after {
+  animation-play-state: paused !important;
+}
+
+@keyframes nye-confetti-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes nye-confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--nye-sway), 182px, 0) rotate(640deg);
+    opacity: 0.9;
+  }
+}
+
+html[data-event="newyear"] #start-button,
+html[data-event="birthday"] #start-button {
+  position: relative;
+}
+
+html[data-event="newyear"] #start-button::after,
+html[data-event="birthday"] #start-button::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -13px;
+  width: 20px;
+  height: 24px;
+  transform: rotate(18deg);
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--nye-rose) 0 6px,
+    var(--nye-gold) 6px 12px,
+    var(--nye-violet) 12px 18px
+  );
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+html[data-event="newyear"] #start-button::before,
+html[data-event="birthday"] #start-button::before {
+  content: "";
+  position: absolute;
+  right: 7px;
+  top: -18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nye-gold-light);
+  box-shadow: 0 0 8px var(--nye-gold);
+  pointer-events: none;
+  z-index: 2;
+}
+
+html.mac-mode[data-event="newyear"] #start-button::before,
+html.mac-mode[data-event="birthday"] #start-button::before,
+html.mac-mode[data-event="birthday"] #start-button::after,
+html.mac-mode[data-event="newyear"] #start-button::after {
+  display: none;
+}

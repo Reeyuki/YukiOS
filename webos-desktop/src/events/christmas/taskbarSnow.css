@@ -1,0 +1,106 @@
+.xmas-taskbar-snow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  pointer-events: none;
+  filter: drop-shadow(
+    0 -2px 3px color-mix(in srgb, var(--xmas-snow) 55%, transparent)
+  );
+  transform: scaleY(0.35);
+  transform-origin: bottom;
+  animation: xmas-snow-accumulate 90s ease-out forwards;
+}
+.xmas-snow-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.xmas-snow-drift {
+  fill: url(#xmas-snow-gradient);
+}
+.xmas-snow-crest {
+  fill: none;
+  stroke: var(--xmas-snow);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+.xmas-snow-sparkles {
+  fill: var(--xmas-snow);
+  opacity: 0.7;
+}
+.xmas-taskbar-snow.xmas-snow-hidden {
+  display: none;
+}
+.xmas-taskbar-snow.xmas-still {
+  animation-play-state: paused;
+}
+html[data-event="christmas"] #start-button {
+  position: relative;
+}
+html[data-event="christmas"] #start-button::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  right: 2px;
+  top: -9px;
+  width: 25px;
+  height: 23px;
+  transform: rotate(18deg);
+  transform-origin: bottom right;
+  border-radius: 78% 12% 54% 20%;
+  background: linear-gradient(
+    135deg,
+    var(--xmas-red) 0 48%,
+    var(--xmas-red-dark) 100%
+  );
+  clip-path: polygon(
+    0 100%,
+    12% 62%,
+    45% 35%,
+    78% 0,
+    91% 12%,
+    69% 57%,
+    100% 73%,
+    95% 100%
+  );
+  box-shadow: inset -3px -2px 4px
+    color-mix(in srgb, var(--xmas-ink) 38%, transparent);
+}
+html[data-event="christmas"] #start-button::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  right: 0;
+  top: 5px;
+  width: 27px;
+  height: 9px;
+  border-radius: 60%;
+  background:
+    radial-gradient(
+      circle at 100% 20%,
+      var(--xmas-snow) 0 5px,
+      transparent 5.5px
+    ),
+    radial-gradient(
+      ellipse at 48% 50%,
+      var(--xmas-snow) 0 55%,
+      var(--xmas-snow-shade) 78%,
+      transparent 82%
+    );
+  transform: rotate(18deg);
+}
+html.mac-mode[data-event="christmas"] #start-button::before,
+html.mac-mode[data-event="christmas"] #start-button::after {
+  display: none;
+}
+@keyframes xmas-snow-accumulate {
+  to {
+    transform: scaleY(1);
+  }
+}

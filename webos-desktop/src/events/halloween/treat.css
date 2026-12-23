@@ -1,0 +1,236 @@
+.hween-treat-root {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  width: 76px;
+  height: 76px;
+  pointer-events: none;
+  z-index: 4;
+}
+.hween-treat {
+  position: absolute;
+  inset: 0;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(
+    0 8px 10px color-mix(in srgb, var(--hween-ink) 50%, transparent)
+  );
+  transition: transform 0.18s ease;
+}
+.hween-treat:hover {
+  transform: translateY(-5px) scale(1.05);
+}
+.hween-treat:focus-visible {
+  outline: 2px solid var(--hween-pumpkin-light);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.hween-treat svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hween-handle {
+  fill: none;
+  stroke: var(--hween-ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.hween-body {
+  fill: var(--hween-pumpkin);
+  stroke: var(--hween-pumpkin-dark);
+  stroke-width: 2;
+}
+.hween-rib {
+  fill: none;
+  stroke: var(--hween-pumpkin-dark);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.hween-rib-front {
+  stroke: var(--hween-pumpkin-light);
+  opacity: 0.55;
+}
+.hween-stem {
+  fill: var(--hween-wood);
+  stroke: var(--hween-wood-dark);
+  stroke-width: 1.5;
+}
+.hween-face {
+  fill: var(--hween-ink);
+}
+.hween-mouth {
+  fill: none;
+  stroke: var(--hween-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.hween-glow {
+  fill: var(--hween-flame);
+  filter: drop-shadow(0 0 5px var(--hween-flame));
+  animation: hween-flicker 1.8s ease-in-out infinite alternate;
+}
+.hween-candy {
+  fill: var(--hween-violet);
+  stroke: var(--hween-ghost);
+  stroke-width: 1.4;
+}
+.hween-corn {
+  fill: var(--hween-pumpkin-light);
+  stroke: var(--hween-pumpkin-dark);
+  stroke-width: 1.5;
+}
+.hween-card {
+  position: absolute;
+  right: 0;
+  bottom: 104px;
+  width: min(290px, calc(100vw - 56px));
+  box-sizing: border-box;
+  padding: 16px 18px;
+  border: 1px solid var(--hween-violet);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--hween-night) 88%, transparent);
+  backdrop-filter: blur(32px);
+  color: var(--hween-ghost);
+  box-shadow:
+    0 24px 64px color-mix(in srgb, var(--hween-ink) 65%, transparent),
+    inset 0 1px color-mix(in srgb, var(--hween-ghost) 16%, transparent);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  visibility: hidden;
+}
+.hween-open .hween-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+}
+.hween-greeting,
+.hween-line {
+  display: block;
+}
+.hween-greeting {
+  color: var(--hween-pumpkin-light);
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.hween-piece {
+  position: absolute;
+  left: 50%;
+  top: 25%;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  background: var(--hween-pumpkin);
+}
+.hween-piece-0 {
+  width: 23px;
+  height: 18px;
+  background: transparent;
+}
+.hween-piece-0 svg {
+  width: 100%;
+  height: 100%;
+}
+.hween-piece-0 path {
+  fill: var(--hween-violet);
+  stroke: var(--hween-ghost);
+  stroke-width: 1;
+}
+.hween-piece-1 {
+  background: linear-gradient(
+    var(--hween-ghost) 0 33%,
+    var(--hween-pumpkin-light) 33% 66%,
+    var(--hween-pumpkin) 66%
+  );
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.hween-piece-2 {
+  background: var(--hween-pumpkin-light);
+  clip-path: polygon(
+    50% 0,
+    62% 34%,
+    98% 35%,
+    70% 57%,
+    79% 93%,
+    50% 72%,
+    21% 93%,
+    30% 57%,
+    2% 35%,
+    38% 34%
+  );
+}
+.hween-ghost {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  width: 64px;
+  height: 72px;
+  filter: drop-shadow(0 0 12px var(--hween-ghost));
+  pointer-events: none;
+}
+.hween-ghost svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--hween-ghost);
+  stroke: var(--hween-violet);
+  stroke-width: 2;
+}
+.hween-ghost circle,
+.hween-ghost svg path:last-child {
+  fill: var(--hween-ink);
+  stroke: var(--hween-ink);
+}
+.hween-bat {
+  position: absolute;
+  left: 50%;
+  bottom: 35px;
+  width: 14px;
+  height: 8px;
+  background: var(--hween-ink);
+  clip-path: polygon(
+    0 0,
+    35% 35%,
+    50% 0,
+    65% 35%,
+    100% 0,
+    85% 100%,
+    50% 65%,
+    15% 100%
+  );
+}
+.hween-hop .hween-treat {
+  animation: hween-hop 0.7s ease;
+}
+.hween-treat-root.hween-still .hween-treat,
+.hween-treat-root.hween-still .hween-glow {
+  animation-play-state: paused;
+}
+@keyframes hween-hop {
+  25% {
+    transform: translateY(-9px) rotate(-5deg);
+  }
+  55% {
+    transform: translateY(2px) rotate(5deg);
+  }
+  80% {
+    transform: translateY(-3px) rotate(-2deg);
+  }
+}
+@keyframes hween-flicker {
+  to {
+    opacity: 0.65;
+  }
+}

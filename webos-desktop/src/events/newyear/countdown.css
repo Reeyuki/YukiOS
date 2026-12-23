@@ -1,0 +1,184 @@
+.nye-tower-root {
+  position: absolute;
+  left: 74%;
+  bottom: 0;
+  height: clamp(230px, 50vh, 560px);
+  aspect-ratio: 220 / 500;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.nye-tower-root svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nye-tower-front {
+  fill: var(--nye-city-near);
+}
+.nye-tower-side {
+  fill: var(--nye-city-mid);
+}
+.nye-tower-rib {
+  fill: none;
+  stroke: var(--nye-gold-dark);
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+.nye-tower-edge {
+  fill: none;
+  stroke: var(--nye-gold-light);
+  stroke-width: 1.4;
+  opacity: 0.75;
+}
+.nye-tower-window {
+  fill: var(--nye-window);
+}
+.nye-tower-mast {
+  fill: var(--nye-gold-dark);
+  stroke: var(--nye-gold-light);
+  stroke-width: 0.8;
+}
+.nye-tower-ring {
+  fill: var(--nye-gold);
+  stroke: var(--nye-gold-light);
+  stroke-width: 0.8;
+}
+.nye-tower-star {
+  fill: var(--nye-gold-light);
+  stroke: var(--nye-gold);
+  stroke-width: 1.4;
+}
+.nye-tower-screen {
+  fill: var(--nye-gold-dark);
+  stroke: var(--nye-gold-light);
+  stroke-width: 1.2;
+}
+.nye-tower-inner {
+  fill: var(--nye-ink);
+  stroke: var(--nye-gold);
+  stroke-width: 1;
+}
+.nye-tower-bulb {
+  animation: nye-tower-chase 1.8s steps(3, jump-none) infinite;
+}
+.nye-tower-bulb-glow {
+  fill: var(--nye-gold);
+  opacity: 0.35;
+}
+.nye-tower-bulb-core {
+  fill: var(--nye-gold-light);
+}
+.nye-tower-label {
+  fill: var(--nye-silver);
+  font: 700 13px var(--font-mono, monospace);
+  letter-spacing: 1px;
+}
+.nye-tower-count {
+  fill: var(--nye-gold-light);
+  stroke: color-mix(in srgb, var(--nye-gold) 40%, transparent);
+  stroke-width: 3px;
+  paint-order: stroke;
+  font: 700 34px var(--font-mono, monospace);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nye-tower-celebrate .nye-tower-count {
+  font-size: 46px;
+}
+.nye-tower-final .nye-tower-count {
+  font-size: 58px;
+  animation: nye-tower-pop 1s ease-out infinite;
+}
+.nye-tower-facet {
+  stroke: var(--nye-white);
+  stroke-width: 0.4;
+}
+.nye-tower-facet-silver {
+  fill: var(--nye-silver-dark);
+}
+.nye-tower-facet-white {
+  fill: var(--nye-white);
+}
+.nye-tower-facet-cyan {
+  fill: var(--nye-cyan);
+}
+.nye-tower-facet-gold-light {
+  fill: var(--nye-gold-light);
+}
+.nye-tower-facet-violet {
+  fill: var(--nye-violet);
+}
+.nye-tower-twinkle {
+  animation: nye-tower-twinkle 1.6s steps(3, jump-none) infinite alternate;
+}
+.nye-tower-ball-base {
+  fill: var(--nye-silver);
+}
+.nye-tower-ball-rim {
+  fill: none;
+  stroke: var(--nye-white);
+  stroke-width: 1.2;
+}
+.nye-tower-shine {
+  fill: var(--nye-white);
+  opacity: 0.8;
+}
+.nye-tower-halo {
+  opacity: 0.7;
+}
+.nye-tower-rays {
+  fill: var(--nye-gold-light);
+  opacity: 0;
+}
+.nye-tower-celebrate .nye-tower-rays {
+  opacity: 0.35;
+  animation: nye-tower-rayspin 28s steps(336) infinite;
+}
+.nye-tower-celebrate .nye-tower-halo {
+  opacity: 1;
+}
+.nye-tower-celebrate .nye-tower-bulb {
+  animation-duration: 0.6s;
+}
+.nye-tower-root.nye-still * {
+  animation-play-state: paused;
+}
+
+@keyframes nye-tower-chase {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes nye-tower-rayspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes nye-tower-twinkle {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes nye-tower-pop {
+  0% {
+    transform: scale(1.25);
+  }
+  40%,
+  100% {
+    transform: scale(1);
+  }
+}
+@media (max-width: 699px) {
+  .nye-tower-root {
+    left: 70%;
+    height: 40vh;
+  }
+}

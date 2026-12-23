@@ -1,0 +1,24 @@
+:root {
+  --hween-night: #150a2b;
+  --hween-sky: #3a1a63;
+  --hween-hill-far: #3b2468;
+  --hween-hill-mid: #28174d;
+  --hween-hill-near: #170d31;
+  --hween-ink: #0b0618;
+  --hween-stone: #7f7a9c;
+  --hween-stone-dark: #4a4568;
+  --hween-moon: #ffe7a8;
+  --hween-moon-shade: #f0b965;
+  --hween-pumpkin: #ff8a1f;
+  --hween-pumpkin-dark: #c24e0a;
+  --hween-pumpkin-light: #ffb552;
+  --hween-flame: #ffe066;
+  --hween-slime: #8cf04a;
+  --hween-slime-dark: #3f9a2a;
+  --hween-violet: #a45cff;
+  --hween-ghost: #f2efff;
+  --hween-mist: #b9a8e8;
+  --hween-wood: #5a3a2c;
+  --hween-wood-dark: #32201f;
+  --hween-blood: #d8263c;
+}
