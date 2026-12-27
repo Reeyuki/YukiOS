@@ -37,18 +37,27 @@ export function applyIconPack(pack) {
       String(normalized === ICON_PACKS.PAPIRUS),
     );
   } catch {}
+  ensureFontAwesome();
+}
+
+export function ensureFontAwesome() {
   try {
-    const hasFa = document.querySelector(
-      'link[href*="font-awesome"], link[href*="fontawesome"], script[src*="font-awesome"], script[src*="fontawesome"]',
-    );
-    if (!hasFa) {
-      const s = document.createElement("script");
-      s.src =
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js";
-      s.defer = true;
-      s.crossOrigin = "anonymous";
-      document.head.appendChild(s);
-    }
+    if (
+      document.querySelector(
+        'link[href*="font-awesome"], link[href*="fontawesome"]',
+      )
+    )
+      return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href =
+      "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css";
+    link.media = "print";
+    link.onload = () => {
+      link.media = "all";
+    };
+    link.crossOrigin = "anonymous";
+    document.head.appendChild(link);
   } catch {}
 }
 

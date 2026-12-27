@@ -1,12 +1,10 @@
+import { removeMikuCursor } from "../shared/mikuCursor.js";
+export { applyMikuCursor } from "../shared/mikuCursor.js";
 import { audioMixer } from "../audioMixer.js";
 import { performanceManager } from "../shared/performanceManager.js";
 import { getThemeColors } from "../shared/themeEngine.js";
-import { resolveIconUrl } from "../shared/assetResolver.js";
 import { $, $$, createElement } from "../shared/domUtils.js";
-import {
-  applyResolution as applyResolutionTransform,
-  getHtmlTransformScale,
-} from "../resolution/resolutionManager.js";
+import { applyResolution as applyResolutionTransform } from "../resolution/resolutionManager.js";
 import { animateThemeChange } from "./themeTransition.js";
 import { initThemeEffects } from "../shared/themeEffects.js";
 import { os, StorageKeys, BusEvents } from "../framework.js";
@@ -152,8 +150,7 @@ export function applyFontSize(size) {
 export function applyCursor(dataUrl) {
   const styleId = "yukios-custom-cursor";
   if (dataUrl) {
-    $("#yukios-miku-cursor")?.remove();
-    stopMikuFollower();
+    removeMikuCursor();
   }
   const existing = $("#" + styleId);
   if (!dataUrl) {
@@ -172,229 +169,6 @@ export function applyCursor(dataUrl) {
   el.textContent = css;
   if (!existing) document.head.appendChild(el);
   else document.head.appendChild(el);
-}
-
-const MIKU_HOTSPOTS = {
-  default: [0, 0],
-  pointer: [5, 1],
-  text: [15, 16],
-  wait: [0, 0],
-  "not-allowed": [15, 15],
-  move: [15, 16],
-};
-
-const MIKU_POTATO_FRAME_MS = 33;
-
-let mikuFollowerEl = null;
-let mikuSpriteEl = null;
-let mikuFollowerRole = "";
-let mikuLastTarget = null;
-let mikuLastHidden = false;
-let mikuPendingTarget = null;
-let mikuPendingX = 0;
-let mikuPendingY = 0;
-let mikuFrameId = 0;
-let mikuFlushTimerId = 0;
-let mikuLastFlushTime = -1000;
-let mikuVisible = false;
-let mikuLastPosX = 0;
-let mikuLastPosY = 0;
-let mikuHasPosition = false;
-let mikuScaleX = 1;
-let mikuScaleY = 1;
-let mikuScaleTransform = null;
-let mikuUserAnimated = true;
-let mikuStaticFrame = null;
-
-function isMikuLowPerformanceMode() {
-  const mode = document.documentElement.dataset.performance;
-  return mode === "potato" || mode === "performance";
-}
-
-function applyMikuStaticState() {
-  if (!mikuFollowerEl) return;
-  const staticFrame = !mikuUserAnimated || isMikuLowPerformanceMode();
-  if (staticFrame === mikuStaticFrame) return;
-  mikuStaticFrame = staticFrame;
-  mikuFollowerEl.dataset.static = String(staticFrame);
-}
-
-function mikuRoleForTarget(target) {
-  if (!target) return "default";
-  if (target.closest('[aria-busy="true"]')) return "wait";
-  if (target.closest(":disabled")) return "not-allowed";
-  if (
-    target.closest(
-      'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"]',
-    )
-  )
-    return "text";
-  if (target.closest('a, button, select, label, summary, [role="button"]'))
-    return "pointer";
-  if (target.closest('[draggable="true"]')) return "move";
-  return "default";
-}
-
-function hideMikuFollower() {
-  mikuLastTarget = null;
-  if (!mikuFollowerEl || !mikuVisible) return;
-  mikuVisible = false;
-  mikuFollowerEl.style.opacity = "0";
-}
-
-function stopMikuFollower() {
-  document.removeEventListener("pointermove", handleMikuPointerMove);
-  document.documentElement.removeEventListener("mouseleave", hideMikuFollower);
-  if (mikuFrameId) cancelAnimationFrame(mikuFrameId);
-  if (mikuFlushTimerId) clearTimeout(mikuFlushTimerId);
-  mikuFrameId = 0;
-  mikuFlushTimerId = 0;
-  mikuPendingTarget = null;
-  mikuLastTarget = null;
-  mikuVisible = false;
-  mikuHasPosition = false;
-  mikuUserAnimated = true;
-  mikuStaticFrame = null;
-  mikuSpriteEl = null;
-  mikuFollowerEl?.remove();
-  mikuFollowerEl = null;
-  mikuFollowerRole = "";
-}
-
-function handleMikuPointerMove(event) {
-  if (!mikuFollowerEl) return;
-  if (
-    event.pointerType &&
-    event.pointerType !== "mouse" &&
-    event.pointerType !== "pen"
-  )
-    return;
-  mikuPendingTarget = event.target instanceof Element ? event.target : null;
-  mikuPendingX = event.clientX;
-  mikuPendingY = event.clientY;
-  if (mikuFrameId || mikuFlushTimerId) return;
-  const waitMs = isMikuLowPerformanceMode()
-    ? MIKU_POTATO_FRAME_MS - (performance.now() - mikuLastFlushTime)
-    : 0;
-  if (waitMs > 0) {
-    mikuFlushTimerId = setTimeout(() => {
-      mikuFlushTimerId = 0;
-      if (mikuFollowerEl && !mikuFrameId)
-        mikuFrameId = requestAnimationFrame(flushMikuFollower);
-    }, waitMs);
-    return;
-  }
-  mikuFrameId = requestAnimationFrame(flushMikuFollower);
-}
-
-function flushMikuFollower() {
-  mikuFrameId = 0;
-  if (!mikuFollowerEl) return;
-  mikuLastFlushTime = performance.now();
-  applyMikuStaticState();
-  const target = mikuPendingTarget;
-  if (target !== mikuLastTarget) {
-    mikuLastTarget = target;
-    mikuLastHidden = target ? !!target.closest("iframe") : false;
-    if (!mikuLastHidden) {
-      const role = mikuRoleForTarget(target);
-      if (role !== mikuFollowerRole) {
-        mikuFollowerRole = role;
-        if (mikuSpriteEl)
-          mikuSpriteEl.className = `miku-sprite miku-sprite--${role}`;
-      }
-    }
-  }
-  if (mikuLastHidden) {
-    if (mikuVisible) {
-      mikuVisible = false;
-      mikuFollowerEl.style.opacity = "0";
-    }
-    return;
-  }
-  const transformValue = document.documentElement.style.transform;
-  if (transformValue !== mikuScaleTransform) {
-    mikuScaleTransform = transformValue;
-    const scale = getHtmlTransformScale();
-    mikuScaleX = scale.scaleX;
-    mikuScaleY = scale.scaleY;
-  }
-  const hotspot = MIKU_HOTSPOTS[mikuFollowerRole] || MIKU_HOTSPOTS.default;
-  const posX = mikuPendingX / mikuScaleX - hotspot[0];
-  const posY = mikuPendingY / mikuScaleY - hotspot[1];
-  if (!mikuVisible) {
-    mikuVisible = true;
-    mikuFollowerEl.style.opacity = "1";
-  }
-  if (!mikuHasPosition || posX !== mikuLastPosX || posY !== mikuLastPosY) {
-    mikuHasPosition = true;
-    mikuLastPosX = posX;
-    mikuLastPosY = posY;
-    mikuFollowerEl.style.transform = `translate(${posX}px, ${posY}px)`;
-  }
-}
-
-function syncMikuAnimation() {
-  const raw = os.storage.get(StorageKeys.mikuCursorAnimation);
-  mikuUserAnimated =
-    raw == null || raw === true || raw === "true" || raw === "1";
-  applyMikuStaticState();
-}
-
-export function applyMikuCursor(enabled) {
-  const styleId = "yukios-miku-cursor";
-  const existing = $("#" + styleId);
-  if (!enabled) {
-    existing?.remove();
-    stopMikuFollower();
-    return;
-  }
-  if (existing) {
-    syncMikuAnimation();
-    return;
-  }
-  if (document.getElementById("yukios-custom-cursor")) return;
-  const spriteUrl = (role) =>
-    resolveIconUrl(`static/cursors/miku/${role}-sprite.webp`);
-  const stillUrl = (role) => resolveIconUrl(`static/cursors/miku/${role}.webp`);
-  const el = createElement("style");
-  el.id = styleId;
-  el.textContent = `
-    html, body, body * { cursor: none !important; }
-    #yukios-miku-cursor-el .miku-sprite { width: 32px; height: 32px; background-repeat: no-repeat; }
-    #yukios-miku-cursor-el .miku-sprite--default { background-image: url("${spriteUrl("default")}"); animation: miku-frames-8 2000ms steps(8) infinite; }
-    #yukios-miku-cursor-el .miku-sprite--pointer { background-image: url("${spriteUrl("pointer")}"); animation: miku-frames-8 2800ms steps(8) infinite; }
-    #yukios-miku-cursor-el .miku-sprite--wait { background-image: url("${spriteUrl("wait")}"); animation: miku-frames-8 2000ms steps(8) infinite; }
-    #yukios-miku-cursor-el .miku-sprite--text { background-image: url("${stillUrl("text")}"); }
-    #yukios-miku-cursor-el .miku-sprite--not-allowed { background-image: url("${stillUrl("not-allowed")}"); }
-    #yukios-miku-cursor-el .miku-sprite--move { background-image: url("${stillUrl("move")}"); }
-    @keyframes miku-frames-8 { to { background-position-x: -256px; } }
-    #yukios-miku-cursor-el[data-static="true"] .miku-sprite { animation: none; }
-    html[data-performance="potato"] #yukios-miku-cursor-el .miku-sprite, html[data-performance="performance"] #yukios-miku-cursor-el .miku-sprite { animation: none !important; }
-  `;
-  document.head.appendChild(el);
-  const follower = createElement("div");
-  follower.id = "yukios-miku-cursor-el";
-  follower.style.cssText =
-    "position:fixed;left:0;top:0;width:32px;height:32px;z-index:97000;pointer-events:none;opacity:0;overflow:hidden;will-change:transform;";
-  const sprite = createElement("div");
-  sprite.className = "miku-sprite miku-sprite--default";
-  follower.appendChild(sprite);
-  document.body.appendChild(follower);
-  mikuFollowerEl = follower;
-  mikuSpriteEl = sprite;
-  mikuFollowerRole = "default";
-  syncMikuAnimation();
-  const probe = new Image();
-  probe.onerror = () => {
-    document.getElementById(styleId)?.remove();
-    stopMikuFollower();
-  };
-  probe.src = spriteUrl("default");
-  document.addEventListener("pointermove", handleMikuPointerMove, {
-    passive: true,
-  });
-  document.documentElement.addEventListener("mouseleave", hideMikuFollower);
 }
 
 export function applyDesktopStretchScrollDisabled(disabled) {

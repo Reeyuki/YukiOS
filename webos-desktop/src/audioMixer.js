@@ -234,6 +234,11 @@ class AudioMixer {
         }, 2000);
         return;
       }
+      if ((!this.analysers || this.analysers.size === 0) && !this.isOpen) {
+        this.updateTrayBars();
+        setTimeout(loop, 500);
+        return;
+      }
       if (this.analysers) {
         this.analysers.forEach((analyser, winId) => {
           analyser.getByteTimeDomainData(dataArray);
@@ -489,11 +494,28 @@ class AudioMixer {
   }
 
   updateTrayBars() {
-    const svg = $("#tray-audio-bars");
+    const vol = this.muted ? 0 : this.masterVolume;
+    const barCount = vol === 0 ? 0 : vol <= 0.5 ? 1 : 2;
+    if (
+      this.traySvg &&
+      this.traySvg.isConnected &&
+      this.lastTrayBarCount === barCount
+    ) {
+      return;
+    }
+
+    const svg =
+      this.traySvg && this.traySvg.isConnected
+        ? this.traySvg
+        : $("#tray-audio-bars");
     if (!svg) {
+      this.traySvg = null;
+      this.lastTrayBarCount = -1;
       this.setupTrayIcon();
       return;
     }
+    this.traySvg = svg;
+    this.lastTrayBarCount = barCount;
 
     const barX = [15, 20];
     const svgHeight = 24;
@@ -501,9 +523,6 @@ class AudioMixer {
       { h: 10, r: 6, offset: 7 },
       { h: 14, r: 8.4, offset: 5 },
     ];
-
-    const vol = this.muted ? 0 : this.masterVolume;
-    const barCount = vol === 0 ? 0 : vol <= 0.5 ? 1 : 2;
 
     for (let i = 0; i < 2; i++) {
       const path = svg.querySelector(`#tray-bar-${i}`);

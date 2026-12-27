@@ -4,6 +4,7 @@
   height: 76px;
   pointer-events: none;
   overflow: visible;
+  contain: layout style paint;
 }
 .xmas-lights-svg {
   position: absolute;
@@ -32,7 +33,6 @@
   height: 24px;
   transform: translate(-50%, -2px) rotate(var(--xmas-bulb-angle));
   transform-origin: 50% 0;
-  animation: xmas-lights-sway 3.8s ease-in-out infinite alternate;
 }
 .xmas-bulb::before {
   content: "";
@@ -142,8 +142,10 @@
   fill: var(--xmas-snow);
 }
 .xmas-lights-root.xmas-still *,
-.xmas-lights-root.xmas-still *::after {
-  animation-play-state: paused;
+.xmas-lights-root.xmas-still *::after,
+html[data-performance="potato"] .xmas-lights-root *,
+html[data-performance="performance"] .xmas-lights-root * {
+  animation-play-state: paused !important;
 }
 @keyframes xmas-lights-twinkle {
   from {

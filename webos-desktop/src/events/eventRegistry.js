@@ -87,6 +87,7 @@ export const SEASONAL_EVENTS = [
     greeting: christmasGreeting,
     scenery: [
       () => import("./christmas/villageScene.js").then((m) => m.mountVillage),
+      () => import("./christmas/liteMotion.js").then((m) => m.mountLiteMotion),
       () =>
         import("./christmas/stringLights.js").then((m) => m.mountStringLights),
       () => import("./christmas/sleigh.js").then((m) => m.mountSleigh),

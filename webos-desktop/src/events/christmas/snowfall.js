@@ -2,7 +2,15 @@ import { getParticleEffect } from "../../desktopEffects/particleEffects.js";
 import { createElement, toggleClass } from "../../shared/domUtils.js";
 import "./snowfall.css";
 
-const frameInterval = 1000 / 30;
+let cachedLowPowerSnow =
+  Number(navigator.hardwareConcurrency || 8) <= 4 ||
+  document.documentElement.getAttribute("data-performance") === "potato";
+const refreshLowPowerSnow = () => {
+  cachedLowPowerSnow =
+    Number(navigator.hardwareConcurrency || 8) <= 4 ||
+    document.documentElement.getAttribute("data-performance") === "potato";
+  return cachedLowPowerSnow;
+};
 
 export function mountSnowfall(layer) {
   if (getParticleEffect() === "snow") return { setMotion() {}, destroy() {} };
@@ -35,11 +43,11 @@ export function mountSnowfall(layer) {
     area.height = Math.max(1, bounds.height);
     area.left = bounds.left;
     area.top = bounds.top;
-    area.ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const lowPower = refreshLowPowerSnow();
+    area.ratio = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(area.width * area.ratio);
     canvas.height = Math.round(area.height * area.ratio);
     context.setTransform(area.ratio, 0, 0, area.ratio, 0, 0);
-    const lowPower = Number(navigator.hardwareConcurrency || 8) <= 4;
     const amount = Math.max(
       24,
       Math.round(
@@ -147,14 +155,17 @@ export function mountSnowfall(layer) {
   function tick(time) {
     if (!motion || destroyed) return;
     frameId = requestAnimationFrame(tick);
-    if (time - lastFrame < frameInterval) return;
-    const delta = Math.min(60, lastFrame ? time - lastFrame : frameInterval);
+    if (document.hidden) return;
+    const interval = cachedLowPowerSnow ? 1000 / 20 : 1000 / 30;
+    if (time - lastFrame < interval) return;
+    const delta = Math.min(60, lastFrame ? time - lastFrame : interval);
     lastFrame = time;
     drawFrame(delta);
   }
   function setMotion(enabled) {
     if (destroyed || motion === enabled) return;
     motion = enabled;
+    refreshLowPowerSnow();
     toggleClass(root, "xmas-still", !enabled);
     if (enabled) {
       lastFrame = 0;

@@ -25,13 +25,22 @@ export function mountSleigh(layer) {
   let direction = 1;
   let sparkIndex = 0;
   let animation;
+  let layerOffset = { left: 0, top: 0 };
+  let lowPowerMode =
+    Number(navigator.hardwareConcurrency || 8) <= 4 ||
+    ["potato", "performance"].includes(
+      document.documentElement.getAttribute("data-performance"),
+    );
   const burst = () => {
-    if (!active || !enabled) return;
+    if (!active || !enabled || lowPowerMode) return;
+    if (document.hidden) {
+      flightTimer = setTimeout(burst, 250);
+      return;
+    }
     const box = inner.getBoundingClientRect();
-    const area = layer.getBoundingClientRect();
     const spark = sparks[sparkIndex++ % sparks.length];
-    spark.style.left = `${box.left - area.left + box.width * (direction > 0 ? 0.09 : 0.91)}px`;
-    spark.style.top = `${box.top - area.top + box.height * 0.72}px`;
+    spark.style.left = `${box.left - layerOffset.left + box.width * (direction > 0 ? 0.09 : 0.91)}px`;
+    spark.style.top = `${box.top - layerOffset.top + box.height * 0.72}px`;
     spark.animate(
       [
         { opacity: 0.95, transform: "translate(0,0) scale(1)" },
@@ -39,7 +48,7 @@ export function mountSleigh(layer) {
       ],
       { duration: 1600, easing: "ease-out" },
     );
-    flightTimer = setTimeout(burst, 90);
+    flightTimer = setTimeout(burst, 120);
   };
   const schedule = (delay) => {
     timer = setTimeout(fly, delay);
@@ -47,6 +56,8 @@ export function mountSleigh(layer) {
   const fly = () => {
     if (!enabled) return;
     active = true;
+    const areaRect = layer.getBoundingClientRect();
+    layerOffset = { left: areaRect.left, top: areaRect.top };
     root.classList.add("xmas-sleigh-flying");
     facing.classList.toggle("xmas-sleigh-reversed", direction < 0);
     const width = layer.clientWidth;

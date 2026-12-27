@@ -18,6 +18,7 @@
 
 .seasonal-front-layer {
   z-index: 1;
+  contain: layout style paint;
 }
 
 .session-overlay > .seasonal-layer {

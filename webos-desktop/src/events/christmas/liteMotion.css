@@ -1,0 +1,19 @@
+html[data-xmas-lite] .xmas-village *,
+html[data-xmas-lite] .xmas-lights-root *,
+html[data-xmas-lite] .xmas-lights-root *::before,
+html[data-xmas-lite] .xmas-lights-root *::after,
+html[data-xmas-lite] .xmas-sleigh-root * {
+  animation: none !important;
+}
+html[data-xmas-lite][data-xmas-blink="0"]
+  :is(.xmas-bulb-group-1, .xmas-bulb-group-3)
+  .xmas-bulb-glow,
+html[data-xmas-lite][data-xmas-blink="1"]
+  :is(.xmas-bulb-group-2, .xmas-bulb-group-4)
+  .xmas-bulb-glow,
+html[data-xmas-lite][data-xmas-blink="0"]
+  :is(.xmas-tree-light-0, .xmas-tree-light-2),
+html[data-xmas-lite][data-xmas-blink="1"]
+  :is(.xmas-tree-light-1, .xmas-tree-light-3) {
+  opacity: 0.35;
+}

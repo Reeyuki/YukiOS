@@ -1,41 +1,45 @@
 import { APP_MANIFESTS } from "./registry/AppManifest.js";
 import { getWebAppClass } from "./apps/webApps.js";
 
-// Class re-exports live in ./registry/classes/<serviceKey>.js. Adding an app
-// with a JS class means adding that file (and its manifest) only; this map is
-// built automatically.
-const appClassModules = import.meta.glob("./registry/classes/*.js", {
-  eager: true,
-});
+const eagerModules = import.meta.glob(
+  "./registry/classes/{achievementsApp,clipboardManagerApp,colorPickerApp,displayPerformanceApp,launchpadApp,magnifierApp,networkTrayApp,runApp,screenshotApp,taskManagerApp,wallpaperEngineApp}.js",
+  { eager: true },
+);
+const appClassLoaders = import.meta.glob("./registry/classes/*.js");
 
-const APP_CLASS_MAP = Object.fromEntries(
-  Object.entries(appClassModules).map(([path, module]) => {
+const APP_CLASS_LOADERS = Object.fromEntries(
+  Object.entries(appClassLoaders).map(([path, loader]) => {
     const fileName = path.slice(path.lastIndexOf("/") + 1);
-    return [fileName.replace(/\.js$/, ""), module && module.default];
+    return [fileName.replace(/\.js$/, ""), loader];
   }),
 );
 
 const APP_DEFINITIONS = APP_MANIFESTS.map((manifest) => {
-  let AppClass;
-
   if (manifest.targetUrl) {
-    AppClass = getWebAppClass(manifest.serviceKey);
-  } else {
-    AppClass = APP_CLASS_MAP[manifest.serviceKey];
+    return {
+      serviceKey: manifest.serviceKey,
+      AppClass: getWebAppClass(manifest.serviceKey),
+      onLoad: manifest.onLoad,
+    };
   }
 
-  if (!AppClass) return null;
+  const eager = eagerModules[`./registry/classes/${manifest.serviceKey}.js`];
+  if (eager) {
+    return {
+      serviceKey: manifest.serviceKey,
+      AppClass: eager.default,
+      onLoad: manifest.onLoad,
+    };
+  }
 
-  const definition = {
+  const loader = APP_CLASS_LOADERS[manifest.serviceKey];
+  if (!loader) return null;
+
+  return {
     serviceKey: manifest.serviceKey,
-    AppClass,
+    loader,
+    onLoad: manifest.onLoad,
   };
-
-  if (manifest.onLoad) {
-    definition.onLoad = manifest.onLoad;
-  }
-
-  return definition;
 }).filter(Boolean);
 
 export function loadApps(os, preloaded = {}) {
@@ -56,13 +60,64 @@ export function loadApps(os, preloaded = {}) {
     }
   };
 
-  for (const { serviceKey, AppClass, onLoad } of APP_DEFINITIONS) {
+  for (const { serviceKey, AppClass, loader, onLoad } of APP_DEFINITIONS) {
     if (preloaded[serviceKey]) continue;
-    const instance = new AppClass(os);
-    applySingletonWrapper(instance);
-    preloaded[serviceKey] = instance;
-    os.app.register(serviceKey, instance);
-    if (onLoad) onLoad(instance, preloaded);
+    if (AppClass) {
+      const instance = new AppClass(os);
+      applySingletonWrapper(instance);
+      preloaded[serviceKey] = instance;
+      os.app.register(serviceKey, instance);
+      if (onLoad) onLoad(instance, preloaded);
+      continue;
+    }
+    let realInstance = null;
+    let pendingLoad = null;
+    const ensureInstance = () => {
+      if (realInstance) return Promise.resolve(realInstance);
+      if (pendingLoad) return pendingLoad;
+      pendingLoad = loader()
+        .then((module) => {
+          const LoadedClass = module && module.default;
+          const instance = new LoadedClass(os);
+          applySingletonWrapper(instance);
+          realInstance = instance;
+          preloaded[serviceKey] = instance;
+          os.app.register(serviceKey, instance);
+          if (onLoad) onLoad(instance, preloaded);
+          pendingLoad = null;
+          return instance;
+        })
+        .catch((error) => {
+          pendingLoad = null;
+          throw error;
+        });
+      return pendingLoad;
+    };
+    const methodCache = new Map();
+    const proxy = new Proxy(
+      {},
+      {
+        get(target, prop) {
+          if (prop === "then") return undefined;
+          if (realInstance) {
+            const val = realInstance[prop];
+            return typeof val === "function" ? val.bind(realInstance) : val;
+          }
+          if (typeof prop === "symbol") return undefined;
+          if (!methodCache.has(prop)) {
+            methodCache.set(prop, (...args) =>
+              ensureInstance().then((inst) => {
+                const fn = inst[prop];
+                return typeof fn === "function" ? fn.apply(inst, args) : fn;
+              }),
+            );
+          }
+          return methodCache.get(prop);
+        },
+      },
+    );
+    preloaded[serviceKey] = proxy;
+    os.app.register(serviceKey, proxy);
   }
 
   let room3dInst = null;

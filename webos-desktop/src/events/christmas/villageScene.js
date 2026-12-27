@@ -76,8 +76,9 @@ export function mountVillage(layer) {
   const animate = () => {
     currentX += (targetX - currentX) * 0.08;
     currentY += (targetY - currentY) * 0.08;
-    root.style.setProperty("--xmas-pointer-x", `${currentX.toFixed(2)}px`);
-    root.style.setProperty("--xmas-pointer-y", `${currentY.toFixed(2)}px`);
+    far.style.transform = `translate3d(${(currentX * 0.2).toFixed(2)}px, ${(currentY * 0.2).toFixed(2)}px, 0)`;
+    mid.style.transform = `translate3d(${(currentX * 0.45).toFixed(2)}px, ${(currentY * 0.45).toFixed(2)}px, 0)`;
+    near.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0)`;
     if (Math.abs(targetX - currentX) + Math.abs(targetY - currentY) < 0.12) {
       frameId = 0;
       return;

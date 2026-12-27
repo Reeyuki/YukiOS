@@ -3,9 +3,6 @@ import "./styles/papirusIcons.css";
 import { ExplorerApp } from "./apps/explorer.js";
 import { WindowManager } from "./windowManager.js";
 import { AppLauncher } from "./appLauncher.js";
-import { BrowserApp } from "./apps/browser.js";
-import { NotepadApp } from "./apps/notepad.js";
-import { MediaPlayerApp } from "./apps/mediaPlayer.js";
 import { SystemUtilities } from "./system.js";
 import { setGameLauncher, initSteamDataManagerCache } from "./games/games.js";
 import { FileSystemManager } from "./fs.js";
@@ -27,7 +24,11 @@ import { SessionManager } from "./SessionManager.js";
 import { CommandPalette } from "./commandPalette.js";
 import { ClipboardManager } from "./systemClipboardManager.js";
 import { initializeMirrors } from "./shared/assetResolver.js";
-import { applyIconPack, getIconPack } from "./shared/iconPack.js";
+import {
+  applyIconPack,
+  getIconPack,
+  ensureFontAwesome,
+} from "./shared/iconPack.js";
 import { initLiveIconRefresh } from "./shared/liveIconRefresh.js";
 import { appMap } from "./games/gamesList.js";
 import { taskbarPositionManager } from "./desktopui/taskbarPositionManager.js";
@@ -41,7 +42,7 @@ import { loadApps } from "./AppLoader.js";
 import { init } from "./cursorEffect.js";
 import { initParticleEffects } from "./desktopEffects/particleEffects.js";
 import { versionChecker } from "./versionChecker.js";
-import { $, createElement } from "./shared/domUtils.js";
+import { $ } from "./shared/domUtils.js";
 import { StorageKeys } from "./StorageKeys.js";
 import { initSystemSfx } from "./sfx/sfxController.js";
 import { ServiceKeys } from "./ServiceKeys.js";
@@ -102,15 +103,12 @@ const preloaded = {};
 
 {
   const apps = [
-    ["notepadApp", new NotepadApp(os)],
     ["explorerApp", new ExplorerApp(os)],
     ["officeApp", new OfficeAppProxy(os)],
-    ["browserApp", new BrowserApp(os)],
     ["jsDosApp", new JsDosApp(os)],
     ["v86app", new V86App(os)],
     ["settingsApp", new SettingsApp(os)],
     ["appCreatorApp", new AppCreatorApp(os)],
-    ["mediaPlayerApp", new MediaPlayerApp(os)],
   ];
   for (const [key, instance] of apps) {
     preloaded[key] = instance;
@@ -187,27 +185,7 @@ async function start() {
   try {
     initLiveIconRefresh();
   } catch {}
-  const papirusEnabled = (() => {
-    try {
-      const v = os.storage.get(StorageKeys.papirusEnabled);
-      return v === true || v === "true" || v === "1";
-    } catch {
-      return true;
-    }
-  })();
-  if (!papirusEnabled) {
-    const faScript = $(
-      'script[src*="font-awesome"], script[src*="fontawesome"]',
-    );
-    if (!faScript) {
-      const s = createElement("script");
-      s.src =
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js";
-      s.defer = true;
-      s.crossOrigin = "anonymous";
-      document.head.appendChild(s);
-    }
-  }
+  ensureFontAwesome();
 
   setTimeout(() => {
     initializeMirrors(appMap);

@@ -4,36 +4,24 @@
   height: clamp(150px, 27vh, 340px);
   --u: calc(clamp(150px, 27vh, 340px)/100);
   overflow: hidden;
+  contain: layout style paint;
   background: linear-gradient(to top, var(--xmas-night), transparent 72%);
   pointer-events: none;
 }
 .xmas-village-depth {
   position: absolute;
   inset: 0 -12px -6px;
-  transform: translate3d(
-    calc(var(--xmas-pointer-x, 0px) * 0.2),
-    calc(var(--xmas-pointer-y, 0px) * 0.2),
-    0
-  );
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 .xmas-village-far {
   z-index: 1;
 }
 .xmas-village-mid {
   z-index: 2;
-  transform: translate3d(
-    calc(var(--xmas-pointer-x, 0px) * 0.45),
-    calc(var(--xmas-pointer-y, 0px) * 0.45),
-    0
-  );
 }
 .xmas-village-near {
   z-index: 3;
-  transform: translate3d(
-    var(--xmas-pointer-x, 0px),
-    var(--xmas-pointer-y, 0px),
-    0
-  );
 }
 .xmas-village-depth > svg {
   position: absolute;
@@ -215,16 +203,18 @@
   animation-delay: calc(var(--xmas-glint) * -0.7s);
   transform-box: fill-box;
 }
+html[data-performance="potato"] .xmas-village *,
+html[data-performance="performance"] .xmas-village * {
+  animation-play-state: paused !important;
+}
 @keyframes xmas-village-smoke-puff {
   50% {
     opacity: 0.55;
-    transform: translateY(-12px);
   }
 }
 @keyframes xmas-village-star-halo {
   50% {
     opacity: 0.55;
-    transform: scale(1.12);
   }
 }
 @keyframes xmas-village-window {
@@ -235,7 +225,6 @@
 @keyframes xmas-village-lamp-glow {
   50% {
     opacity: 0.7;
-    transform: scale(1.08);
   }
 }
 @keyframes xmas-village-twinkle-0 {
