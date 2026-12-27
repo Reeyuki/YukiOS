@@ -18,6 +18,7 @@ import {
   enableBrowserAds,
 } from "./browserAds.js";
 import { shouldEnableAds } from "../../ads.js";
+import { windowSignal } from "../../shared/windowSignal.js";
 const FALLBACK_HOME = "yuki://home";
 const FALLBACK_APP_ID = "browserApp";
 const TAB_SOUND_ICON =
@@ -1577,8 +1578,12 @@ export function buildBrowserView(rootContainer, opts = {}) {
       setStyle(menu, { left: left + "px", top: rect.bottom + 6 + "px" });
     }
     activePopup = menu;
-    document.addEventListener("mousedown", handleOutsideDown);
-    document.addEventListener("keydown", handlePopupKey);
+    document.addEventListener("mousedown", handleOutsideDown, {
+      signal: windowSignal(rootContainer.closest(".window")),
+    });
+    document.addEventListener("keydown", handlePopupKey, {
+      signal: windowSignal(rootContainer.closest(".window")),
+    });
   }
   function showHistoryMenu(anchor, mode) {
     const current =
@@ -1760,8 +1765,12 @@ export function buildBrowserView(rootContainer, opts = {}) {
         void saveErr;
       }
     }
-    document.addEventListener("pointermove", handleResizeMove);
-    document.addEventListener("pointerup", handleResizeUp, { once: true });
+    const signal = windowSignal(rootContainer.closest(".window"));
+    document.addEventListener("pointermove", handleResizeMove, { signal });
+    document.addEventListener("pointerup", handleResizeUp, {
+      once: true,
+      signal,
+    });
   });
   let tabScrollNavAt = 0;
   function handleTabScrollNav(event) {
@@ -1904,28 +1913,38 @@ export function buildBrowserView(rootContainer, opts = {}) {
       }
     }
   });
-  bindEvent(document, "click", (event) => {
-    const target = event.target;
-    const inside =
-      target && target.closest ? target.closest(".main-menu-wrapper") : null;
-    if (!inside && els.dropdown) {
-      els.dropdown.classList.remove("open");
-    }
-  });
-  bindEvent(document, "mousedown", (event) => {
-    const popup = els.adPopup;
-    if (!popup || !popup.classList.contains("open")) {
-      return;
-    }
-    const target = event.target;
-    if (target && popup.contains(target)) {
-      return;
-    }
-    if (target && els.adAnchor && els.adAnchor.contains(target)) {
-      return;
-    }
-    popup.classList.remove("open");
-  });
+  bindEvent(
+    document,
+    "click",
+    (event) => {
+      const target = event.target;
+      const inside =
+        target && target.closest ? target.closest(".main-menu-wrapper") : null;
+      if (!inside && els.dropdown) {
+        els.dropdown.classList.remove("open");
+      }
+    },
+    { signal: windowSignal(rootContainer.closest(".window")) },
+  );
+  bindEvent(
+    document,
+    "mousedown",
+    (event) => {
+      const popup = els.adPopup;
+      if (!popup || !popup.classList.contains("open")) {
+        return;
+      }
+      const target = event.target;
+      if (target && popup.contains(target)) {
+        return;
+      }
+      if (target && els.adAnchor && els.adAnchor.contains(target)) {
+        return;
+      }
+      popup.classList.remove("open");
+    },
+    { signal: windowSignal(rootContainer.closest(".window")) },
+  );
   renderBookmarks();
   store.addTab(initialUrl);
   try {

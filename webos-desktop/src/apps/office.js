@@ -1,6 +1,7 @@
 import "../styles/office.css";
 import { KeybindManager } from "../keybindManager.js";
 import { addClass, removeClass } from "../shared/domUtils.js";
+import { windowSignal } from "../shared/windowSignal.js";
 import { ClippyAnimation, speak } from "../ai/clippy.js";
 import { FileKind, getExt } from "../shared/fileKindDetector.js";
 import { showAboutDialog } from "../shared/aboutDialog.js";
@@ -2050,78 +2051,87 @@ export class OfficeApp extends BaseApp {
     this.syncNativeTable(state, XLSX);
   }
   setupKeyboardShortcuts(win, state, actions) {
-    win.addEventListener("keydown", (e) => {
-      if (KeybindManager.matches(e, "office.new")) {
-        e.preventDefault();
-        actions.new();
-      } else if (KeybindManager.matches(e, "office.open")) {
-        e.preventDefault();
-        actions.open();
-      } else if (KeybindManager.matches(e, "office.save")) {
-        e.preventDefault();
-        actions.save();
-      } else if (KeybindManager.matches(e, "office.saveAs")) {
-        e.preventDefault();
-        actions.saveAs();
-      } else if (KeybindManager.matches(e, "office.print")) {
-        e.preventDefault();
-        actions.print();
-      } else if (KeybindManager.matches(e, "office.undo")) {
-        e.preventDefault();
-        actions.undo();
-      } else if (KeybindManager.matches(e, "office.redo")) {
-        e.preventDefault();
-        actions.redo();
-      } else if (KeybindManager.matches(e, "office.cut")) {
-        e.preventDefault();
-        actions.cut();
-      } else if (KeybindManager.matches(e, "office.copy")) {
-        e.preventDefault();
-        actions.copy();
-      } else if (KeybindManager.matches(e, "office.selectAll")) {
-        e.preventDefault();
-        actions.selectAll();
-      } else if (KeybindManager.matches(e, "office.find")) {
-        e.preventDefault();
-        actions.find();
-      } else if (KeybindManager.matches(e, "office.replace")) {
-        e.preventDefault();
-        actions.replace();
-      } else if (KeybindManager.matches(e, "office.bold")) {
-        e.preventDefault();
-        actions.formatBold();
-      } else if (KeybindManager.matches(e, "office.italic")) {
-        e.preventDefault();
-        actions.formatItalic();
-      } else if (KeybindManager.matches(e, "office.underline")) {
-        e.preventDefault();
-        actions.formatUnderline();
-      } else if (KeybindManager.matches(e, "office.insertLink")) {
-        e.preventDefault();
-        actions.insertLink();
-      } else if (KeybindManager.matches(e, "office.zoomIn")) {
-        e.preventDefault();
-        actions.zoomIn();
-      } else if (KeybindManager.matches(e, "office.zoomOut")) {
-        e.preventDefault();
-        actions.zoomOut();
-      } else if (KeybindManager.matches(e, "office.zoomReset")) {
-        e.preventDefault();
-        actions.zoomReset();
-      } else if (KeybindManager.matches(e, "office.fullscreen")) {
-        e.preventDefault();
-        actions.fullscreen();
-      }
-    });
+    const signal = windowSignal(win);
+    win.addEventListener(
+      "keydown",
+      (e) => {
+        if (KeybindManager.matches(e, "office.new")) {
+          e.preventDefault();
+          actions.new();
+        } else if (KeybindManager.matches(e, "office.open")) {
+          e.preventDefault();
+          actions.open();
+        } else if (KeybindManager.matches(e, "office.save")) {
+          e.preventDefault();
+          actions.save();
+        } else if (KeybindManager.matches(e, "office.saveAs")) {
+          e.preventDefault();
+          actions.saveAs();
+        } else if (KeybindManager.matches(e, "office.print")) {
+          e.preventDefault();
+          actions.print();
+        } else if (KeybindManager.matches(e, "office.undo")) {
+          e.preventDefault();
+          actions.undo();
+        } else if (KeybindManager.matches(e, "office.redo")) {
+          e.preventDefault();
+          actions.redo();
+        } else if (KeybindManager.matches(e, "office.cut")) {
+          e.preventDefault();
+          actions.cut();
+        } else if (KeybindManager.matches(e, "office.copy")) {
+          e.preventDefault();
+          actions.copy();
+        } else if (KeybindManager.matches(e, "office.selectAll")) {
+          e.preventDefault();
+          actions.selectAll();
+        } else if (KeybindManager.matches(e, "office.find")) {
+          e.preventDefault();
+          actions.find();
+        } else if (KeybindManager.matches(e, "office.replace")) {
+          e.preventDefault();
+          actions.replace();
+        } else if (KeybindManager.matches(e, "office.bold")) {
+          e.preventDefault();
+          actions.formatBold();
+        } else if (KeybindManager.matches(e, "office.italic")) {
+          e.preventDefault();
+          actions.formatItalic();
+        } else if (KeybindManager.matches(e, "office.underline")) {
+          e.preventDefault();
+          actions.formatUnderline();
+        } else if (KeybindManager.matches(e, "office.insertLink")) {
+          e.preventDefault();
+          actions.insertLink();
+        } else if (KeybindManager.matches(e, "office.zoomIn")) {
+          e.preventDefault();
+          actions.zoomIn();
+        } else if (KeybindManager.matches(e, "office.zoomOut")) {
+          e.preventDefault();
+          actions.zoomOut();
+        } else if (KeybindManager.matches(e, "office.zoomReset")) {
+          e.preventDefault();
+          actions.zoomReset();
+        } else if (KeybindManager.matches(e, "office.fullscreen")) {
+          e.preventDefault();
+          actions.fullscreen();
+        }
+      },
+      { signal },
+    );
 
-    win.addEventListener("paste", (e) => {
-      const focused = document.activeElement;
-      if (focused?.classList.contains("office-spreadsheet__cell")) {
-        e.preventDefault();
-        const text = e.clipboardData?.getData("text/plain") || "";
-        focused.textContent = text;
-      }
-    });
+    win.addEventListener(
+      "paste",
+      (e) => {
+        const focused = document.activeElement;
+        if (focused?.classList.contains("office-spreadsheet__cell")) {
+          e.preventDefault();
+          const text = e.clipboardData?.getData("text/plain") || "";
+          focused.textContent = text;
+        }
+      },
+      { signal },
+    );
   }
 
   executeCommand(cmd, state) {
@@ -2742,9 +2752,9 @@ export class OfficeApp extends BaseApp {
       }
     };
 
-    document.removeEventListener("click", win.closeDropdownsHandler);
-    win.closeDropdownsHandler = closeDropdowns;
-    document.addEventListener("click", closeDropdowns);
+    document.addEventListener("click", closeDropdowns, {
+      signal: windowSignal(win),
+    });
   }
   async openFileViaUpload(win, state) {
     speak("Looking for something?", ClippyAnimation.Searching);
@@ -2770,8 +2780,9 @@ export class OfficeApp extends BaseApp {
         speak(msg, ClippyAnimation.IdleEyeBrowRaise);
       }, this.idleDelay);
     };
-    el.addEventListener("input", reset);
-    el.addEventListener("keydown", reset);
+    const signal = windowSignal(win);
+    el.addEventListener("input", reset, { signal });
+    el.addEventListener("keydown", reset, { signal });
     const obs = new MutationObserver(() => {
       if (!document.contains(win)) {
         if (this.idleTimer) clearTimeout(this.idleTimer);
@@ -2779,6 +2790,14 @@ export class OfficeApp extends BaseApp {
       }
     });
     obs.observe(desktop, { childList: true });
+    win.addEventListener(
+      "remove",
+      () => {
+        if (this.idleTimer) clearTimeout(this.idleTimer);
+        obs.disconnect();
+      },
+      { once: true },
+    );
   }
 
   getEditorContent(state) {

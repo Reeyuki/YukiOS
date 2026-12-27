@@ -1,4 +1,5 @@
 import { os, StorageKeys } from "../../framework.js";
+import { windowSignal } from "../../shared/windowSignal.js";
 import {
   $,
   $$,
@@ -2680,12 +2681,15 @@ export function createTabsStore(viewportContainer, opts = {}) {
     );
     if (!settingsDismissBound) {
       settingsDismissBound = true;
-      bindEvent(document, "click", handleSettingsDismissClick);
+      bindEvent(document, "click", handleSettingsDismissClick, {
+        signal: windowSignal(rootNode.closest(".window")),
+      });
     }
     if (!zoomDocHandlersBound) {
       zoomDocHandlersBound = true;
-      bindEvent(document, "mousemove", handleZoomDragMove);
-      bindEvent(document, "mouseup", handleZoomDragEnd);
+      const signal = windowSignal(rootNode.closest(".window"));
+      bindEvent(document, "mousemove", handleZoomDragMove, { signal });
+      bindEvent(document, "mouseup", handleZoomDragEnd, { signal });
     }
     layout.appendChild(nav);
     layout.appendChild(content);

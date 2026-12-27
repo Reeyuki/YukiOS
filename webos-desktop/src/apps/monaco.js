@@ -13,6 +13,7 @@ import { BaseApp, os, ServiceKeys } from "../framework.js";
 import { buildWindowHeader } from "../shared/windowHeader.js";
 import { animateWindowShake } from "../windowManager/AnimationSystem.js";
 import { KeybindManager } from "../keybindManager.js";
+import { windowSignal } from "../shared/windowSignal.js";
 export class MonacoApp extends BaseApp {
   constructor(os) {
     super(os);
@@ -480,7 +481,9 @@ export class MonacoApp extends BaseApp {
         this.toggleTerminalPanel();
       });
 
-    document.addEventListener("click", () => this.closeAllMenus(win));
+    document.addEventListener("click", () => this.closeAllMenus(win), {
+      signal: windowSignal(win),
+    });
 
     this.setupTerminalPanel(win);
 
@@ -550,16 +553,24 @@ export class MonacoApp extends BaseApp {
           e.preventDefault();
         });
 
-        document.addEventListener("mousemove", (e) => {
-          if (!isHeaderResizing) return;
-          const deltaY = (headerStartY - e.clientY) * 2;
-          const newHeight = Math.max(100, headerStartHeight + deltaY);
-          terminalPanel.style.flex = `0 0 ${newHeight}px`;
-        });
+        document.addEventListener(
+          "mousemove",
+          (e) => {
+            if (!isHeaderResizing) return;
+            const deltaY = (headerStartY - e.clientY) * 2;
+            const newHeight = Math.max(100, headerStartHeight + deltaY);
+            terminalPanel.style.flex = `0 0 ${newHeight}px`;
+          },
+          { signal: windowSignal(win) },
+        );
 
-        document.addEventListener("mouseup", () => {
-          isHeaderResizing = false;
-        });
+        document.addEventListener(
+          "mouseup",
+          () => {
+            isHeaderResizing = false;
+          },
+          { signal: windowSignal(win) },
+        );
       }
 
       const resizeHandle = win.querySelector(".monaco-terminal-resize-handle");
@@ -575,16 +586,24 @@ export class MonacoApp extends BaseApp {
           e.preventDefault();
         });
 
-        document.addEventListener("mousemove", (e) => {
-          if (!isHandleResizing) return;
-          const deltaY = e.clientY - handleStartY;
-          const newHeight = Math.max(100, handleStartHeight + deltaY);
-          terminalPanel.style.flex = `0 0 ${newHeight}px`;
-        });
+        document.addEventListener(
+          "mousemove",
+          (e) => {
+            if (!isHandleResizing) return;
+            const deltaY = e.clientY - handleStartY;
+            const newHeight = Math.max(100, handleStartHeight + deltaY);
+            terminalPanel.style.flex = `0 0 ${newHeight}px`;
+          },
+          { signal: windowSignal(win) },
+        );
 
-        document.addEventListener("mouseup", () => {
-          isHandleResizing = false;
-        });
+        document.addEventListener(
+          "mouseup",
+          () => {
+            isHandleResizing = false;
+          },
+          { signal: windowSignal(win) },
+        );
       }
     }
 
@@ -1278,6 +1297,22 @@ export class MonacoApp extends BaseApp {
   }
 
   setupWindowCleanup(win) {
+    win.addEventListener(
+      "remove",
+      () => {
+        this.tabs.forEach((data) => {
+          data.editor.dispose();
+        });
+        this.tabs.clear();
+        if (this.idleTimer) clearTimeout(this.idleTimer);
+        this.idleTimer = null;
+        if (this.currentWindow === win) {
+          this.currentWindow = null;
+          this.activeTabId = null;
+        }
+      },
+      { once: true },
+    );
     const closeBtn = win.querySelector('[data-action="close"]');
     if (closeBtn) {
       const originalClick = closeBtn.onclick;

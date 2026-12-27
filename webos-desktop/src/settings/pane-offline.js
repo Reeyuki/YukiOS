@@ -198,6 +198,7 @@ export function bindOfflinePane(win) {
     if (!win.isConnected) return stopListening();
     if (!active.size) render();
   });
+  win.addEventListener("remove", stopListening, { once: true });
 
   render();
 }

@@ -200,6 +200,9 @@ export function bindNavigation(win) {
       $$(".settings-row", win).forEach((row) =>
         row.classList.remove("hidden-by-search"),
       );
+      [...navItems, ...groupHeaders, ...sublists].forEach(
+        (element) => (element.style.display = ""),
+      );
       panes.forEach((p) => {
         p.classList.remove("active");
         p.style.display = "";
@@ -225,38 +228,83 @@ export function bindNavigation(win) {
     } else {
       layout.classList.add("is-searching");
       sublists.forEach((s) => s.classList.add("expanded"));
+      const terms = query === "mouse" ? [query, "cursor", "pointer"] : [query];
+      const matches = (element) => {
+        const text = element?.textContent.toLowerCase() || "";
+        return terms.some((term) => text.includes(term));
+      };
+      const showRows = (scope) =>
+        $$(".settings-row", scope).forEach((row) =>
+          row.classList.remove("hidden-by-search"),
+        );
       $$(".settings-row", win).forEach((row) => {
-        const title =
-          $(".settings-label-title", row)?.textContent.toLowerCase() || "";
-        const desc =
-          $(".settings-label-desc", row)?.textContent.toLowerCase() || "";
         row.classList.toggle(
           "hidden-by-search",
-          !(title.includes(query) || desc.includes(query)),
+          !(
+            matches($(".settings-label-title", row)) ||
+            matches($(".settings-label-desc", row))
+          ),
         );
       });
 
+      const matchedPanes = new Set();
       panes.forEach((pane) => {
-        let paneHasVisibleRows = false;
         $$(".settings-card", pane).forEach((card) => {
-          const visible = $$(".settings-row:not(.hidden-by-search)", card);
-          card.style.display = visible.length > 0 ? "" : "none";
-          if (visible.length > 0) paneHasVisibleRows = true;
+          const headerMatch = matches($(".settings-card-header", card));
+          if (headerMatch) showRows(card);
+          const cardMatches =
+            headerMatch ||
+            $$(".settings-row:not(.hidden-by-search)", card).length > 0;
+          card.style.display = cardMatches ? "" : "none";
+          if (cardMatches) matchedPanes.add(pane);
         });
-
         const standaloneRows = $$(
           ".settings-category-pane > .settings-row:not(.hidden-by-search)",
           pane,
         );
-        if (standaloneRows.length > 0) paneHasVisibleRows = true;
+        if (standaloneRows.length > 0) matchedPanes.add(pane);
+      });
 
-        if (paneHasVisibleRows) {
-          pane.style.display = "block";
-          pane.classList.add("active");
-        } else {
-          pane.style.display = "none";
-          pane.classList.remove("active");
+      navItems.forEach((item) => {
+        const pane = item.dataset.target
+          ? $(`#${item.dataset.target}`, win)
+          : null;
+        const card =
+          pane && item.dataset.scroll
+            ? $(`#${item.dataset.scroll}`, pane)
+            : null;
+        const labelMatch = matches(item);
+        if (labelMatch && pane) {
+          matchedPanes.add(pane);
+          showRows(card || pane);
+          if (card) card.style.display = "";
+          else
+            $$(".settings-card", pane).forEach((c) => (c.style.display = ""));
         }
+        const hasMatch = card
+          ? card.style.display !== "none"
+          : matchedPanes.has(pane);
+        item.style.display = labelMatch || hasMatch ? "" : "none";
+      });
+
+      panes.forEach((pane) => {
+        const visible = matchedPanes.has(pane);
+        pane.style.display = visible ? "block" : "none";
+        pane.classList.toggle("active", visible);
+      });
+
+      groupHeaders.forEach((header) => {
+        const sublist = $(
+          `.yuki-settings-sublist[data-group="${header.dataset.group}"]`,
+          win,
+        );
+        const hasVisibleItem =
+          sublist &&
+          $$(".yuki-settings-nav-item", sublist).some(
+            (item) => item.style.display !== "none",
+          );
+        header.style.display = hasVisibleItem ? "" : "none";
+        if (sublist) sublist.style.display = hasVisibleItem ? "" : "none";
       });
     }
     if (query) {

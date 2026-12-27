@@ -23,6 +23,7 @@ import {
   generateThumbnail,
 } from "../fileDisplay.js";
 import { scheduleFileTooltip, hideFileTooltip } from "../shared/fileTooltip.js";
+import { windowSignal } from "../shared/windowSignal.js";
 import { ClippyAnimation, speak } from "../ai/clippy.js";
 import { ArchiveExtractor } from "../archiveExtractor.js";
 import {
@@ -966,6 +967,8 @@ export class ExplorerApp extends BaseApp {
   }
 
   watchWindowRemoval(winId) {
+    const win = $(`#${winId}`);
+    if (!win) return;
     const observer = new MutationObserver(() => {
       if (!$(`#${winId}`)) {
         this.removeInstance(winId);
@@ -973,6 +976,14 @@ export class ExplorerApp extends BaseApp {
       }
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    win.addEventListener(
+      "remove",
+      () => {
+        observer.disconnect();
+        this.removeInstance(winId);
+      },
+      { once: true },
+    );
   }
 
   closeWindow(winId) {
@@ -1094,8 +1105,7 @@ export class ExplorerApp extends BaseApp {
     if (next) container.insertBefore(resizer, next);
     else container.appendChild(resizer);
     if (window.innerWidth <= 640) return;
-    const compactSidebar =
-      window.innerWidth < 1200 || window.innerHeight < 700;
+    const compactSidebar = window.innerWidth < 1200 || window.innerHeight < 700;
     makePaneResizable(container, sidebar, resizer, {
       storageKey: StorageKeys.explorerSidebarWidth,
       min: compactSidebar ? 118 : 140,
@@ -1920,7 +1930,9 @@ export class ExplorerApp extends BaseApp {
       }
       return;
     };
-    document.addEventListener("keydown", explorerKeyHandler);
+    document.addEventListener("keydown", explorerKeyHandler, {
+      signal: windowSignal(win),
+    });
 
     this.setupSelectionBox(win, winId);
     this.setupDropZone(win, winId);
@@ -2316,7 +2328,7 @@ export class ExplorerApp extends BaseApp {
       if (sb) setStyle(sb, { display: "none" });
     };
     view.addEventListener("mouseup", endSel);
-    document.addEventListener("mouseup", endSel);
+    document.addEventListener("mouseup", endSel, { signal: windowSignal(win) });
   }
 
   setupDropZone(win, winId) {

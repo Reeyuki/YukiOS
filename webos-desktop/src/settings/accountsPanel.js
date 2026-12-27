@@ -33,6 +33,7 @@ import {
   createElement,
 } from "../shared/domUtils.js";
 import { showContextMenu } from "../shared/contextMenu.js";
+import { windowSignal } from "../shared/windowSignal.js";
 
 let win = null;
 let selectedUserId = null;
@@ -779,18 +780,28 @@ export function bindAccountsCategory(settingsWin) {
     renderSyncPanel(syncBody);
   }
 
-  os.events.on(BusEvents.SESSION_INITIALIZED, () => {
+  const onSessionInitialized = () => {
     if (win && win.isConnected) {
       refreshUserList();
       refreshDetailPanel();
     }
-  });
-  os.events.on(BusEvents.PROFILE_UPDATED, () => {
+  };
+  const onProfileUpdated = () => {
     if (win && win.isConnected) {
       refreshUserList();
       refreshDetailPanel();
     }
-  });
+  };
+  os.events.on(BusEvents.SESSION_INITIALIZED, onSessionInitialized);
+  os.events.on(BusEvents.PROFILE_UPDATED, onProfileUpdated);
+  win.addEventListener(
+    "remove",
+    () => {
+      os.events.off(BusEvents.SESSION_INITIALIZED, onSessionInitialized);
+      os.events.off(BusEvents.PROFILE_UPDATED, onProfileUpdated);
+    },
+    { once: true },
+  );
 
   bindUserListItemEvents();
   bindDetailEvents();

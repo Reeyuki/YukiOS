@@ -19,6 +19,7 @@ import {
   getSystemApps,
   renderToggle,
 } from "../shared/startupApps.js";
+import { windowSignal } from "../shared/windowSignal.js";
 export class TaskManagerApp extends BaseApp {
   constructor(services) {
     super(services);
@@ -263,19 +264,14 @@ export class TaskManagerApp extends BaseApp {
       if (tabApps) tabApps.click();
     }, 100);
 
-    const cleanup = () => {
-      clearInterval(this.refreshInterval);
-      this.refreshInterval = null;
-      if (this.windowChangeHandlers) {
-        os.events.off(BusEvents.WINDOW_CREATED, this.windowChangeHandlers);
-        os.events.off(BusEvents.WINDOW_CLOSED, this.windowChangeHandlers);
-        os.events.off(BusEvents.WINDOW_CLOSED, cleanup);
-        this.windowChangeHandlers = null;
-      }
-    };
-    os.events.on(BusEvents.WINDOW_CLOSED, (data) => {
-      if (data?.winId === win.id) cleanup();
-    });
+    win.addEventListener(
+      "remove",
+      () => {
+        clearInterval(this.refreshInterval);
+        this.refreshInterval = null;
+      },
+      { once: true },
+    );
   }
 
   bindEvents(win) {
@@ -643,19 +639,23 @@ export class TaskManagerApp extends BaseApp {
     );
 
     tbody.querySelectorAll(".tm-startup-cb").forEach((cb) => {
-      cb.addEventListener("change", (e) => {
-        const row = e.target.closest(".tm-row");
-        if (!row) return;
-        const appId = row.dataset.appId;
-        this.toggleStartupApp(appId);
-        row.classList.toggle("tm-row-startup-enabled", cb.checked);
-        const apps2 = this.getSystemApps();
-        setText(countEl, `${this.startupApps.length} / ${apps2.length}`);
-        setText(
-          infoEl,
-          `${this.startupApps.length} of ${apps2.length} apps launch on startup`,
-        );
-      });
+      cb.addEventListener(
+        "change",
+        (e) => {
+          const row = e.target.closest(".tm-row");
+          if (!row) return;
+          const appId = row.dataset.appId;
+          this.toggleStartupApp(appId);
+          row.classList.toggle("tm-row-startup-enabled", cb.checked);
+          const apps2 = this.getSystemApps();
+          setText(countEl, `${this.startupApps.length} / ${apps2.length}`);
+          setText(
+            infoEl,
+            `${this.startupApps.length} of ${apps2.length} apps launch on startup`,
+          );
+        },
+        { signal: windowSignal(win) },
+      );
     });
   }
 
@@ -840,7 +840,13 @@ export class TaskManagerApp extends BaseApp {
 
     os.events.on(BusEvents.WINDOW_CREATED, handleWindowChange);
     os.events.on(BusEvents.WINDOW_CLOSED, handleWindowChange);
-
-    this.windowChangeHandlers = handleWindowChange;
+    win.addEventListener(
+      "remove",
+      () => {
+        os.events.off(BusEvents.WINDOW_CREATED, handleWindowChange);
+        os.events.off(BusEvents.WINDOW_CLOSED, handleWindowChange);
+      },
+      { once: true },
+    );
   }
 }

@@ -2,6 +2,7 @@ import { $, bindEvent, toggleClass } from "../shared/domUtils.js";
 import { KeybindManager } from "../keybindManager.js";
 
 let activeSlider = null;
+let documentDragBound = false;
 
 function displayPct(clamped, min, max) {
   const pct = ((clamped - min) / (max - min)) * 100;
@@ -84,6 +85,24 @@ function updateSliderValue(slider, value, dispatch = true) {
   }
 }
 
+function bindDocumentDrag() {
+  if (documentDragBound) return;
+  documentDragBound = true;
+
+  bindEvent(document, "mousemove", (e) => {
+    if (!activeSlider) return;
+    const value = sliderValueFromEvent(activeSlider, e.clientX);
+    updateSliderValue(activeSlider, value, true);
+  });
+
+  bindEvent(document, "mouseup", () => {
+    if (activeSlider) {
+      activeSlider.dispatchEvent(new CustomEvent("change", { bubbles: true }));
+      activeSlider = null;
+    }
+  });
+}
+
 export function bindRangeSlider(root = document) {
   bindEvent(root, "mousedown", (e) => {
     const slider = e.target.closest(
@@ -101,18 +120,7 @@ export function bindRangeSlider(root = document) {
     }
   });
 
-  bindEvent(document, "mousemove", (e) => {
-    if (!activeSlider) return;
-    const value = sliderValueFromEvent(activeSlider, e.clientX);
-    updateSliderValue(activeSlider, value, true);
-  });
-
-  bindEvent(document, "mouseup", () => {
-    if (activeSlider) {
-      activeSlider.dispatchEvent(new CustomEvent("change", { bubbles: true }));
-      activeSlider = null;
-    }
-  });
+  bindDocumentDrag();
 
   bindEvent(root, "keydown", (e) => {
     const slider = e.target.closest(

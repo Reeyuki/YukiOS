@@ -450,6 +450,14 @@ export class TerminalApp extends BaseApp {
     this.windowsMap.set(winId, state);
     this.activeState = state;
     state.win = win;
+    win.addEventListener(
+      "remove",
+      () => {
+        this.onClose(winId);
+        if (this.activeState === state) this.activeState = null;
+      },
+      { once: true },
+    );
     win.innerHTML = `<div class="window-content terminal-content">
       <div class="terminal-tabs" id="terminal-tabs"></div>
       <div class="terminal-output" id="terminal-output"></div>

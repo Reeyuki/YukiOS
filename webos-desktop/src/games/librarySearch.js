@@ -39,6 +39,9 @@ export function applyLibrarySearch(container, gameRenderer) {
   const query = getSearchQuery(gameRenderer);
   const host = container.querySelector("#steam-sections-host");
   if (!host) return;
+  const fillToken = (host.librarySearchFillToken || 0) + 1;
+  host.librarySearchFillToken = fillToken;
+  const queuedFills = [];
   let hasMatches = false;
   for (const { title, games } of gameRenderer.currentSections) {
     const wrapper = host.querySelector(
@@ -57,7 +60,7 @@ export function applyLibrarySearch(container, gameRenderer) {
       hasMatches = true;
       grid.style.display = "grid";
       if (icon) icon.className = "fas fa-chevron-down";
-      gameRenderer.fillGridLazy(grid, games);
+      queuedFills.push(() => gameRenderer.fillGridLazy(grid, games));
     } else {
       const expanded =
         SteamDataManager.getCollapsed().includes(title) ||
@@ -67,7 +70,8 @@ export function applyLibrarySearch(container, gameRenderer) {
         icon.className = expanded
           ? "fas fa-chevron-down"
           : "fas fa-chevron-right";
-      if (expanded) gameRenderer.fillGridLazy(grid, games);
+      if (expanded)
+        queuedFills.push(() => gameRenderer.fillGridLazy(grid, games));
     }
   }
   const archive = container.querySelector("#archive-section-placeholder");
@@ -87,7 +91,7 @@ export function applyLibrarySearch(container, gameRenderer) {
         hasMatches = true;
         grid.style.display = "grid";
         if (icon) icon.className = "fas fa-chevron-down";
-        archive.fillArchiveGrid();
+        queuedFills.push(() => archive.fillArchiveGrid());
       }
     } else {
       const expanded =
@@ -98,7 +102,7 @@ export function applyLibrarySearch(container, gameRenderer) {
         icon.className = expanded
           ? "fas fa-chevron-down"
           : "fas fa-chevron-right";
-      if (expanded) archive.fillArchiveGrid();
+      if (expanded) queuedFills.push(() => archive.fillArchiveGrid());
     }
   }
   const luminsdk = container.querySelector("#luminsdk-section-placeholder");
@@ -115,4 +119,21 @@ export function applyLibrarySearch(container, gameRenderer) {
       empty.style.display = gameRenderer.currentSections.length ? "none" : "";
     }
   }
+  const synchronousFills = queuedFills.splice(0, 2);
+  for (const fill of synchronousFills) fill();
+  const scheduleFill = () => {
+    if (!queuedFills.length || host.librarySearchFillToken !== fillToken)
+      return;
+    const runFill = () => {
+      if (host.librarySearchFillToken !== fillToken) return;
+      queuedFills.shift()();
+      scheduleFill();
+    };
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(runFill, { timeout: 100 });
+    } else {
+      setTimeout(runFill, 0);
+    }
+  };
+  scheduleFill();
 }
