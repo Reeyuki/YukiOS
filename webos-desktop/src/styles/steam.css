@@ -383,6 +383,12 @@
   contain-intrinsic-size: auto 28px;
 }
 
+.render-sentinel {
+  grid-column: 1 / -1;
+  height: 1px;
+  flex-shrink: 0;
+}
+
 .sidebar-game-item img {
   width: 16px;
   height: 16px;

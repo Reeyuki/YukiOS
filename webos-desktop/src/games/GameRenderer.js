@@ -34,12 +34,14 @@ import {
   buildAvatarStrip,
 } from "./steamOverviewData.js";
 import {
-  applyCardFilter,
   applyLibrarySearch,
   getSearchQuery,
   markLibraryRendered,
   setSectionExpanded,
 } from "./librarySearch.js";
+import { renderOnScroll } from "./renderOnScroll.js";
+
+const GRID_BATCH = 30;
 
 const SORT_OPTIONS = [
   { value: "relevant", label: "Relevant" },
@@ -833,7 +835,7 @@ export class GameRenderer {
           }
           const isNewsList = body.classList.contains("steam-whats-new-list");
           body.style.display = isNewsList ? "flex" : "grid";
-          if (!isNewsList && !body.dataset.filled) {
+          if (!isNewsList) {
             const section = this.currentSections.find((s) => s.title === title);
             if (section) this.fillGridLazy(body, section.games);
           }
@@ -876,34 +878,20 @@ export class GameRenderer {
   }
 
   fillGridLazy(grid, games) {
-    grid.dataset.filled = "1";
-    const CHUNK = 30;
-    let index = 0;
-    const renderChunk = (deadline) => {
-      let hasBudget = !deadline || index === 0 || deadline.timeRemaining() > 1;
-      while (index < games.length && hasBudget) {
-        const end = Math.min(index + CHUNK, games.length);
-        const frag = document.createDocumentFragment();
-        const tmp = createElement("div");
-        tmp.innerHTML = games
-          .slice(index, end)
-          .map((g) => this.createCard(g))
-          .join("");
-        while (tmp.firstChild) frag.appendChild(tmp.firstChild);
-        grid.appendChild(frag);
-        applyCardFilter(
-          Array.from(grid.children).slice(index, end),
-          getSearchQuery(this),
-        );
-        observeLazyImages(grid);
-        index = end;
-        if (!deadline) break;
-        hasBudget = deadline.timeRemaining() > 1;
-      }
-      if (index < games.length) {
-        requestIdleCallback(renderChunk, { timeout: 500 });
-      }
-    };
-    renderChunk();
+    const query = getSearchQuery(this);
+    const matches = query
+      ? games.filter((g) => g.title.toLowerCase().includes(query))
+      : games;
+    renderOnScroll(grid, query, matches, (game) => this.createCardNode(game), {
+      batch: GRID_BATCH,
+      root: grid.closest(".steam-main-content"),
+      onAppend: observeLazyImages,
+    });
+  }
+
+  createCardNode(game) {
+    const holder = createElement("div");
+    holder.innerHTML = this.createCard(game).trim();
+    return holder.firstElementChild;
   }
 }

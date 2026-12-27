@@ -99,6 +99,7 @@ export class GameUI {
   }
 
   setActiveSidebarItem(container, appId) {
+    container.querySelector(".sidebar-game-list")?.revealGame?.(appId);
     container.querySelectorAll(".sidebar-game-item").forEach((item) => {
       item.classList.toggle("active", item.dataset.app === appId);
     });

@@ -11,12 +11,14 @@ import { SteamSettings } from "./steamSettings.js";
 import { os } from "../framework.js";
 import { $, $$, createElement, setText } from "../shared/domUtils.js";
 import {
-  applyCardFilter,
   applyLibrarySearch,
   getSearchQuery,
   setSectionExpanded,
 } from "./librarySearch.js";
-import { appendArchiveSidebarItem, renderSidebar } from "./librarySidebar.js";
+import { renderOnScroll } from "./renderOnScroll.js";
+import { renderSidebar } from "./librarySidebar.js";
+
+const ARCHIVE_BATCH = 40;
 
 let luminFsSyncBound = false;
 
@@ -157,8 +159,26 @@ export class GameLauncher {
     return `${CDN_CONFIG.repos.games.archiveBase}/archive/`;
   }
 
-  appendArchiveGameToSidebar(container, archiveGame, onLaunch) {
-    appendArchiveSidebarItem(this.renderer, container, archiveGame, onLaunch);
+  createArchiveCard({ appId, title, url: fullUrl, thumb }) {
+    const normalizedApp = appId.toLowerCase().trim();
+    const playCount = this.playCounts[normalizedApp] || 0;
+    const holder = createElement("div");
+    holder.innerHTML = `
+          <div class="steam-game-card steam-archive-card" data-app="${appId}" data-url="${fullUrl}" title="${title}">
+            <div class="steam-game-img-wrap">
+              ${
+                thumb
+                  ? lazyImg(
+                      thumb,
+                      `alt="${title}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);\\'><i class=\\'fas fa-gamepad\\' style=\\'font-size:40px;\\'></i></div>'"`,
+                    )
+                  : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);"><i class="fas fa-gamepad" style="font-size:40px;"></i></div>`
+              }
+              <div class="steam-play-count-badge">${playCount}</div>
+            </div>
+            <div class="steam-game-title">${title}</div>
+          </div>`.trim();
+    return holder.firstElementChild;
   }
 
   async loadArchiveSection(container, onLaunch, collapsed) {
@@ -225,43 +245,25 @@ export class GameLauncher {
       const archiveExpanded =
         isExpanded || (renderGames.length > 0 && Boolean(activeTag));
 
-      const CHUNK = 50;
-      let archiveIndex = 0;
-
-      const renderArchiveChunk = (deadline) => {
-        let hasBudget =
-          !deadline || archiveIndex === 0 || deadline.timeRemaining() > 2;
-        while (
-          archiveIndex < this.renderer.archiveGamesCache.length &&
-          hasBudget
-        ) {
-          const end = Math.min(
-            archiveIndex + CHUNK,
-            this.renderer.archiveGamesCache.length,
-          );
-          for (let i = archiveIndex; i < end; i++) {
-            this.appendArchiveGameToSidebar(
-              container,
-              this.renderer.archiveGamesCache[i],
-              onLaunch,
-            );
-          }
-          archiveIndex = end;
-          if (!deadline) break;
-          hasBudget = deadline.timeRemaining() > 2;
-        }
-        if (archiveIndex < this.renderer.archiveGamesCache.length) {
-          requestIdleCallback(renderArchiveChunk, { timeout: 200 });
-        }
-      };
-
-      renderArchiveChunk();
+      renderSidebar(this.renderer.gameUI, container, onLaunch);
 
       placeholder.archiveGames = renderGames;
       placeholder.fillArchiveGrid = () => {
-        if (placeholder.dataset.filled) return;
-        placeholder.dataset.filled = "1";
-        requestIdleCallback(renderChunk, { timeout: 500 });
+        const query = getSearchQuery(this.renderer.gameRenderer);
+        const matches = query
+          ? renderGames.filter((g) => g.title.toLowerCase().includes(query))
+          : renderGames;
+        renderOnScroll(
+          gridEl,
+          query,
+          matches,
+          (game) => this.createArchiveCard(game),
+          {
+            batch: ARCHIVE_BATCH,
+            root: gridEl.closest(".steam-main-content"),
+            onAppend: observeLazyImages,
+          },
+        );
       };
 
       placeholder.innerHTML = `
@@ -275,48 +277,6 @@ export class GameLauncher {
       `;
 
       const gridEl = placeholder.querySelector(".steam-archive-grid");
-      const CARD_CHUNK = 40;
-      let gridIndex = 0;
-      const renderChunk = (deadline) => {
-        let hasBudget =
-          !deadline || gridIndex === 0 || deadline.timeRemaining() > 1;
-        while (gridIndex < renderGames.length && hasBudget) {
-          const end = Math.min(gridIndex + CARD_CHUNK, renderGames.length);
-          const tmp = document.createElement("div");
-          tmp.innerHTML = renderGames
-            .slice(gridIndex, end)
-            .map(({ appId, title, url: fullUrl, thumb }) => {
-              const normalizedApp = appId.toLowerCase().trim();
-              const playCount = this.playCounts[normalizedApp] || 0;
-              return `
-          <div class="steam-game-card steam-archive-card" data-app="${appId}" data-url="${fullUrl}" title="${title}">
-            <div class="steam-game-img-wrap">
-              ${
-                thumb
-                  ? lazyImg(
-                      thumb,
-                      `alt="${title}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);\\'><i class=\\'fas fa-gamepad\\' style=\\'font-size:40px;\\'></i></div>'"`,
-                    )
-                  : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);"><i class="fas fa-gamepad" style="font-size:40px;"></i></div>`
-              }
-              <div class="steam-play-count-badge">${playCount}</div>
-            </div>
-            <div class="steam-game-title">${title}</div>
-          </div>`;
-            })
-            .join("");
-          const cards = Array.from(tmp.children);
-          gridEl.append(...cards);
-          applyCardFilter(cards, getSearchQuery(this.renderer.gameRenderer));
-          observeLazyImages(gridEl);
-          gridIndex = end;
-          if (!deadline) break;
-          hasBudget = deadline.timeRemaining() > 1;
-        }
-        if (gridIndex < renderGames.length) {
-          requestIdleCallback(renderChunk, { timeout: 500 });
-        }
-      };
       if (archiveExpanded && gridEl) placeholder.fillArchiveGrid();
 
       placeholder.querySelector(".steam-section-header").onclick = () => {
@@ -329,9 +289,6 @@ export class GameLauncher {
           icon.className = `fas ${expanded ? "fa-chevron-down" : "fa-chevron-right"}`;
         }
       };
-      if (getSearchQuery(this.renderer.gameRenderer)) {
-        renderSidebar(this.renderer.gameUI, container, onLaunch);
-      }
       applyLibrarySearch(container, this.renderer.gameRenderer);
     } catch (err) {
       console.error("Archive load failed:", err);

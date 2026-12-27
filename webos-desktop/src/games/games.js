@@ -16,7 +16,6 @@ import { fetchSocialMe } from "../social/socialMeApi.js";
 import { offerSteamTour } from "../apps/steamIntro.js";
 import { StorageKeys, os, MODES } from "../framework.js";
 import { openSteamSettingsWindow } from "./steamSettings.js";
-import { appendArchiveSidebarItem } from "./librarySidebar.js";
 import { BusEvents } from "../core/EventBus.js";
 import { launchSplash } from "../modes/steamdeck/launchSplash.js";
 import { SteamSettings } from "./steamSettings.js";
@@ -727,10 +726,6 @@ class GameWindowRenderer {
 
   makeSidebarItem(game, container, onLaunch, isArchive = false) {
     return this.gameUI.makeSidebarItem(game, container, onLaunch, isArchive);
-  }
-
-  appendArchiveGameToSidebar(container, archiveGame, onLaunch) {
-    appendArchiveSidebarItem(this, container, archiveGame, onLaunch);
   }
 
   async loadArchiveSection(container, onLaunch, collapsed) {

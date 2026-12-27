@@ -26,14 +26,6 @@ export function setSectionExpanded(title, expanded) {
   }
 }
 
-export function applyCardFilter(cards, query) {
-  cards.forEach((card) => {
-    const title =
-      card.querySelector(".steam-game-title")?.textContent?.toLowerCase() || "";
-    card.style.display = !query || title.includes(query) ? "" : "none";
-  });
-}
-
 export function markLibraryRendered(host) {
   host.dataset.stamp = getLibraryStamp();
 }
@@ -65,8 +57,7 @@ export function applyLibrarySearch(container, gameRenderer) {
       hasMatches = true;
       grid.style.display = "grid";
       if (icon) icon.className = "fas fa-chevron-down";
-      if (!grid.dataset.filled) gameRenderer.fillGridLazy(grid, games);
-      applyCardFilter(grid.querySelectorAll(".steam-game-card"), query);
+      gameRenderer.fillGridLazy(grid, games);
     } else {
       const expanded =
         SteamDataManager.getCollapsed().includes(title) ||
@@ -76,9 +67,7 @@ export function applyLibrarySearch(container, gameRenderer) {
         icon.className = expanded
           ? "fas fa-chevron-down"
           : "fas fa-chevron-right";
-      if (expanded && !grid.dataset.filled)
-        gameRenderer.fillGridLazy(grid, games);
-      applyCardFilter(grid.querySelectorAll(".steam-game-card"), "");
+      if (expanded) gameRenderer.fillGridLazy(grid, games);
     }
   }
   const archive = container.querySelector("#archive-section-placeholder");
@@ -99,7 +88,6 @@ export function applyLibrarySearch(container, gameRenderer) {
         grid.style.display = "grid";
         if (icon) icon.className = "fas fa-chevron-down";
         archive.fillArchiveGrid();
-        applyCardFilter(grid.querySelectorAll(".steam-game-card"), query);
       }
     } else {
       const expanded =
@@ -111,7 +99,6 @@ export function applyLibrarySearch(container, gameRenderer) {
           ? "fas fa-chevron-down"
           : "fas fa-chevron-right";
       if (expanded) archive.fillArchiveGrid();
-      applyCardFilter(grid.querySelectorAll(".steam-game-card"), "");
     }
   }
   const luminsdk = container.querySelector("#luminsdk-section-placeholder");
