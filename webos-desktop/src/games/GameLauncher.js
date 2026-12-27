@@ -6,16 +6,17 @@ import {
 } from "../analytics.js";
 import { gameMatchesTag } from "./gameTags.js";
 import { CDN_CONFIG } from "../shared/cdnConfig.js";
-import {
-  lazyImg,
-  observeLazyImages,
-  SteamDataManager,
-  launcher,
-  steamAudio,
-} from "./games.js";
+import { lazyImg, observeLazyImages, launcher, steamAudio } from "./games.js";
 import { SteamSettings } from "./steamSettings.js";
 import { os } from "../framework.js";
 import { $, $$, createElement, setText } from "../shared/domUtils.js";
+import {
+  applyCardFilter,
+  applyLibrarySearch,
+  getSearchQuery,
+  setSectionExpanded,
+} from "./librarySearch.js";
+import { appendArchiveSidebarItem, renderSidebar } from "./librarySidebar.js";
 
 let luminFsSyncBound = false;
 
@@ -157,23 +158,7 @@ export class GameLauncher {
   }
 
   appendArchiveGameToSidebar(container, archiveGame, onLaunch) {
-    const sidebarList = container.querySelector(".sidebar-game-list");
-    if (!sidebarList) return;
-
-    const existing = sidebarList.querySelector(
-      `.sidebar-game-item[data-app="${archiveGame.appId}"]`,
-    );
-    if (existing) return;
-
-    const item = this.renderer.makeSidebarItem(
-      archiveGame,
-      container,
-      onLaunch,
-      true,
-    );
-    item.classList.add("sidebar-archive-item");
-    sidebarList.appendChild(item);
-    observeLazyImages(item);
+    appendArchiveSidebarItem(this.renderer, container, archiveGame, onLaunch);
   }
 
   async loadArchiveSection(container, onLaunch, collapsed) {
@@ -272,9 +257,16 @@ export class GameLauncher {
 
       renderArchiveChunk();
 
+      placeholder.archiveGames = renderGames;
+      placeholder.fillArchiveGrid = () => {
+        if (placeholder.dataset.filled) return;
+        placeholder.dataset.filled = "1";
+        requestIdleCallback(renderChunk, { timeout: 500 });
+      };
+
       placeholder.innerHTML = `
         <div class="steam-section-header" id="${sectionId}" data-title="${sectionTitle}" style="cursor: pointer; display: flex; align-items: center; gap: 10px;">
-          <i class="fas ${isExpanded ? "fa-chevron-down" : "fa-chevron-right"}" style="font-size: 10px; color: var(--text-secondary);"></i>
+          <i class="fas ${archiveExpanded ? "fa-chevron-down" : "fa-chevron-right"}" style="font-size: 10px; color: var(--text-secondary);"></i>
           <div class="steam-section-title">${sectionTitle}</div>
           <div style="height: 1px; flex: 1; background: var(--glass); margin-left: 10px;"></div>
           <span style="font-size: 11px; color: var(--text-secondary); margin-left: 8px;">${renderGames.length} games</span>
@@ -283,9 +275,6 @@ export class GameLauncher {
       `;
 
       const gridEl = placeholder.querySelector(".steam-archive-grid");
-      if (archiveExpanded && gridEl) {
-        gridEl.style.display = "grid";
-      }
       const CARD_CHUNK = 40;
       let gridIndex = 0;
       const renderChunk = (deadline) => {
@@ -316,7 +305,9 @@ export class GameLauncher {
           </div>`;
             })
             .join("");
-          gridEl.append(...tmp.children);
+          const cards = Array.from(tmp.children);
+          gridEl.append(...cards);
+          applyCardFilter(cards, getSearchQuery(this.renderer.gameRenderer));
           observeLazyImages(gridEl);
           gridIndex = end;
           if (!deadline) break;
@@ -326,25 +317,22 @@ export class GameLauncher {
           requestIdleCallback(renderChunk, { timeout: 500 });
         }
       };
-      if (archiveExpanded && gridEl) {
-        requestIdleCallback(renderChunk, { timeout: 500 });
-      }
+      if (archiveExpanded && gridEl) placeholder.fillArchiveGrid();
 
       placeholder.querySelector(".steam-section-header").onclick = () => {
-        SteamDataManager.toggleCollapsed(sectionTitle);
-        const grid = placeholder.querySelector(".steam-archive-grid");
+        const expanded = gridEl.style.display === "none";
+        setSectionExpanded(sectionTitle, expanded);
+        gridEl.style.display = expanded ? "grid" : "none";
+        if (expanded) placeholder.fillArchiveGrid();
         const icon = placeholder.querySelector(".steam-section-header i");
-        const nowExpanded =
-          SteamDataManager.getCollapsed().includes(sectionTitle);
-        grid.style.display = nowExpanded ? "grid" : "none";
-        if (nowExpanded && grid.children.length === 0) {
-          requestIdleCallback(renderChunk, { timeout: 500 });
-        }
         if (icon) {
-          icon.className = `fas ${nowExpanded ? "fa-chevron-down" : "fa-chevron-right"}`;
-          icon.style.cssText = "font-size: 10px; color: var(--text-secondary);";
+          icon.className = `fas ${expanded ? "fa-chevron-down" : "fa-chevron-right"}`;
         }
       };
+      if (getSearchQuery(this.renderer.gameRenderer)) {
+        renderSidebar(this.renderer.gameUI, container, onLaunch);
+      }
+      applyLibrarySearch(container, this.renderer.gameRenderer);
     } catch (err) {
       console.error("Archive load failed:", err);
       placeholder.innerHTML = `<div style="color:var(--text-secondary);font-size:13px;padding:10px 0;">Failed to load archive games.</div>`;
@@ -418,17 +406,17 @@ export class GameLauncher {
     }
 
     placeholder.querySelector(".steam-section-header").onclick = () => {
-      SteamDataManager.toggleCollapsed(sectionTitle);
       const content = placeholder.querySelector(".steam-luminsdk-container");
+      const expanded = content.style.display === "none";
+      setSectionExpanded(sectionTitle, expanded);
       const icon = placeholder.querySelector(".steam-section-header i");
-      const nowExpanded =
-        SteamDataManager.getCollapsed().includes(sectionTitle);
-      content.style.display = nowExpanded ? "block" : "none";
+      content.style.display = expanded ? "block" : "none";
       if (icon) {
-        icon.className = `fas ${nowExpanded ? "fa-chevron-down" : "fa-chevron-right"}`;
+        icon.className = `fas ${expanded ? "fa-chevron-down" : "fa-chevron-right"}`;
         icon.style.cssText = "font-size: 10px; color: var(--text-secondary);";
       }
     };
+    applyLibrarySearch(container, this.renderer.gameRenderer);
 
     const fullscreenBtn = $(".steam-luminsdk-fullscreen-btn", placeholder);
     if (fullscreenBtn) {

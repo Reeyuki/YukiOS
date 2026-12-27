@@ -33,6 +33,13 @@ import {
   buildFriendCards,
   buildAvatarStrip,
 } from "./steamOverviewData.js";
+import {
+  applyCardFilter,
+  applyLibrarySearch,
+  getSearchQuery,
+  markLibraryRendered,
+  setSectionExpanded,
+} from "./librarySearch.js";
 
 const SORT_OPTIONS = [
   { value: "relevant", label: "Relevant" },
@@ -87,31 +94,6 @@ export class GameRenderer {
     if (allGamesSection.games.length === 0) {
       sections.splice(sections.indexOf(allGamesSection), 1);
     }
-  }
-
-  expandSectionsMatchingQuery(container) {
-    const query = (this.searchQuery || "").trim().toLowerCase();
-    if (!query || !this.currentSections) return;
-    const sectionsHost = container.querySelector("#steam-sections-host");
-    if (!sectionsHost) return;
-    this.currentSections.forEach(({ title, games }) => {
-      const matching = games.filter((g) =>
-        g.title.toLowerCase().includes(query),
-      );
-      if (matching.length === 0) return;
-      const wrapper = Array.from(
-        sectionsHost.querySelectorAll("[data-section-wrapper]"),
-      ).find((el) => el.dataset.sectionWrapper === title);
-      if (!wrapper) return;
-      const grid = wrapper.querySelector(".steam-game-grid");
-      const header = wrapper.querySelector(".steam-section-header");
-      if (grid && header && grid.style.display === "none") {
-        grid.style.display = "grid";
-        const icon = header.querySelector("i");
-        if (icon) icon.className = "fas fa-chevron-down";
-        this.fillGridLazy(grid, matching);
-      }
-    });
   }
 
   loadPlayCounts() {
@@ -835,32 +817,30 @@ export class GameRenderer {
       .forEach((header) => {
         header.onclick = () => {
           const title = header.dataset.title;
-          SteamDataManager.toggleCollapsed(title);
-          const nowExpanded = !SteamDataManager.getCollapsed().includes(title);
-          const icon = header.querySelector("i");
-          if (icon) {
-            icon.className = `fas ${nowExpanded ? "fa-chevron-down" : "fa-chevron-right"}`;
-          }
           const body = header.parentElement.querySelector(
             ".steam-game-grid, .steam-whats-new-list",
           );
           if (!body) return;
-          if (!nowExpanded) {
+          const expanded = body.style.display === "none";
+          setSectionExpanded(title, expanded);
+          const icon = header.querySelector("i");
+          if (icon) {
+            icon.className = `fas ${expanded ? "fa-chevron-down" : "fa-chevron-right"}`;
+          }
+          if (!expanded) {
             body.style.display = "none";
             return;
           }
           const isNewsList = body.classList.contains("steam-whats-new-list");
           body.style.display = isNewsList ? "flex" : "grid";
-          if (
-            !isNewsList &&
-            body.children.length === 0 &&
-            body.classList.contains("steam-game-grid")
-          ) {
+          if (!isNewsList && !body.dataset.filled) {
             const section = this.currentSections.find((s) => s.title === title);
             if (section) this.fillGridLazy(body, section.games);
           }
         };
       });
+    markLibraryRendered(sectionsHost);
+    applyLibrarySearch(container, this);
   }
   getReeyukiBadge(game) {
     if (!HIGHLIGHTED_GAMES.has(game.app)) return "";
@@ -896,6 +876,7 @@ export class GameRenderer {
   }
 
   fillGridLazy(grid, games) {
+    grid.dataset.filled = "1";
     const CHUNK = 30;
     let index = 0;
     const renderChunk = (deadline) => {
@@ -910,6 +891,10 @@ export class GameRenderer {
           .join("");
         while (tmp.firstChild) frag.appendChild(tmp.firstChild);
         grid.appendChild(frag);
+        applyCardFilter(
+          Array.from(grid.children).slice(index, end),
+          getSearchQuery(this),
+        );
         observeLazyImages(grid);
         index = end;
         if (!deadline) break;

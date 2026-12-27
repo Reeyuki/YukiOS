@@ -2,6 +2,7 @@ import "../styles/calculator.css";
 import { Achievements } from "../achievements.js";
 import { KeybindManager } from "../keybindManager.js";
 import { BaseApp, os } from "../framework.js";
+import { escapeHtml } from "../utils/utils.js";
 
 export class CalculatorApp extends BaseApp {
   singletonWindowIds = ["calculator-window"];
@@ -279,7 +280,7 @@ export class CalculatorApp extends BaseApp {
             historyEl.innerHTML = this.history
               .map(
                 (h, i) =>
-                  `<div class="calc-history-item" data-index="${i}">${h}</div>`,
+                  `<div class="calc-history-item" data-index="${i}">${escapeHtml(h)}</div>`,
               )
               .join("");
           }
@@ -321,7 +322,7 @@ export class CalculatorApp extends BaseApp {
               historyEl.innerHTML = this.history
                 .map(
                   (h, i) =>
-                    `<div class="calc-history-item" data-index="${i}">${h}</div>`,
+                    `<div class="calc-history-item" data-index="${i}">${escapeHtml(h)}</div>`,
                 )
                 .join("");
             }

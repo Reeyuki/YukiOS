@@ -326,9 +326,11 @@ async function start() {
                 muted: mixer ? mixer.muted : false,
                 powerMode: performanceManager.getMode(),
                 sessionMode: getSessionMode(),
-                remoteDesktopActive: !!(remoteApp && remoteApp.hostStreaming),
+                remoteDesktopActive: remoteApp?.hostStreaming === true,
                 remoteDesktopCode:
-                  (remoteApp && remoteApp.hostRoomCode) || null,
+                  typeof remoteApp?.hostRoomCode === "string"
+                    ? remoteApp.hostRoomCode
+                    : null,
               });
             };
 
@@ -388,8 +390,11 @@ async function start() {
             syncState();
             setInterval(() => {
               const remoteApp = os.app.getInstance(ServiceKeys.REMOTE_HOST);
-              const active = !!(remoteApp && remoteApp.hostStreaming);
-              const code = (remoteApp && remoteApp.hostRoomCode) || null;
+              const active = remoteApp?.hostStreaming === true;
+              const code =
+                typeof remoteApp?.hostRoomCode === "string"
+                  ? remoteApp.hostRoomCode
+                  : null;
               window.electronAPI.sendTrayState({
                 remoteDesktopActive: active,
                 remoteDesktopCode: code,

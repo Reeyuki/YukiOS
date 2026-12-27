@@ -379,6 +379,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 28px;
 }
 
 .sidebar-game-item img {

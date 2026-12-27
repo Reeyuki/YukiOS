@@ -16,6 +16,7 @@ import { fetchSocialMe } from "../social/socialMeApi.js";
 import { offerSteamTour } from "../apps/steamIntro.js";
 import { StorageKeys, os, MODES } from "../framework.js";
 import { openSteamSettingsWindow } from "./steamSettings.js";
+import { appendArchiveSidebarItem } from "./librarySidebar.js";
 import { BusEvents } from "../core/EventBus.js";
 import { launchSplash } from "../modes/steamdeck/launchSplash.js";
 import { SteamSettings } from "./steamSettings.js";
@@ -729,18 +730,7 @@ class GameWindowRenderer {
   }
 
   appendArchiveGameToSidebar(container, archiveGame, onLaunch) {
-    const sidebarList = container.querySelector(".sidebar-game-list");
-    if (!sidebarList) return;
-
-    const existing = sidebarList.querySelector(
-      `.sidebar-game-item[data-app="${archiveGame.appId}"]`,
-    );
-    if (existing) return;
-
-    const item = this.makeSidebarItem(archiveGame, container, onLaunch, true);
-    item.classList.add("sidebar-archive-item");
-    sidebarList.appendChild(item);
-    observeLazyImages(item);
+    appendArchiveSidebarItem(this, container, archiveGame, onLaunch);
   }
 
   async loadArchiveSection(container, onLaunch, collapsed) {
@@ -763,10 +753,6 @@ class GameWindowRenderer {
 
   rebuildSidebar(container, onLaunch) {
     return this.gameUI.rebuildSidebar(container, onLaunch);
-  }
-
-  renderSidebarChunked(container, games, onLaunch) {
-    return this.gameUI.renderSidebarChunked(container, games, onLaunch);
   }
 
   renderHiddenSidebar(container, hiddenGames, onLaunch) {

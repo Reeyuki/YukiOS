@@ -140,7 +140,7 @@ export function createCalendarPopup() {
   prevBtn.textContent = "\u2039";
   prevBtn.title = "Previous month";
   prevBtn.onclick = () => {
-    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1);
+    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1, 1);
     renderCalendar();
   };
 
@@ -166,7 +166,7 @@ export function createCalendarPopup() {
   nextBtn.textContent = "\u203A";
   nextBtn.title = "Next month";
   nextBtn.onclick = () => {
-    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1);
+    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1, 1);
     renderCalendar();
   };
 
@@ -363,16 +363,16 @@ function handleCalendarKeydown(e) {
   if (KeybindManager.matches(e, "calendar.close")) {
     closeCalendarPopup();
   } else if (KeybindManager.matches(e, "calendar.prevMonth")) {
-    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1);
+    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() - 1, 1);
     renderCalendar();
   } else if (KeybindManager.matches(e, "calendar.nextMonth")) {
-    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1);
+    currentCalendarMonth.setMonth(currentCalendarMonth.getMonth() + 1, 1);
     renderCalendar();
   } else if (KeybindManager.matches(e, "calendar.prevYear")) {
-    currentCalendarMonth.setFullYear(currentCalendarMonth.getFullYear() - 1);
+    currentCalendarMonth.setFullYear(currentCalendarMonth.getFullYear() - 1, currentCalendarMonth.getMonth(), 1);
     renderCalendar();
   } else if (KeybindManager.matches(e, "calendar.nextYear")) {
-    currentCalendarMonth.setFullYear(currentCalendarMonth.getFullYear() + 1);
+    currentCalendarMonth.setFullYear(currentCalendarMonth.getFullYear() + 1, currentCalendarMonth.getMonth(), 1);
     renderCalendar();
   }
 }
