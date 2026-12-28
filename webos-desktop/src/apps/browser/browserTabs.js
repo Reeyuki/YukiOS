@@ -413,13 +413,7 @@ export function createTabsStore(viewportContainer, opts = {}) {
   }
   function getCustomWisps() {
     const stored = safeGet(StorageKeys.browserCustomWisps, []);
-    if (!Array.isArray(stored)) return [];
-    const kept = stored.filter(
-      (entry) => entry && entry.url !== "wss://reeyukiwisp.onrender.com/",
-    );
-    if (kept.length !== stored.length)
-      safeSet(StorageKeys.browserCustomWisps, kept);
-    return kept;
+    return Array.isArray(stored) ? stored.filter(Boolean) : [];
   }
   function saveCustomWisps(list) {
     safeSet(StorageKeys.browserCustomWisps, Array.isArray(list) ? list : []);

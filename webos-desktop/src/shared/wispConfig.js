@@ -9,7 +9,6 @@ export const WISP_SERVERS = [
 ];
 
 const RETIRED_WISP_URLS = [
-  "wss://reeyukiwisp.onrender.com/",
   "wss://racialequityleadership.com/ws?reconnect=1",
 ];
 
