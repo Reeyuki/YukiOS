@@ -845,9 +845,10 @@ export function renderGeneralBehaviorSettings(s) {
         <div class="settings-row">
           <div class="settings-label-group">
             <span class="settings-label-title">Performance Mode</span>
-            <span class="settings-label-desc">Balance effects for device speed. Potato keeps visuals on weak devices.</span>
+            <span class="settings-label-desc">Automatic selects Potato on weaker devices. Potato uses static wallpaper, no blur or particles, and smaller game batches.</span>
           </div>
           <div class="settings-button-group">
+            <button class="settings-btn ${s.performanceMode === "auto" ? "active" : ""}" data-performance-val="auto"><i class="fas fa-sliders-h"></i> Automatic</button>
             <button class="settings-btn ${s.performanceMode === "high" ? "active" : ""}" data-performance-val="high"><i class="fas fa-tachometer-alt"></i> Quality</button>
             <button class="settings-btn ${s.performanceMode === "balanced" ? "active" : ""}" data-performance-val="balanced"><i class="fas fa-balance-scale"></i> Balanced</button>
             <button class="settings-btn ${s.performanceMode === "potato" ? "active" : ""}" data-performance-val="potato"><i class="fas fa-seedling"></i> Potato</button>

@@ -118,6 +118,7 @@ export const WIN11_WINDOW_SWITCHER_UI_OPTIONS = [
 ];
 
 export const WIN11_PERFORMANCE_OPTIONS = [
+  { value: "auto", label: "Automatic" },
   { value: "high", label: "Quality" },
   { value: "balanced", label: "Balanced" },
   { value: "potato", label: "Potato" },
@@ -388,11 +389,8 @@ registerWin11Binding("cursorEffect", {
 
 registerWin11Binding("performanceMode", {
   type: "segment",
-  read: () => readStored(StorageKeys.performanceMode, "high"),
-  apply: (value) => {
-    os.storage.set(StorageKeys.performanceMode, value);
-    performanceManager.setMode(value);
-  },
+  read: () => performanceManager.getPreference(),
+  apply: (value) => performanceManager.setMode(value),
 });
 
 registerWin11Binding("physicsChaos", {

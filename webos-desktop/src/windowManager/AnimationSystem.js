@@ -264,8 +264,8 @@ function isClickBubbleEnabled() {
 }
 
 function isPerformanceMode() {
-  const mode = getRawSetting(StorageKeys.performanceMode, "high");
-  return mode === "performance";
+  const mode = document.documentElement.dataset.performance;
+  return mode === "performance" || mode === "potato";
 }
 
 function prefersReducedMotion() {

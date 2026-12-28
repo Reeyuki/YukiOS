@@ -1,0 +1,13 @@
+{
+  "date": "December 28, 2026",
+  "sections": [
+    {
+      "icon": "fas fa-seedling",
+      "title": "Potato Mode",
+      "items": [
+        ["fas fa-seedling", "Lighter Desktop", "Automatic picks a lighter profile for weaker devices and preserves your manual choice."],
+        ["fas fa-gamepad", "Smaller Game Batches", "Potato loads game cards in smaller batches as you scroll."]
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { parseBool } from "./utils/utils.js";
 import { resolveIconUrl } from "./shared/assetResolver.js";
 import { StorageKeys, os } from "./framework.js";
 import { createElement } from "./shared/domUtils.js";
+import { isPotatoMode } from "./shared/performanceProfile.js";
 let container = null;
 let active = false;
 let mouseX = 0;
@@ -83,7 +84,7 @@ export function init() {
   document.addEventListener("mousemove", (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
-    if (!active || !container) return;
+    if (!active || !container || isPotatoMode()) return;
     if (cursorRafId) return;
     cursorRafId = requestAnimationFrame(() => {
       cursorRafId = null;
@@ -95,7 +96,7 @@ export function init() {
 }
 
 export function trigger(icon) {
-  if (!getEnabled()) return;
+  if (isPotatoMode() || !getEnabled()) return;
   createContainer();
   active = true;
   triggerTime = Date.now();

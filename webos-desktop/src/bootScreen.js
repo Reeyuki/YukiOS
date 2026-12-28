@@ -3,6 +3,7 @@ import logoImg from "./assets/logo.png";
 import versionStr from "../version.txt?raw";
 import "./styles/bootScreen.css";
 import { pickAnimation } from "./bootAnimations.js";
+import { isPotatoMode } from "./shared/performanceProfile.js";
 import gsap from "gsap";
 import { KeybindManager } from "./keybindManager.js";
 import {
@@ -59,7 +60,7 @@ function createWin11LaunchBoot() {
 
 export function showBootScreen() {
   const raw = os.storage.get(StorageKeys.disableBootScreen);
-  if (parseBool(raw)) {
+  if (isPotatoMode() || parseBool(raw)) {
     return { hide: () => Promise.resolve() };
   }
 

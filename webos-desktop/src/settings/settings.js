@@ -234,7 +234,7 @@ export class SettingsApp extends BaseApp {
         startMenuHeight:
           Number(os.storage.get(StorageKeys.startMenuHeight)) || 500,
         startMenuCats: os.storage.get(StorageKeys.startMenuCats) || {},
-        performanceMode: performanceManager.getMode(),
+        performanceMode: performanceManager.getPreference(),
         showWorkspace: parseBool(
           os.storage.get(StorageKeys.showWorkspace),
           true,
@@ -616,8 +616,8 @@ export class SettingsApp extends BaseApp {
         "#settingsWindowSessionPersistence",
       );
       const selectedPerformanceMode =
-        win.querySelector(".settings-btn[data-performance-val].active")?.dataset
-          .performanceVal || "high";
+        $(".settings-btn[data-performance-val].active", win)?.dataset
+          .performanceVal || performanceManager.getPreference();
       const startMenuWidth =
         Number(getRangeSliderValue("settingsStartMenuWidth", win)) || 650;
       const startMenuHeight =
@@ -701,7 +701,6 @@ export class SettingsApp extends BaseApp {
         StorageKeys.windowSessionPersistence,
         String(windowSessionPersistence),
       );
-      os.storage.set(StorageKeys.performanceMode, selectedPerformanceMode);
       os.storage.set(StorageKeys.startMenuWidth, String(startMenuWidth));
       os.storage.set(StorageKeys.startMenuHeight, String(startMenuHeight));
       os.storage.set(StorageKeys.startMenuCats, startMenuCats);

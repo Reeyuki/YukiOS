@@ -1,6 +1,7 @@
 import "../styles/particleEffects.css";
 import { StorageKeys, os } from "../framework.js";
 import { createElement } from "../shared/domUtils.js";
+import { isPotatoMode } from "../shared/performanceProfile.js";
 
 const DEFAULT_DENSITY = 70;
 const DEFAULT_SPEED = 1;
@@ -1421,7 +1422,7 @@ function stopLoop() {
 function applyEffect(id) {
   syncConfig();
   stopLoop();
-  const preset = findPreset(id);
+  const preset = isPotatoMode() ? null : findPreset(id);
   if (!preset) {
     activePreset = null;
     activeScene = null;
@@ -1475,10 +1476,19 @@ function bindListeners() {
   window.addEventListener("resize", handleResize);
   document.addEventListener("visibilitychange", handleVisibility);
   if (typeof MutationObserver !== "undefined") {
-    themeObserver = new MutationObserver(handleThemeChange);
+    let suspended = isPotatoMode();
+    themeObserver = new MutationObserver((changes) => {
+      const next = isPotatoMode();
+      if (next !== suspended) {
+        suspended = next;
+        applyEffect(getParticleEffect());
+      } else if (changes.some((change) => change.attributeName === "data-theme")) {
+        handleThemeChange();
+      }
+    });
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-performance"],
     });
   }
 }
@@ -2008,7 +2018,7 @@ export function createParticlePreview(canvas, presetId) {
 
   function loop(timestamp) {
     if (!running) return;
-    if (!canvas.isConnected) {
+    if (!canvas.isConnected || isPotatoMode()) {
       stop();
       return;
     }
@@ -2020,7 +2030,7 @@ export function createParticlePreview(canvas, presetId) {
   }
 
   function start() {
-    if (running) return;
+    if (running || isPotatoMode()) return;
     syncConfig();
     if (!measure()) return;
     if (scene === "matrix") buildPreviewMatrix();

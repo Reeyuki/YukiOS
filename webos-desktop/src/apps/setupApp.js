@@ -231,6 +231,7 @@ export const FEATURE_DATA = {
       cat: s.cat,
     })),
     performanceModes: [
+      { value: "auto", title: "Automatic", desc: "Choose for this device" },
       {
         value: "high",
         title: "Quality",
@@ -244,7 +245,7 @@ export const FEATURE_DATA = {
       {
         value: "potato",
         title: "Potato",
-        desc: "Keeps visuals on weak devices",
+        desc: "Static wallpaper and fewer effects",
       },
       {
         value: "performance",
@@ -302,7 +303,7 @@ export class SetupApp extends BaseApp {
       notifications: true,
       sound: true,
       clipboardManager: true,
-      performanceMode: "balanced",
+      performanceMode: performanceManager.getPreference(),
       transparency: "medium",
       taskbarPosition: os.storage.get(StorageKeys.taskbarPosition) || "bottom",
       taskbarAlignment: os.storage.get(StorageKeys.taskbarAlignment) || "left",
@@ -1345,7 +1346,6 @@ export class SetupApp extends BaseApp {
       this.userChoices.performanceMode === "quality"
         ? "high"
         : this.userChoices.performanceMode;
-    os.storage.set(StorageKeys.performanceMode, selectedPerformanceMode);
     performanceManager.setMode(selectedPerformanceMode);
     os.storage.set(StorageKeys.transparency, this.userChoices.transparency);
 

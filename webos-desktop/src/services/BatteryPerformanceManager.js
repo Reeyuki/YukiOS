@@ -1,14 +1,10 @@
-import { $ } from "../shared/domUtils.js";
 import { performanceManager } from "../shared/performanceManager.js";
-import { parseBool } from "../utils/utils.js";
 import { StorageKeys, os } from "../framework.js";
-import { SystemUtilities } from "../system.js";
 import { playSfx, SystemSfx } from "../sfx/systemSfx.js";
 
 class BatteryPerformanceManager {
   constructor() {
     this.saverActive = false;
-    this.previousMode = null;
     this.battery = null;
     this.enabled = false;
     this.threshold = 20;
@@ -47,15 +43,6 @@ class BatteryPerformanceManager {
     }
   }
 
-  applyMobileDefaults() {
-    this.previousMode = performanceManager.getMode();
-    document.documentElement.classList.add("battery-saver");
-
-    if (performanceManager.getMode() === "high") {
-      performanceManager.setMode("balanced");
-    }
-  }
-
   checkBattery() {
     if (!this.battery) return;
     const level = Math.round(this.battery.level * 100);
@@ -91,7 +78,7 @@ class BatteryPerformanceManager {
     playSfx(SystemSfx.BATTERY_LOW);
     this.saverActive = true;
     document.documentElement.classList.add("battery-saver");
-    performanceManager.setMode("potato");
+    performanceManager.setBatterySaver(true);
 
     os.notify.send("Battery saver", `${level}% — power saver on`, {
       type: "warning",
@@ -103,7 +90,7 @@ class BatteryPerformanceManager {
   mobileBatteryRecovered() {
     this.saverActive = false;
     document.documentElement.classList.remove("battery-saver");
-    performanceManager.setMode("balanced");
+    performanceManager.setBatterySaver(false);
 
     os.notify.send("Battery saver", "Battery saver off", {
       type: "info",
@@ -115,9 +102,7 @@ class BatteryPerformanceManager {
   desktopLowBattery(level) {
     playSfx(SystemSfx.BATTERY_LOW);
     this.saverActive = true;
-    this.previousMode = performanceManager.getMode();
-
-    performanceManager.setMode("potato");
+    performanceManager.setBatterySaver(true);
     document.documentElement.classList.add("battery-saver");
 
     os.notify.send("Battery saver", `${level}% — reduced effects`, {
@@ -132,21 +117,7 @@ class BatteryPerformanceManager {
 
     document.documentElement.classList.remove("battery-saver");
 
-    const vid = $("#wallpaper-video");
-    const vantaContainer = $("#vanta-container");
-    if (vid) {
-      if (parseBool(vid.dataset.batterySaverPaused)) {
-        delete vid.dataset.batterySaverPaused;
-        vid.play();
-      }
-    } else if (!vantaContainer) {
-      SystemUtilities.loadWallpaper();
-    }
-
-    if (this.previousMode) {
-      performanceManager.setMode(this.previousMode);
-    }
-
+    performanceManager.setBatterySaver(false);
     this.saverActive = false;
 
     const msg =

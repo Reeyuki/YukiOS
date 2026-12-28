@@ -1,0 +1,42 @@
+@layer potato-mode {
+  html[data-performance="potato"],
+  html[data-performance="potato"] *,
+  html[data-performance="potato"] *::before,
+  html[data-performance="potato"] *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  html[data-performance="potato"] :is(
+    #taskbar, .start-menu, .context-menu, .context-menu-glass,
+    .taskbar-preview, .qs-panel, #ntf-panel, .ntf-toast, .session-background
+  ) {
+    background-color: var(--surface-solid, var(--bg-elev-1)) !important;
+  }
+
+  html[data-performance="potato"] :is(.window, .taskbar-preview, .context-menu, .ntf-toast) {
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  html[data-performance="potato"] :is(
+    #wallpaper-img, .wallpaper-enter, .wa-ripple, .wa-focus-glow,
+    .wa-ripple-expand, .wa-focus-pulse, .wa-wobble-settle-anim,
+    .pulse-news-badge, .speaker-pop
+  ) {
+    animation: none !important;
+  }
+
+  html[data-performance="potato"] :is(
+    #wallpaper-video, #vanta-container, #particle-effects-canvas, #cursor-effect
+  ) {
+    display: none !important;
+  }
+
+  html[data-performance="potato"] :is(.window, .taskbar-item, .icon, .settings-btn, #snap-ghost) {
+    transition-duration: 75ms !important;
+  }
+
+  html[data-performance="potato"] .window.dragging {
+    transition: none !important;
+  }
+}

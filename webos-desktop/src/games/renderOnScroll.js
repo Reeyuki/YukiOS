@@ -1,4 +1,5 @@
 import { createElement } from "../shared/domUtils.js";
+import { catalogRenderBudget } from "../shared/performanceProfile.js";
 
 export function renderOnScroll(
   host,
@@ -7,8 +8,10 @@ export function renderOnScroll(
   createNode,
   { batch, root, onAppend },
 ) {
-  if (host.renderKey === key) return;
+  const initial = catalogRenderBudget(batch);
+  if (host.renderKey === key && host.renderBatch === initial.count) return;
   host.renderKey = key;
+  host.renderBatch = initial.count;
   host.renderObserver?.disconnect();
   host.innerHTML = "";
   const sentinel = createElement("div");
@@ -28,18 +31,18 @@ export function renderOnScroll(
   const observer = new IntersectionObserver(
     (entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
-      renderUpTo(rendered + batch);
+      renderUpTo(rendered + catalogRenderBudget(batch).count);
       if (rendered < items.length) {
         observer.unobserve(sentinel);
         observer.observe(sentinel);
       }
     },
-    { root, rootMargin: "400px" },
+    { root, rootMargin: initial.margin },
   );
   host.renderObserver = observer;
   host.renderThrough = (index) => {
     if (index >= rendered) renderUpTo(index + 1);
   };
-  renderUpTo(batch);
+  renderUpTo(initial.count);
   if (rendered < items.length) observer.observe(sentinel);
 }

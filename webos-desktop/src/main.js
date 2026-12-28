@@ -36,6 +36,8 @@ import { isMobile, isTouchDevice } from "./shared/platformUtils.js";
 import { batteryPerformanceManager } from "./services/BatteryPerformanceManager.js";
 import { PortManager } from "./services/PortManager.js";
 import "./styles/batterySaver.css";
+import "./styles/potatoMode.css";
+import { performanceManager } from "./shared/performanceManager.js";
 import logoImg from "./assets/logo.png";
 import { initializeOSBridge, setDialogExplorerApp } from "./os/index.js";
 import { loadApps } from "./AppLoader.js";
@@ -86,6 +88,7 @@ const os = initializeOSBridge({
   portManager,
 });
 
+performanceManager.init();
 notificationCenter.restorePersistedState();
 try {
   taskbarPositionManager.restorePersistedPosition();

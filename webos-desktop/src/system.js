@@ -1,4 +1,5 @@
 import { $, createElement } from "./shared/domUtils.js";
+import { isPotatoMode } from "./shared/performanceProfile.js";
 import { detectUserLocation, getCached, setCache } from "./apps/weather.js";
 import { getWeatherIcon } from "./shared/weatherCodes.js";
 import {
@@ -131,6 +132,10 @@ class WallpaperStore {
   }
 }
 
+function isGifWallpaper(url) {
+  return typeof url === "string" && /(?:^data:image\/gif[;,]|\.gif(?:[?#]|$))/i.test(url);
+}
+
 class WallpaperManager {
   static normalizeWallpaperUrl(url) {
     return resolveWallpaperUrl(url);
@@ -160,6 +165,15 @@ class WallpaperManager {
     return this.normalizeWallpaperUrl(picked);
   }
 
+  static potatoWallpaperUrl() {
+    return this.normalizeWallpaperUrl(STATIC_FALLBACK_WALLPAPERS[0]);
+  }
+
+  static renderPotatoWallpaper() {
+    WallpaperStore.revokeWallpaperBlob();
+    this.renderElement("img", this.potatoWallpaperUrl());
+  }
+
   static ensureEfficiencyHooks() {
     if (this.efficiencyHooksBound) return;
     this.efficiencyHooksBound = true;
@@ -172,7 +186,7 @@ class WallpaperManager {
         }
         const vanta = $("#vanta-container");
         if (vanta) vanta.style.display = "none";
-      } else {
+      } else if (!isPotatoMode()) {
         const video = $("#wallpaper-video");
         if (video) {
           if (video.dataset.visibilityPaused === "true") {
@@ -235,7 +249,12 @@ class WallpaperManager {
     failureMessage,
     cleanupOnError = false,
   ) {
+    if (isPotatoMode()) {
+      this.renderPotatoWallpaper();
+      return true;
+    }
     WallpaperStore.destroyVantaInstance();
+    $("#vanta-container")?.remove();
     $("#wallpaper-img")?.remove();
     $("#wallpaper-video")?.remove();
 
@@ -264,7 +283,11 @@ class WallpaperManager {
     try {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await new Promise((resolve) => setTimeout(resolve, 50));
-
+      if (!container.isConnected) return false;
+      if (isPotatoMode()) {
+        this.renderPotatoWallpaper();
+        return true;
+      }
       WallpaperStore.currentVantaInstance = VantaEffect({
         el: container,
         ...preset.options,
@@ -306,6 +329,14 @@ class WallpaperManager {
     if (!shouldCycle) return;
 
     const existing = os.storage.get(StorageKeys.wallpaperKey);
+    if (isPotatoMode()) {
+      if (existing && this.getWallpaperType(existing) === "image") {
+        this.applyWallpaper(existing);
+      } else {
+        this.renderPotatoWallpaper();
+      }
+      return;
+    }
 
     const wallpaperType = os.storage.get(StorageKeys.wallpaperType) || "image";
     let newWallpaperType = wallpaperType;
@@ -547,12 +578,24 @@ class WallpaperManager {
   static async getLoginWallpaper() {
     const saved = os.storage.get(StorageKeys.loginWallpaperKey);
     if (!saved || saved === "none") return null;
+    if (
+      isPotatoMode() &&
+      (saved === "__blob_video__" ||
+        WallpaperStore.isBase64Video(saved) ||
+        (typeof saved === "string" && isVideoFile(saved)) ||
+        isGifWallpaper(saved))
+    ) {
+      return { url: this.potatoWallpaperUrl(), isVideo: false };
+    }
     if (saved === "__blob_video__" || saved === "__blob_image__") {
       try {
         const blob = await WallpaperStore.loadWallpaperBlob(
           WallpaperStore.WP_LOGIN_BLOB_KEY,
         );
         if (blob) {
+          if (isPotatoMode() && blob.type === "image/gif") {
+            return { url: this.potatoWallpaperUrl(), isVideo: false };
+          }
           WallpaperStore.revokeWallpaperBlob(true);
           WallpaperStore.currentLoginWallpaperBlobUrl =
             URL.createObjectURL(blob);
@@ -591,6 +634,10 @@ class WallpaperManager {
   }
 
   static applyBlob(blob, type) {
+    if (isPotatoMode() && (type === "video" || blob.type === "image/gif")) {
+      this.renderPotatoWallpaper();
+      return;
+    }
     WallpaperStore.revokeWallpaperBlob();
     WallpaperStore.currentWallpaperBlobUrl = URL.createObjectURL(blob);
     this.renderElement(type, WallpaperStore.currentWallpaperBlobUrl);
@@ -599,6 +646,12 @@ class WallpaperManager {
   static applyWallpaper(wallpaperURL) {
     if (!wallpaperURL) return;
     wallpaperURL = this.normalizeWallpaperUrl(wallpaperURL);
+    if (isPotatoMode() && (
+      isGifWallpaper(wallpaperURL) || WallpaperStore.isBase64Video(wallpaperURL)
+    )) {
+      this.renderPotatoWallpaper();
+      return;
+    }
 
     if (WallpaperStore.isBase64Video(wallpaperURL)) {
       WallpaperStore.revokeWallpaperBlob();
@@ -627,10 +680,20 @@ class WallpaperManager {
   }
 
   static renderElement(tag, src) {
+    if (isPotatoMode() && (tag === "video" || isGifWallpaper(src))) {
+      this.renderPotatoWallpaper();
+      return;
+    }
     WallpaperStore.destroyVantaInstance();
     $("#vanta-container")?.remove();
     $("#wallpaper-img")?.remove();
-    $("#wallpaper-video")?.remove();
+    const previousVideo = $("#wallpaper-video");
+    if (previousVideo) {
+      previousVideo.remove();
+      previousVideo.pause();
+      previousVideo.removeAttribute("src");
+      previousVideo.load();
+    }
 
     const isVideo = tag === "video";
     const el = createElement(tag);
@@ -756,6 +819,7 @@ class WallpaperManager {
 
       let retryCount = 0;
       const tryPlay = () => {
+        if (!el.isConnected || isPotatoMode()) return;
         try {
           const p = el.play?.();
           if (p && isFunction(p.catch))
@@ -792,7 +856,7 @@ class WallpaperManager {
     }
   }
 
-  static async loadWallpaper() {
+  static async loadWallpaper({ cycle = true } = {}) {
     this.ensureEfficiencyHooks();
     const shouldCycle = parseBool(
       os.storage.get(StorageKeys.cycleWallpaper),
@@ -822,6 +886,11 @@ class WallpaperManager {
       return;
     }
 
+    if (isPotatoMode() && saved === "__blob_video__") {
+      this.renderPotatoWallpaper();
+      return;
+    }
+
     if (saved === "__blob_video__" || saved === "__blob_image__") {
       try {
         const blob = await WallpaperStore.loadWallpaperBlob();
@@ -836,11 +905,13 @@ class WallpaperManager {
       return;
     }
 
-    if ((isManual && saved) || (!shouldCycle && saved)) {
+    if (saved && (isManual || !shouldCycle || !cycle || isPotatoMode())) {
       const normalized = this.normalizeWallpaperUrl(saved);
       if (normalized !== saved)
         os.storage.set(StorageKeys.wallpaperKey, normalized);
       this.applyWallpaper(normalized);
+    } else if (isPotatoMode()) {
+      this.renderPotatoWallpaper();
     } else {
       await this.setSequentialWallpaper();
     }
@@ -856,8 +927,8 @@ pageLoadTime = Date.now();
 let weatherIntervalId = null;
 
 export class SystemUtilities {
-  static async loadWallpaper() {
-    await WallpaperManager.loadWallpaper();
+  static async loadWallpaper(options) {
+    await WallpaperManager.loadWallpaper(options);
   }
   static setSettings(settings) {
     settings = settings;
