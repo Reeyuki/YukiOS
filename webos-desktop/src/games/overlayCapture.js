@@ -14,26 +14,22 @@ function waitForVideoFrame(video, signal) {
 
     const listeners = new AbortController();
     let timeout;
-    let frame;
     const finish = (error) => {
+      if (listeners.signal.aborted) return;
       listeners.abort();
       clearTimeout(timeout);
-      if (frame != null) video.cancelVideoFrameCallback(frame);
       if (error) reject(error);
       else resolve();
+    };
+    const ready = () => {
+      if (video.readyState >= 2) finish();
     };
 
     timeout = setTimeout(() => finish(new Error("No game frame arrived.")), FRAME_TIMEOUT);
     bindEvent(signal, "abort", () => finish(signal.reason), { signal: listeners.signal });
     bindEvent(video, "error", () => finish(new Error("The game frame could not be read.")), { signal: listeners.signal });
-    if (typeof video.requestVideoFrameCallback === "function") {
-      frame = video.requestVideoFrameCallback(() => finish());
-    } else if (video.readyState >= 2) {
-      finish();
-    } else {
-      bindEvent(video, "loadeddata", () => finish(), { once: true, signal: listeners.signal });
-    }
-    Promise.resolve(video.play()).catch(finish);
+    bindEvent(video, "loadeddata", ready, { signal: listeners.signal });
+    Promise.resolve(video.play()).then(ready, finish);
   });
 }
 

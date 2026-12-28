@@ -95,8 +95,12 @@ function captureFixture({ surface = "browser", wrongTab = false, onChoose = () =
       const video = new EventTarget();
       video.videoWidth = 7680;
       video.videoHeight = 4320;
-      video.readyState = 2;
-      video.play = async () => { calls.push("play"); };
+      video.readyState = 0;
+      video.play = async () => {
+        calls.push("play");
+        video.readyState = 2;
+        video.dispatchEvent(new Event("loadeddata"));
+      };
       video.pause = () => calls.push("pause");
       return video;
     }
