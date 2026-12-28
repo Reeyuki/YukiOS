@@ -903,8 +903,44 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  background: transparent;
   cursor: pointer;
   transition: transform var(--transition-base);
+}
+
+.steam-game-card:focus-visible,
+.steam-grid-more:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.steam-grid-more {
+  padding: 6px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xs);
+  background: var(--steam-panel);
+  color: var(--steam-text);
+  cursor: pointer;
+}
+
+.steam-grid-sentinel-manual,
+.render-sentinel:focus-within {
+  height: auto;
+}
+
+.steam-grid-more-auto:not(:focus-visible) {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
 }
 
 .steam-game-card:hover {
@@ -916,6 +952,7 @@
 }
 
 .steam-game-img-wrap {
+  width: 100%;
   aspect-ratio: 1/1;
   background: var(--steam-panel);
   border-radius: var(--r-xs);
@@ -930,7 +967,30 @@
   object-fit: cover;
 }
 
+.steam-library-cover,
+.steam-library-cover-fallback {
+  position: absolute;
+  inset: 0;
+}
+
+.steam-library-cover {
+  visibility: hidden;
+  background: var(--steam-panel);
+}
+
+.steam-library-cover-loaded {
+  visibility: visible;
+}
+
+.steam-library-cover-fallback {
+  display: grid;
+  place-items: center;
+  color: var(--steam-text-dim);
+  font-size: 2rem;
+}
+
 .steam-game-title {
+  width: 100%;
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;

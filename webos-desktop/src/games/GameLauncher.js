@@ -6,7 +6,7 @@ import {
 } from "../analytics.js";
 import { gameMatchesTag } from "./gameTags.js";
 import { CDN_CONFIG } from "../shared/cdnConfig.js";
-import { lazyImg, observeLazyImages, launcher, steamAudio } from "./games.js";
+import { launcher, steamAudio } from "./games.js";
 import { SteamSettings } from "./steamSettings.js";
 import { os } from "../framework.js";
 import { $, $$, createElement, setText } from "../shared/domUtils.js";
@@ -17,8 +17,10 @@ import {
 } from "./librarySearch.js";
 import { renderOnScroll } from "./renderOnScroll.js";
 import { renderSidebar } from "./librarySidebar.js";
+import { mountLibraryCover, observeLibraryCover } from "./libraryCovers.js";
+import { escapeHtml } from "../utils/utils.js";
 
-const ARCHIVE_BATCH = 40;
+const ARCHIVE_BATCH = 18;
 
 let luminFsSyncBound = false;
 
@@ -164,21 +166,15 @@ export class GameLauncher {
     const playCount = this.playCounts[normalizedApp] || 0;
     const holder = createElement("div");
     holder.innerHTML = `
-          <div class="steam-game-card steam-archive-card" data-app="${appId}" data-url="${fullUrl}" title="${title}">
-            <div class="steam-game-img-wrap">
-              ${
-                thumb
-                  ? lazyImg(
-                      thumb,
-                      `alt="${title}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div style=\\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);\\'><i class=\\'fas fa-gamepad\\' style=\\'font-size:40px;\\'></i></div>'"`,
-                    )
-                  : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-secondary);"><i class="fas fa-gamepad" style="font-size:40px;"></i></div>`
-              }
-              <div class="steam-play-count-badge">${playCount}</div>
-            </div>
-            <div class="steam-game-title">${title}</div>
-          </div>`.trim();
-    return holder.firstElementChild;
+          <button type="button" class="steam-game-card steam-archive-card" data-app="${escapeHtml(appId)}" data-url="${escapeHtml(fullUrl)}">
+            <span class="steam-game-img-wrap" aria-hidden="true">
+              <span class="steam-play-count-badge">${playCount}</span>
+            </span>
+            <span class="steam-game-title">${escapeHtml(title)}</span>
+          </button>`.trim();
+    const card = holder.firstElementChild;
+    mountLibraryCover($(".steam-game-img-wrap", card), thumb);
+    return card;
   }
 
   async loadArchiveSection(container, onLaunch, collapsed) {
@@ -261,7 +257,9 @@ export class GameLauncher {
           {
             batch: ARCHIVE_BATCH,
             root: gridEl.closest(".steam-main-content"),
-            onAppend: observeLazyImages,
+            onAppend: observeLibraryCover,
+            deferInitial: true,
+            keyboardPaging: true,
           },
         );
       };

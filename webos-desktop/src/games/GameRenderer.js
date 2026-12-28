@@ -2,7 +2,6 @@ import { HIGHLIGHTED_GAMES } from "./games.js";
 import { SteamDataManager } from "./games.js";
 import { popularityMap } from "./games.js";
 import { SteamSettings } from "./steamSettings.js";
-import { lazyImg, observeLazyImages } from "./games.js";
 import { GAME_TAGS, gameMatchesTag } from "./gameTags.js";
 import { os } from "../framework.js";
 import { StorageKeys } from "../StorageKeys.js";
@@ -40,8 +39,9 @@ import {
   setSectionExpanded,
 } from "./librarySearch.js";
 import { renderOnScroll } from "./renderOnScroll.js";
+import { mountLibraryCover, observeLibraryCover } from "./libraryCovers.js";
 
-const GRID_BATCH = 30;
+const GRID_BATCH = 18;
 
 const SORT_OPTIONS = [
   { value: "relevant", label: "Relevant" },
@@ -132,24 +132,22 @@ export class GameRenderer {
     const playCount = this.playCounts[normalizedApp] || 0;
 
     return `
-    <div class="steam-game-card ${isHighlighted ? "steam-game-card-highlight" : ""}" data-app="${game.app}">
-      <div class="steam-game-img-wrap">
-        ${lazyImg(game.icon, `alt="${game.title}"`)}
-
+    <button type="button" class="steam-game-card ${isHighlighted ? "steam-game-card-highlight" : ""}" data-app="${esc(game.app)}">
+      <span class="steam-game-img-wrap" aria-hidden="true">
         ${
           isHighlighted
             ? `
-          <div class="steam-reeyuki-badge">
+          <span class="steam-reeyuki-badge">
             ${getPapirusHtml("papirus:actions/bookmark-new", "width:14px;height:14px;")}
-          </div>
+          </span>
         `
             : ""
         }
-        <div class="steam-play-count-badge">${playCount}</div>
-      </div>
+        <span class="steam-play-count-badge">${playCount}</span>
+      </span>
 
-      <div class="steam-game-title">${game.title}</div>
-    </div>`;
+      <span class="steam-game-title">${esc(game.title)}</span>
+    </button>`;
   }
 
   formatTime(min) {
@@ -741,10 +739,6 @@ export class GameRenderer {
         <div class="steam-game-grid" data-section="${title}" style="display: ${isExpanded ? "grid" : "none"}"></div>
       `;
       sectionsHost.appendChild(wrapper);
-
-      if (isExpanded) {
-        this.fillGridLazy(wrapper.querySelector(".steam-game-grid"), games);
-      }
     });
 
     sectionsHost.appendChild(document.createComment("archive-placeholder"));
@@ -885,13 +879,17 @@ export class GameRenderer {
     renderOnScroll(grid, query, matches, (game) => this.createCardNode(game), {
       batch: GRID_BATCH,
       root: grid.closest(".steam-main-content"),
-      onAppend: observeLazyImages,
+      onAppend: observeLibraryCover,
+      deferInitial: true,
+      keyboardPaging: true,
     });
   }
 
   createCardNode(game) {
     const holder = createElement("div");
     holder.innerHTML = this.createCard(game).trim();
-    return holder.firstElementChild;
+    const card = holder.firstElementChild;
+    mountLibraryCover($(".steam-game-img-wrap", card), game.icon);
+    return card;
   }
 }

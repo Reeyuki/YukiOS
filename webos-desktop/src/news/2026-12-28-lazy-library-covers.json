@@ -1,0 +1,12 @@
+{
+  "date": "December 28, 2026",
+  "sections": [
+    {
+      "icon": "fab fa-steam",
+      "title": "Steam Library",
+      "items": [
+        ["fas fa-image", "On Demand Covers", "Load game covers as you scroll and keep titles visible when artwork is missing."]
+      ]
+    }
+  ]
+}
