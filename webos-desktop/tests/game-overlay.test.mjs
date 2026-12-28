@@ -13,7 +13,7 @@ const hooks = registerHooks({
   },
 });
 
-const { createFrameSampler, controllerStatus, getOverlayChannel } = await import("../src/games/overlayControls.js");
+const { createFrameSampler, getOverlayChannel } = await import("../src/games/overlayControls.js");
 hooks.deregister();
 
 const game = () => ({ isConnected: true });
@@ -26,14 +26,6 @@ test("FPS uses the entire sample window for rate and mean frame time", () => {
   assert.deepEqual(sample(560), { fps: 60, frameMs: "16.7" });
   for (let index = 1; index < 15; index++) assert.equal(sample(560 + index * 500 / 15), null);
   assert.deepEqual(sample(1060), { fps: 30, frameMs: "33.3" });
-});
-
-test("controller indicator handles sparse, disconnected and blocked devices", () => {
-  assert.equal(controllerStatus(null), "Controller detection unavailable");
-  assert.equal(controllerStatus({ getGamepads: () => [null, { connected: false }] }), "No controller detected");
-  assert.equal(controllerStatus({ getGamepads: () => [null, { connected: true }] }), "1 controller connected");
-  assert.equal(controllerStatus({ getGamepads: () => [{ connected: true }, { connected: true }] }), "2 controllers connected");
-  assert.equal(controllerStatus({ getGamepads() { throw new Error("Permission denied"); } }), "Controller detection unavailable");
 });
 
 test("mixer controls target only the selected game and reject opaque frames", () => {

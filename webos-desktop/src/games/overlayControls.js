@@ -30,17 +30,6 @@ export function createFrameSampler(interval = SAMPLE_WINDOW_MS) {
   };
 }
 
-export function controllerStatus(source) {
-  if (typeof source?.getGamepads !== "function") return "Controller detection unavailable";
-  try {
-    const count = Array.from(source.getGamepads()).filter((pad) => pad?.connected).length;
-    if (!count) return "No controller detected";
-    return count === 1 ? "1 controller connected" : `${count} controllers connected`;
-  } catch {
-    return "Controller detection unavailable";
-  }
-}
-
 export function getOverlayChannel(mixer, gameWindow) {
   const channel = mixer.channels.get(gameWindow?.id);
   if (!channel) return null;
@@ -80,7 +69,6 @@ export class OverlayControls {
       <button class="overlay-quick-button" type="button" data-quick-capture>
         <i class="fas fa-camera" aria-hidden="true"></i> Game screenshot
       </button>
-      <span class="overlay-quick-status" data-quick-controller role="status"></span>
       <span class="overlay-quick-status" data-quick-performance hidden title="Animation frame callbacks in the YukiOS tab, not the game's internal FPS"></span>
       <span class="overlay-quick-status" data-quick-result role="status"></span>
       </div>
@@ -91,7 +79,6 @@ export class OverlayControls {
     this.volumeSlider = $(`#${VOLUME_SLIDER_ID}`, this.container);
     this.volumeLabel = $("[data-quick-volume-label]", this.container);
     this.perfLabel = $("[data-quick-performance]", this.container);
-    this.controllerLabel = $("[data-quick-controller]", this.container);
     this.resultLabel = $("[data-quick-result]", this.container);
     this.captureButton.disabled = !canCaptureGame() || !this.getCaptureTarget();
     this.captureButton.title = this.captureButton.disabled
@@ -101,7 +88,6 @@ export class OverlayControls {
     bindRangeSlider($(".overlay-quick-toolbar", this.container));
     this.bind();
     this.renderAudio();
-    this.renderControllers();
   }
 
   bind() {
@@ -121,13 +107,10 @@ export class OverlayControls {
     bindEvent(this.captureButton, "click", (event) => {
       if (event.isTrusted) this.capture();
     }, options);
-    bindEvent(window, "gamepadconnected", () => this.renderControllers(), options);
-    bindEvent(window, "gamepaddisconnected", () => this.renderControllers(), options);
     bindEvent(document, "visibilitychange", () => {
       this.stopFrameSampling();
       if (!document.hidden) {
         this.startFrameSampling();
-        this.renderControllers();
       }
     }, options);
     for (const frame of $$("iframe", this.gameWindow)) {
@@ -160,10 +143,6 @@ export class OverlayControls {
     this.muteButton.setAttribute("aria-label", label);
     this.muteButton.setAttribute("aria-pressed", String(muted));
     setText(this.volumeLabel, muted ? `Muted (${pct}%)` : `${pct}%`);
-  }
-
-  renderControllers() {
-    setText(this.controllerLabel, controllerStatus(navigator));
   }
 
   setPerformanceEnabled(enabled) {
