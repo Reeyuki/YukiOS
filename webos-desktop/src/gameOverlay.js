@@ -2,6 +2,7 @@ import { KeybindManager } from "./keybindManager.js";
 import { StorageKeys, os, ServiceKeys } from "./framework.js";
 import { BusEvents } from "./core/EventBus.js";
 import { SteamDataManager, SteamAppRenderer } from "./games/games.js";
+import { OverlayControls } from "./games/overlayControls.js";
 import { ScreenshotApp } from "./apps/screenshot.js";
 import { audioMixer } from "./audioMixer.js";
 import { resolveIconUrl } from "./shared/assetResolver.js";
@@ -48,9 +49,8 @@ export class GameOverlayController {
     this.currentGameTitle = "";
     this.activeTab = "overview";
     this.friendsWindow = null;
-    this.perfMonitorEnabled = false;
-    this.perfInterval = null;
-    this.clockInterval = null;
+    this.quickControls = null;
+    this.hideTimer = null;
     this.sessionStart = null;
     this.achievementFilter = "all";
     this.settings = this.loadSettings();
@@ -78,6 +78,9 @@ export class GameOverlayController {
     os.events.on(BusEvents.ACHIEVEMENT_TRIGGER, () => {
       if (this.visible) this.renderAchievements();
     });
+    os.events.on(BusEvents.WINDOW_CLOSED, ({ winId }) => {
+      if (this.visible && winId === this.currentWinId) this.close();
+    });
   }
 
   onKeyDown(e) {
@@ -100,7 +103,7 @@ export class GameOverlayController {
       const s = os.storage.get(OVERLAY_SETTINGS_KEY) || {
         enabled: true,
         restoreTabs: true,
-        perfMonitor: false,
+        perfMonitor: true,
         dockItems: null,
       };
       if (!s.dockItems) {
@@ -116,7 +119,7 @@ export class GameOverlayController {
       return {
         enabled: true,
         restoreTabs: true,
-        perfMonitor: false,
+        perfMonitor: true,
         dockItems: DOCK_ITEM_DEFAULTS.map((d) => ({ id: d.id, visible: true })),
       };
     }
@@ -184,82 +187,74 @@ export class GameOverlayController {
   }
 
   openForWindow(gameWin) {
-    if (!this.settings?.enabled || !gameWin) return;
+    if (!this.settings?.enabled || !gameWin?.isConnected) return;
     if (this.isSystemApp(gameWin.dataset.appId)) return;
+    if (this.visible && this.currentWinId === gameWin.id) return;
+    if (this.visible) this.close();
+
+    clearTimeout(this.hideTimer);
     this.currentWinId = gameWin.id;
     this.currentGameId = gameWin.dataset.appId;
     this.currentGameTitle = this.getGameTitle(this.currentGameId);
     this.sessionStart = Date.now();
+    this.visible = true;
     this.blockGameInput(gameWin);
 
     if (this.overlayEl) {
-      const titleEl = this.overlayEl.querySelector(".overlay-info-title");
-      if (titleEl) titleEl.textContent = escapeHtml(this.currentGameTitle);
-      this.overlayEl.style.display = "";
-      requestAnimationFrame(() =>
-        this.overlayEl.classList.add("steam-overlay--visible"),
-      );
+      setText($(".overlay-info-title", this.overlayEl), this.currentGameTitle);
+      setStyle(this.overlayEl, { display: "" });
     } else {
       this.buildOverlay();
     }
 
-    this.visible = true;
+    this.quickControls = new OverlayControls({
+      os,
+      mixer: audioMixer(),
+      overlay: this.overlayEl,
+      gameWindow: gameWin,
+      onScreenshot: () => {
+        if (this.openPanels.has("screenshots")) void this.renderScreenshots();
+      },
+    });
+
+    const controls = this.quickControls;
+    requestAnimationFrame(() => {
+      if (this.visible && this.quickControls === controls) {
+        addClass(this.overlayEl, "steam-overlay--visible");
+      }
+    });
     this.startClock();
-    if (this.settings.perfMonitor) this.startPerfMonitor();
+    controls.setPerformanceEnabled(this.settings.perfMonitor);
   }
 
   open() {
-    if (!this.settings.enabled) return;
-    const gameWin = this.findActiveGameWindow();
-    if (!gameWin) return;
-    if (this.isSystemApp(gameWin.dataset.appId)) return;
-
-    this.currentWinId = gameWin.id;
-    this.currentGameId = gameWin.dataset.appId;
-    this.currentGameTitle = this.getGameTitle(this.currentGameId);
-    this.sessionStart = Date.now();
-    this.blockGameInput(gameWin);
-
-    if (this.overlayEl) {
-      const titleEl = this.overlayEl.querySelector(".overlay-info-title");
-      if (titleEl) titleEl.textContent = escapeHtml(this.currentGameTitle);
-      this.overlayEl.style.display = "";
-      requestAnimationFrame(() =>
-        this.overlayEl.classList.add("steam-overlay--visible"),
-      );
-    } else {
-      this.buildOverlay();
-    }
-
-    this.visible = true;
-    this.startClock();
-    if (this.settings.perfMonitor) this.startPerfMonitor();
+    this.openForWindow(this.findActiveGameWindow());
   }
 
   close() {
+    if (!this.visible) return;
+    this.visible = false;
     this.stopClock();
-    this.stopPerfMonitor();
+    this.quickControls?.dispose();
+    this.quickControls = null;
     this.restoreGameInput();
     this.savePanelPositions();
     this.saveOpenPanels();
 
     if (this.overlayEl) {
-      this.overlayEl.classList.remove("steam-overlay--visible");
-      setTimeout(() => {
-        if (this.overlayEl) {
-          this.overlayEl.style.display = "none";
-        }
+      removeClass(this.overlayEl, "steam-overlay--visible");
+      this.hideTimer = setTimeout(() => {
+        if (!this.visible) setStyle(this.overlayEl, { display: "none" });
       }, 200);
     }
-    this.visible = false;
+    this.currentWinId = null;
   }
 
   exitGame() {
-    const win = $(`#${this.currentWinId}`);
+    if (!this.visible) return;
+    const win = this.quickControls?.gameWindow;
     this.close();
-    if (win) {
-      os.window.close(win);
-    }
+    if (win?.isConnected) os.window.close(win);
   }
 
   getGameTitle(appId) {
@@ -268,18 +263,16 @@ export class GameOverlayController {
   }
 
   blockGameInput(win) {
-    const content = $(".window-content", win);
-    if (content) content.style.pointerEvents = "none";
+    this.blockedGameContent = $(".window-content", win);
+    if (!this.blockedGameContent) return;
+    this.previousPointerEvents = this.blockedGameContent.style.pointerEvents;
+    setStyle(this.blockedGameContent, { pointerEvents: "none" });
   }
 
   restoreGameInput() {
-    if (this.currentWinId) {
-      const win = $(`#${this.currentWinId}`);
-      if (win) {
-        const content = win.querySelector(".window-content");
-        if (content) content.style.pointerEvents = "";
-      }
-    }
+    if (!this.blockedGameContent) return;
+    setStyle(this.blockedGameContent, { pointerEvents: this.previousPointerEvents });
+    this.blockedGameContent = null;
   }
 
   buildOverlay() {
@@ -296,10 +289,6 @@ export class GameOverlayController {
       <div class="steam-overlay-backdrop"></div>
       <div class="overlay-info-bar">
         <div class="overlay-info-stack">
-        <div class="overlay-perf-monitor" id="overlay-perf-monitor" style="display:none;">
-          <span class="overlay-perf-item"><span class="overlay-perf-value" id="perf-fps">--</span> FPS</span>
-          <span class="overlay-perf-item"><span class="overlay-perf-value" id="perf-frame">--</span>ms</span>
-        </div>
           <div class="overlay-clock-time" id="overlay-clock-time">--:-- --</div> 
           <div class="overlay-clock-date" id="overlay-clock-date">---, --- --, ----</div>
           <div class="overlay-session-time" id="overlay-session-time">0m this session</div>
@@ -316,6 +305,7 @@ export class GameOverlayController {
           </div>
         </div>
       </div>
+      <section class="overlay-quick-controls" aria-label="Quick game controls"></section>
       <div class="steam-overlay-main" id="overlay-panels-container"></div>
       <div class="steam-overlay-dock" id="steam-overlay-dock"></div>
     `;
@@ -338,10 +328,6 @@ export class GameOverlayController {
     if (!prevOpen.length) {
       this.togglePanel("overview");
     }
-
-    requestAnimationFrame(() => {
-      el.classList.add("steam-overlay--visible");
-    });
   }
 
   buildDock(dockEl) {
@@ -1329,7 +1315,7 @@ export class GameOverlayController {
           <div class="overlay-settings-row">
             <div>
               <div class="overlay-settings-label">Overlay Performance Monitor</div>
-              <div class="overlay-settings-desc">Show FPS and frame timing in the overlay top bar</div>
+              <div class="overlay-settings-desc">Show the YukiOS tab refresh rate and frame timing</div>
             </div>
             <div class="overlay-settings-toggle ${this.settings.perfMonitor ? "active" : ""}" data-setting="perfMonitor"></div>
           </div>
@@ -1364,8 +1350,7 @@ export class GameOverlayController {
         this.saveSettings();
 
         if (setting === "perfMonitor") {
-          if (this.settings.perfMonitor) this.startPerfMonitor();
-          else this.stopPerfMonitor();
+          this.quickControls?.setPerformanceEnabled(this.settings.perfMonitor);
         }
       });
     });
@@ -1594,7 +1579,9 @@ export class GameOverlayController {
   }
 
   startClock() {
+    const controls = this.quickControls;
     import("./services/timeWorker.js").then(({ subscribeTimeTick }) => {
+      if (!this.visible || controls !== this.quickControls) return;
       this.overlayClockUnsub = subscribeTimeTick((data) => {
         const timeEl = this.overlayEl?.querySelector("#overlay-clock-time");
         const dateEl = this.overlayEl?.querySelector("#overlay-clock-date");
@@ -1625,46 +1612,6 @@ export class GameOverlayController {
       clearInterval(this.playtimeInterval);
       this.playtimeInterval = null;
     }
-  }
-
-  startPerfMonitor() {
-    this.perfMonitorEnabled = true;
-    const perfEl = this.overlayEl?.querySelector("#overlay-perf-monitor");
-    if (perfEl) perfEl.style.display = "flex";
-
-    let lastTime = performance.now();
-    let frames = 0;
-    let lastFpsUpdate = performance.now();
-
-    const frame = (time) => {
-      if (!this.perfMonitorEnabled || !this.visible) return;
-      frames++;
-      const elapsed = time - lastFpsUpdate;
-      if (elapsed >= 500) {
-        const fps = Math.round((frames * 1000) / elapsed);
-        const frameTime = ((time - lastTime) / frames).toFixed(1);
-        const fpsEl = this.overlayEl?.querySelector("#perf-fps");
-        const frameEl = this.overlayEl?.querySelector("#perf-frame");
-        if (fpsEl) fpsEl.textContent = fps;
-        if (frameEl) frameEl.textContent = frameTime;
-        frames = 0;
-        lastFpsUpdate = time;
-      }
-      lastTime = time;
-      this.perfRafId = requestAnimationFrame(frame);
-    };
-
-    this.perfRafId = requestAnimationFrame(frame);
-  }
-
-  stopPerfMonitor() {
-    this.perfMonitorEnabled = false;
-    if (this.perfRafId) {
-      cancelAnimationFrame(this.perfRafId);
-      this.perfRafId = null;
-    }
-    const perfEl = this.overlayEl?.querySelector("#overlay-perf-monitor");
-    if (perfEl) perfEl.style.display = "none";
   }
 
   cleanupScreenshotView(id) {

@@ -1,0 +1,15 @@
+{
+  "date": "December 28, 2026",
+  "label": "Gaming",
+  "sections": [
+    {
+      "icon": "fas fa-gamepad",
+      "title": "Game Overlay Controls",
+      "items": [
+        ["fas fa-volume-high", "Game Volume", "Adjust or mute the active game without changing the master volume."],
+        ["fas fa-camera", "Game Screenshots", "Capture the game area from the YukiOS tab and save it to Pictures."],
+        ["fas fa-gauge", "Live Status", "See detected controllers and the YukiOS tab's frame rate from the overlay."]
+      ]
+    }
+  ]
+}

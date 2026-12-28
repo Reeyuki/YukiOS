@@ -160,24 +160,103 @@
   line-height: 1.3;
 }
 
-.overlay-perf-monitor {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.4);
-  font-family: var(--font-mono);
+.steam-overlay.steam-overlay--capturing {
+  visibility: hidden;
 }
 
-.overlay-perf-item {
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.overlay-quick-controls {
+  margin: 0 18px 6px;
+  flex: 0 0 auto;
 }
 
-.overlay-perf-value {
-  color: #358aff;
-  font-weight: 600;
+.overlay-quick-toolbar {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.overlay-quick-audio {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.overlay-quick-audio .range-slider {
+  flex: 0 1 96px;
+  min-width: 64px;
+}
+
+.overlay-quick-volume-label {
+  min-width: 38px;
+  color: var(--text-secondary);
+}
+
+.overlay-quick-button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.overlay-quick-button:hover:not(:disabled),
+.overlay-quick-button:focus-visible,
+.overlay-quick-button[aria-pressed="true"] {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.overlay-quick-button:disabled {
+  cursor: default;
+  color: var(--text-secondary);
+  opacity: 0.65;
+}
+
+.overlay-quick-status {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay-quick-status:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .overlay-info-bar {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .overlay-info-title {
+    position: static;
+    order: -1;
+    width: 100%;
+    transform: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .overlay-info-stack,
+  .overlay-info-right {
+    min-width: 0;
+  }
+
+  .overlay-quick-controls {
+    margin-inline: 10px;
+  }
 }
 
 .steam-overlay-main {
