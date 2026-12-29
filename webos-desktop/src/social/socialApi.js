@@ -78,6 +78,23 @@ export async function fetchDiscover({ refresh = false } = {}) {
   return discoverPromise;
 }
 
+export async function fetchUser(userId) {
+  if (isSocialDisabled() || !userId) return null;
+  const users = await fetchDiscover();
+  const listed = users.find((user) => user.userId === userId);
+  if (listed) return listed;
+  try {
+    const res = await fetchWithTimeout(
+      `${SOCIAL_BASE}/api/profile?userId=${encodeURIComponent(userId)}`,
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.user || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function reportAchievements(userId, achievements) {
   if (isSocialDisabled()) return;
   if (!userId || !achievements || achievements.length === 0) return;

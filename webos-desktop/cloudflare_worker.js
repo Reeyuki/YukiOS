@@ -1706,18 +1706,21 @@ async function computeQuestProgress(env, userId, questId) {
   return 0;
 }
 
-async function fetchDiscoverData(env) {
+async function fetchDiscoverData(env, userId = null) {
   const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
-  const profiles = await env.DB.prepare(
-    "SELECT user_id, username, avatar_index, bio, presence, created_at, last_seen FROM live_users WHERE last_seen >= ? ORDER BY last_seen DESC LIMIT 200",
-  )
-    .bind(cutoff)
-    .all();
+  const columns =
+    "SELECT user_id, username, avatar_index, bio, presence, created_at, last_seen FROM live_users";
+  const query = userId
+    ? env.DB.prepare(`${columns} WHERE user_id = ?`).bind(userId)
+    : env.DB.prepare(
+        `${columns} WHERE last_seen >= ? ORDER BY last_seen DESC LIMIT 200`,
+      ).bind(cutoff);
+  const profiles = await query.all();
 
   const ids = (profiles.results || []).map((p) => p.user_id);
   if (ids.length === 0) return { users: [] };
-  const placeholders = ids.map(() => "?").join(", ");
+  const idList = JSON.stringify(ids);
 
   const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const activityRows = await env.DB.prepare(
@@ -1741,9 +1744,9 @@ async function fetchDiscoverData(env) {
   }
 
   const achievementRows = await env.DB.prepare(
-    `SELECT user_id, achievement_id, unlocked_at FROM user_achievements WHERE user_id IN (${placeholders})`,
+    `SELECT user_id, achievement_id, unlocked_at FROM user_achievements WHERE user_id IN (SELECT value FROM json_each(?))`,
   )
-    .bind(...ids)
+    .bind(idList)
     .all();
   const achievementsMap = new Map();
   for (const row of achievementRows.results) {
@@ -1754,9 +1757,9 @@ async function fetchDiscoverData(env) {
   }
 
   const playtimeRows = await env.DB.prepare(
-    `SELECT user_id, app, minutes, last_played FROM user_playtime WHERE user_id IN (${placeholders})`,
+    `SELECT user_id, app, minutes, last_played FROM user_playtime WHERE user_id IN (SELECT value FROM json_each(?))`,
   )
-    .bind(...ids)
+    .bind(idList)
     .all();
   const playtimeMap = new Map();
   for (const row of playtimeRows.results) {
@@ -1769,9 +1772,9 @@ async function fetchDiscoverData(env) {
   }
 
   const invRows = await env.DB.prepare(
-    `SELECT user_id, item_id FROM inventory WHERE user_id IN (${placeholders})`,
+    `SELECT user_id, item_id FROM inventory WHERE user_id IN (SELECT value FROM json_each(?))`,
   )
-    .bind(...ids)
+    .bind(idList)
     .all();
   const inventoryMap = new Map();
   for (const row of invRows.results) {
@@ -1780,9 +1783,9 @@ async function fetchDiscoverData(env) {
   }
 
   const supporterRows = await env.DB.prepare(
-    `SELECT user_id FROM accounts WHERE supporter = 1 AND user_id IN (${placeholders})`,
+    `SELECT user_id FROM accounts WHERE supporter = 1 AND user_id IN (SELECT value FROM json_each(?))`,
   )
-    .bind(...ids)
+    .bind(idList)
     .all();
   const supporterSet = new Set(supporterRows.results.map((r) => r.user_id));
 
@@ -3773,6 +3776,22 @@ async function handleYukiRequest(request, env) {
         return { users: [] };
       }
     });
+  }
+
+  if (url.pathname === "/api/profile" && request.method === "GET") {
+    if (ipBlocked(env, clientIP)) {
+      return jsonResponse({ error: "Forbidden" }, 403);
+    }
+    const userId = url.searchParams.get("userId");
+    if (!validUserId(userId)) {
+      return jsonResponse({ error: "invalid userId" }, 400);
+    }
+    await ensureSocialSchema(env);
+    const { users } = await fetchDiscoverData(env, userId);
+    if (users.length === 0) {
+      return jsonResponse({ error: "Profile not found." }, 404);
+    }
+    return jsonResponse({ user: users[0] });
   }
 
   if (url.pathname === "/analytics" && request.method === "POST") {

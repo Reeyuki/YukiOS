@@ -3,6 +3,7 @@ import "../styles/steamSocial.css";
 
 import {
   fetchDiscover,
+  fetchUser,
   minutesToLabel,
   formatRelativeTime,
   isUserOnline,
@@ -3036,10 +3037,9 @@ export async function renderSelfProfilePage(pageEl, options = {}) {
     '<div class="steam-social-loading">Loading your profile...</div>',
   );
 
-  const users = await fetchDiscover();
+  let user = await fetchUser(getLiveUserId());
   if (!pageEl.isConnected) return;
 
-  let user = (users || []).find((u) => u.userId === getLiveUserId());
   const current = getCurrentUser();
   const localAvatar = await resolveAvatarUrl(
     current.avatar,
@@ -3102,10 +3102,9 @@ export async function renderProfilePage(pageEl, options = {}) {
   const opts = options || {};
   setHTML(pageEl, '<div class="steam-social-loading">Loading profile...</div>');
 
-  const users = await fetchDiscover();
+  const user = await fetchUser(opts.userId);
   if (!pageEl.isConnected) return;
 
-  const user = (users || []).find((u) => u.userId === opts.userId);
   if (!user) {
     setHTML(pageEl, '<div class="steam-social-error">Player not found.</div>');
     return;
@@ -3159,10 +3158,9 @@ export async function renderGamesPage(pageEl, options = {}) {
   const opts = options || {};
   setHTML(pageEl, '<div class="steam-social-loading">Loading games...</div>');
 
-  const users = await fetchDiscover();
+  let user = await fetchUser(opts.userId);
   if (!pageEl.isConnected) return;
 
-  let user = (users || []).find((u) => u.userId === opts.userId);
   const isSelf =
     !opts.userId || opts.userId === getLiveUserId() || opts.userId === "local";
   if (!user && isSelf) {
@@ -3230,10 +3228,9 @@ export async function renderAchievementsPage(pageEl, options = {}) {
     '<div class="steam-social-loading">Loading achievements...</div>',
   );
 
-  const users = await fetchDiscover();
+  const user = await fetchUser(opts.userId);
   if (!pageEl.isConnected) return;
 
-  const user = (users || []).find((u) => u.userId === opts.userId);
   if (!user) {
     setHTML(pageEl, '<div class="steam-social-error">Player not found.</div>');
     return;
